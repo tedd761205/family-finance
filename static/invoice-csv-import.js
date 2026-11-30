@@ -1166,9 +1166,22 @@
         form.append(make("strong", "", isReopen ? "重新入帳：新增一筆或多筆付款" : posting ? "新增一筆或多筆付款" : "選擇付款方式"));
         const rows = make("div", "einvoice-payment-entries");
         rows.append(makeInvoicePaymentRow(accounts));
+        const maxPaymentRows = 20;
         const addRow = make("button", "secondary small", "＋新增另一個付款帳戶");
         addRow.type = "button";
-        addRow.addEventListener("click", () => rows.append(makeInvoicePaymentRow(accounts)));
+        const updatePaymentRowLimit = () => {
+          const count = rows.querySelectorAll(".einvoice-payment-entry").length;
+          addRow.disabled = count >= maxPaymentRows;
+          addRow.textContent = count >= maxPaymentRows
+            ? "已達本次 20 筆上限"
+            : "＋新增另一個付款帳戶";
+        };
+        addRow.addEventListener("click", () => {
+          if (rows.querySelectorAll(".einvoice-payment-entry").length >= maxPaymentRows) return;
+          rows.append(makeInvoicePaymentRow(accounts));
+          updatePaymentRowLimit();
+        });
+        updatePaymentRowLimit();
         const preview = make("p", "einvoice-payment-total", "本次付款合計 NT$ 0.00");
         const updatePreview = () => {
           const total = [...rows.querySelectorAll(".einvoice-payment-amount")]
@@ -1179,7 +1192,10 @@
         };
         rows.addEventListener("input", updatePreview);
         rows.addEventListener("click", (event) => {
-          if (event.target?.closest?.(".einvoice-payment-remove")) updatePreview();
+          if (event.target?.closest?.(".einvoice-payment-remove")) {
+            updatePreview();
+            updatePaymentRowLimit();
+          }
         });
         const actions = make("div", "einvoice-posting-actions");
         const save = make("button", "primary small",
