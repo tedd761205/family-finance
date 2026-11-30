@@ -1,31 +1,43 @@
-> **HOLD — this runbook is historically accurate only for the previous migration. Do not run the current “Apply Alembic Migration” workflow.** It still expects Production baseline `f5b7d9e1a3c5` and targets `a8c4e2f6b1d3`, while the verified live Production database is already at `a8c4e2f6b1d3`. The current repository target is `e2f4a6b8c0d1`. A new rehearsal and production gate must be implemented and verified before any production migration is considered.
+# Current e-invoice production migration status — 2026-11-30
 
-## Current verified state (2026-11-30)
+> **HOLD — do not run the legacy “Apply Alembic Migration” workflow.** It still expects baseline `f5b7d9e1a3c5` and target `a8c4e2f6b1d3`, while live Production is already at `a8c4e2f6b1d3`. The current repository head is `e2f4a6b8c0d1`.
+
+## Verified live state
 
 - Production Neon project: `wild-credit-40100572`.
 - Production branch: `br-jolly-breeze-b3mereg2` (`production`).
 - Database: `neondb`.
 - Live Alembic revision: `a8c4e2f6b1d3`.
-- Repository head: `e2f4a6b8c0d1`.
-- Required pending chain: `c9e1a4b6d8f0` → `d1e3f5a7b9c2` → `e2f4a6b8c0d1`.
-- The current `g01-restore-test` branch is at `a8c4e2f6b1d3` but is an older branch created 2026-11-18; it is not fresh restore evidence.
-- The current `g01-backup-check` branch is at `49ed3855c31c`; do not use it as a migration rehearsal target.
-- The Production database was only inspected read-only during this audit. No schema migration or feature-gate change was performed.
+- Required migration chain: `a8c4e2f6b1d3 → c9e1a4b6d8f0 → d1e3f5a7b9c2 → e2f4a6b8c0d1`.
+- The `g01-restore-test` branch ID is `br-dry-bird-b3yvt07f`. Its existing data is old and must be replaced only by the guarded restore workflow.
+- `g01-backup-check` is not a rehearsal target.
 
-**Release gate:** do not dispatch either the old rehearsal or old Apply workflow. First implement a new workflow whose baseline is exactly `a8c4e2f6b1d3`, target is exactly `e2f4a6b8c0d1`, verifies all three migration parents and all newly introduced e-invoice objects, and is rehearsed on a fresh restored snapshot. Production migration still requires separate explicit authorization.
+## New isolated rehearsal workflow
+
+PR #136 adds the updated `.github/workflows/g01-08-restored-db-migration-rehearsal.yml`. It is not yet merged or executed. After it is merged and its CI checks pass:
+
+1. Run **Neon Database Backup** manually on `main`; record its successful run ID and exact private dump object key.
+2. Run **Neon Restore Test** on `main` with that backup run ID, exact object key, and target confirmation `g01-restore-test`.
+3. Record the successful restore workflow run ID.
+4. Run **G-01-08 Restored Production Snapshot Migration Rehearsal** with:
+   - `target_confirmation`: exactly `g01-restore-test`
+   - `restore_run_id`: the successful restore run ID completed within the last 24 hours.
+
+The rehearsal validates the restore run and its provenance artifact, exact Neon project/branch identity, the baseline revision, the full three-revision parent chain, all six new e-invoice tables, indexes, foreign keys, check constraints, invoice-item category columns, role catalog, and row counts for every pre-existing public table. It upgrades only the isolated restore-test branch.
+
+The backup workflow writes a new database dump and row-count manifest to the existing private Neon Object Storage bucket. Review storage/transfer usage before dispatching it; do not create a new bucket or paid resource as part of this rehearsal.
+
+## Production release gate
+
+The existing production Apply workflow is stale and must not be dispatched. A new production migration gate still needs to be implemented and validated against the fresh restore evidence. No Production schema change is authorized by this runbook. After the rehearsal succeeds, review its artifact and migration report, build/validate the updated production guard, and obtain a separate explicit authorization for the actual Production migration.
 
 ---
 
 # G-01-08 Production Migration Runbook
 
-## Status
+## Historical status
 
-This runbook documents the guarded production migration workflow. It does not authorize or execute a production migration.
-
-- Production baseline for this migration: `f5b7d9e1a3c5` (family invitations and cross-currency bill payment fields already deployed).
-- Repository Alembic target: `a8c4e2f6b1d3` (structured purchase line items only; cross-currency bill payment fields are already deployed).
-- The deployed production baseline is `f5b7d9e1a3c5`; rehearse the pending migration from that exact revision to `a8c4e2f6b1d3` on a fresh restored snapshot. The target adds only the `purchase_line_items` table and its constraints/index.
-- The production migration workflow is manual-only and requires a fresh backup, a successful restore test, a successful restored-snapshot rehearsal, a host allowlist, and an exact target confirmation.
+The sections below document the previous guarded migration (`f5b7d9e1a3c5 → a8c4e2f6b1d3`) only. They are retained as historical audit material and are not current execution instructions.
 
 ## Required GitHub configuration
 
