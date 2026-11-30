@@ -2424,3 +2424,9 @@ body.receipt-camera-open{overflow:hidden}
 .local-receipt-live-actions button{min-height:58px;font-size:17px;font-weight:800}
 .local-receipt-live-actions #local-receipt-live-capture{font-size:20px}
 @media(max-width:480px){.local-receipt-live-camera{padding-left:10px;padding-right:10px}.local-receipt-live-frame{inset:10% 3%}.local-receipt-live-actions button{min-height:62px}}
+
+
+/* Receipt camera lens picker: default to the normal 1x rear main camera, not ultra-wide. */
+.local-receipt-live-camera-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;color:#e6eee8;font-size:13px;font-weight:750}
+.local-receipt-live-camera-picker select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid #93a99a;border-radius:10px;background:#fff;color:#244436;font:inherit;font-size:14px}
+.local-receipt-live-camera-picker select:disabled{opacity:.75}
