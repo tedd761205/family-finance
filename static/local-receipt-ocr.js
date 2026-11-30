@@ -28,6 +28,13 @@
   const invoiceZoomControl = $("local-receipt-invoice-zoom");
   const invoiceZoomValue = $("local-receipt-invoice-zoom-value");
   const cameraInput = $("local-receipt-camera-input");
+  const liveCameraPanel = $("local-receipt-live-camera");
+  const liveCameraVideo = $("local-receipt-live-video");
+  const liveCameraStatus = $("local-receipt-live-status");
+  const liveCameraCapture = $("local-receipt-live-capture");
+  const liveCameraClose = $("local-receipt-live-close");
+  const liveCameraGallery = $("local-receipt-live-gallery");
+  let liveReceiptStream = null;
   const fileInput = $("local-receipt-file-input");
   const status = $("local-receipt-status");
   const workspace = $("local-receipt-workspace");
@@ -1065,6 +1072,7 @@
 
   function clearPhoto() {
     stopInvoiceScanner();
+    stopLiveReceiptCamera();
     if (window.clearReceiptCaptureReturn) window.clearReceiptCaptureReturn();
     activeFile = null;
     parsedFields = null;
@@ -1288,10 +1296,85 @@
   });
   $("close-transactions")?.addEventListener("click", clearPhoto);
 
-  cameraButton.addEventListener("click", () => {
-    if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
-    cameraInput.click();
+  async function stopLiveReceiptCamera() {
+    if (liveReceiptStream) {
+      liveReceiptStream.getTracks().forEach((track) => track.stop());
+      liveReceiptStream = null;
+    }
+    if (liveCameraVideo) liveCameraVideo.srcObject = null;
+    if (liveCameraPanel) liveCameraPanel.classList.add("hidden");
+    if (liveCameraCapture) liveCameraCapture.disabled = true;
+    document.body.classList.remove("receipt-camera-open");
+  }
+
+  async function startLiveReceiptCamera() {
+    if (!liveCameraPanel || !liveCameraVideo) {
+      cameraInput.click();
+      return;
+    }
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setStatus("目前瀏覽器無法直接開啟相機，改用裝置拍照功能。");
+      cameraInput.click();
+      return;
+    }
+    liveCameraPanel.classList.remove("hidden");
+    document.body.classList.add("receipt-camera-open");
+    liveCameraStatus.textContent = "正在啟動相機…";
+    try {
+      liveReceiptStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+      liveCameraVideo.srcObject = liveReceiptStream;
+      await liveCameraVideo.play();
+      liveCameraCapture.disabled = false;
+      liveCameraStatus.textContent = "相機已就緒，請將整張收據放入框內，確認文字清楚後拍照。";
+    } catch (error) {
+      await stopLiveReceiptCamera();
+      setStatus(error?.name === "NotAllowedError"
+        ? "相機權限未開啟。請允許瀏覽器使用相機，或改用選擇照片。"
+        : "無法啟動相機，請改用選擇照片。", true);
+    }
+  }
+
+  cameraButton.addEventListener("click", startLiveReceiptCamera);
+  liveCameraClose?.addEventListener("click", stopLiveReceiptCamera);
+  liveCameraGallery?.addEventListener("click", async () => {
+    await stopLiveReceiptCamera();
+    fileInput.click();
   });
+  liveCameraCapture?.addEventListener("click", async () => {
+    if (!liveReceiptStream || !liveCameraVideo.videoWidth || isProcessing) return;
+    liveCameraCapture.disabled = true;
+    liveCameraStatus.textContent = "正在擷取照片…";
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = liveCameraVideo.videoWidth;
+      canvas.height = liveCameraVideo.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("無法擷取相機畫面，請重試。");
+      context.drawImage(liveCameraVideo, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(
+        (value) => value ? resolve(value) : reject(new Error("照片產生失敗，請重新拍攝。")),
+        "image/jpeg", 0.92
+      ));
+      const file = new File([blob], "receipt-" + Date.now() + ".jpg", { type: "image/jpeg" });
+      await stopLiveReceiptCamera();
+      handleFile(file);
+    } catch (error) {
+      liveCameraStatus.textContent = error?.message || "拍照失敗，請再試一次。";
+      liveCameraCapture.disabled = false;
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && liveCameraPanel && !liveCameraPanel.classList.contains("hidden")) {
+      stopLiveReceiptCamera();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && liveReceiptStream) stopLiveReceiptCamera();
+  });
+  window.addEventListener("pagehide", () => stopLiveReceiptCamera());
   chooseButton.addEventListener("click", () => {
     if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
     fileInput.click();
