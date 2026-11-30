@@ -553,7 +553,7 @@
     }
     // Preserve a possible basic-code payload even when the strict parser rejects it.
     // This distinguishes a decoder miss from a decoded-but-unrecognized left QR.
-    if (!invoiceLeftQrCandidate && /^[A-Z]{2}\\d{8}\\d{7}\\d{4}/i.test(raw)) {
+    if (!invoiceLeftQrCandidate && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(raw)) {
       invoiceLeftQrCandidate = raw;
     }
   }
@@ -606,7 +606,7 @@
       );
       const rightCode = codes.find((item) => String(item.value || "").startsWith("**"));
       const leftCandidateCode = codes.find((item) =>
-        /qr/i.test(String(item.format || "")) && /^[A-Z]{2}\\d{8}\\d{7}\\d{4}/i.test(String(item.value || ""))
+        /qr/i.test(String(item.format || "")) && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(String(item.value || ""))
       );
       const leftValue = leftCode?.value || invoiceLeftQrValue;
       const rightValue = rightCode?.value || invoiceRightQrValue || null;
