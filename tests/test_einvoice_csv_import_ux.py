@@ -127,6 +127,7 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
 
     assert "toggleInvoicePosting" in invoice_script.text
     assert 'dateInput.type = "date";' in invoice_script.text
+    assert 'timeLabel = make("div", "einvoice-payment-field einvoice-payment-time-field");' in invoice_script.text
     assert 'timeInput.type = "hidden";' in invoice_script.text
     assert 'hourSelect.className = "einvoice-payment-hour";' in invoice_script.text
     assert 'minuteSelect.className = "einvoice-payment-minute";' in invoice_script.text
