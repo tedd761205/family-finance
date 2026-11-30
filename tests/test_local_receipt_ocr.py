@@ -164,8 +164,8 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "const maxEdge = 1440;" in script.text
     assert "inversionAttempts: \"dontInvert\"" in script.text
     assert "invoiceJsQrLastScanAt" in script.text
-    assert "Math.ceil(frameWidth * 0.65)" in script.text
-    assert "Math.ceil(height * 0.65)" in script.text
+    assert "Math.ceil(frameWidth * 0.68)" in script.text
+    assert "Math.ceil(frameHeight * 0.68)" in script.text
     assert "左側基本資料 QR 尚未成功辨識" in script.text
     assert "invoiceQrCompletionStarted" in script.text
     assert "繼續尋找商品明細 QR" in script.text
