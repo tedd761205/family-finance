@@ -1,3 +1,21 @@
+> **HOLD — this runbook is historically accurate only for the previous migration. Do not run the current “Apply Alembic Migration” workflow.** It still expects Production baseline `f5b7d9e1a3c5` and targets `a8c4e2f6b1d3`, while the verified live Production database is already at `a8c4e2f6b1d3`. The current repository target is `e2f4a6b8c0d1`. A new rehearsal and production gate must be implemented and verified before any production migration is considered.
+
+## Current verified state (2026-11-30)
+
+- Production Neon project: `wild-credit-40100572`.
+- Production branch: `br-jolly-breeze-b3mereg2` (`production`).
+- Database: `neondb`.
+- Live Alembic revision: `a8c4e2f6b1d3`.
+- Repository head: `e2f4a6b8c0d1`.
+- Required pending chain: `c9e1a4b6d8f0` → `d1e3f5a7b9c2` → `e2f4a6b8c0d1`.
+- The current `g01-restore-test` branch is at `a8c4e2f6b1d3` but is an older branch created 2026-11-18; it is not fresh restore evidence.
+- The current `g01-backup-check` branch is at `49ed3855c31c`; do not use it as a migration rehearsal target.
+- The Production database was only inspected read-only during this audit. No schema migration or feature-gate change was performed.
+
+**Release gate:** do not dispatch either the old rehearsal or old Apply workflow. First implement a new workflow whose baseline is exactly `a8c4e2f6b1d3`, target is exactly `e2f4a6b8c0d1`, verifies all three migration parents and all newly introduced e-invoice objects, and is rehearsed on a fresh restored snapshot. Production migration still requires separate explicit authorization.
+
+---
+
 # G-01-08 Production Migration Runbook
 
 ## Status
