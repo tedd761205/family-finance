@@ -125,7 +125,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "INVOICE_CAMERA_STORAGE_KEY" in script.text
     assert "rememberInvoiceCameraId(invoiceCameraSelect.value)" in script.text
     assert "for (const code of detected || []) acceptInvoiceQrPayload(code.rawValue);" in script.text
-    assert "if (!invoiceLeftQrValue && typeof window.jsQR === \"function\")" in script.text
+    assert "(!invoiceLeftQrValue || !invoiceRightQrValue)" in script.text
     assert "async function captureAndDecodeInvoicePhoto()" in script.text
     capture_start = script.text.index("async function captureAndDecodeInvoicePhoto()")
     capture_end = script.text.index("async function createNativeInvoiceBarcodeDetector()", capture_start)
