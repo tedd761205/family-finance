@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-20' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-21' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -160,9 +160,12 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "兩個都讀到就一起帶入" in page.text
     assert "invoicePairWaitTimer" in script.text
     assert "invoiceLeftQrCandidate" in script.text
+    assert "invoiceJsQrRegionIndex" in script.text
+    assert "const maxEdge = 1440;" in script.text
+    assert "inversionAttempts: \"dontInvert\"" in script.text
     assert "invoiceJsQrLastScanAt" in script.text
-    assert "Math.ceil(frameWidth * 0.65)" in script.text
-    assert "Math.ceil(height * 0.65)" in script.text
+    assert "Math.ceil(frameWidth * 0.68)" in script.text
+    assert "Math.ceil(frameHeight * 0.68)" in script.text
     assert "左側基本資料 QR 尚未成功辨識" in script.text
     assert "invoiceQrCompletionStarted" in script.text
     assert "繼續尋找商品明細 QR" in script.text
@@ -174,6 +177,27 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert 'inversionAttempts: "attemptBoth"' in script.text
     assert "parseTaiwanInvoiceQr(leftValue, rightValue)" in script.text
     assert "handleFile(file, pair)" in script.text
+
+
+
+def test_invoice_scanner_stop_invalidates_pending_scan_and_keeps_live_jsqr_to_one_crop():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+
+    stop_start = script.index("function stopInvoiceScanner(hidePanel = true)")
+    stop_end = script.index("function captureInvoiceCameraFrame()", stop_start)
+    stop_handler = script[stop_start:stop_end]
+    assert "invoiceCaptureGeneration += 1;" in stop_handler
+    assert "const streamToStop = invoiceCameraStream;" in stop_handler
+    assert stop_handler.index("invoiceCameraStream = null;") < stop_handler.index("track.stop()")
+
+    live_start = script.index("async function decodeInvoiceVideoFrameWithJsQr()")
+    live_end = script.index("async function createLocalBarcodeDetector", live_start)
+    live_decoder = script[live_start:live_end]
+    assert "regions[invoiceJsQrRegionIndex % regions.length]" in live_decoder
+    assert "for (const [x, y, regionWidth, regionHeight] of regions)" not in live_decoder
+    assert "const maxEdge = 1440;" in live_decoder
+    assert 'inversionAttempts: "dontInvert"' in live_decoder
 
 
 def test_live_invoice_camera_stops_cleanly_and_keeps_receipt_photo_fallback():
@@ -261,7 +285,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-20' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-21' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -304,7 +328,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-20" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261130-21" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text

@@ -87,6 +87,7 @@
   let invoiceRightQrValue = null;
   let invoiceLeftQrCandidate = null;
   let invoiceJsQrLastScanAt = 0;
+  let invoiceJsQrRegionIndex = 0;
   let invoicePairWaitTimer = null;
   let invoiceQrCompletionStarted = false;
   const invoiceScanCanvas = document.createElement("canvas");
@@ -315,7 +316,10 @@
   async function decodeInvoiceVideoFrameWithJsQr() {
     if (!invoiceVideo?.videoWidth || !invoiceVideo?.videoHeight) return [];
     const jsQR = await loadScript(JSQR_SRC, "jsQR");
-    const maxEdge = 2400;
+    // Live scanning intentionally uses a smaller frame and exactly one crop per
+    // pass. Repeated full-resolution jsQR passes block the main thread on phones,
+    // making the Stop button appear frozen.
+    const maxEdge = 1440;
     const width = invoiceVideo.videoWidth;
     const height = invoiceVideo.videoHeight;
     const scale = Math.min(1, maxEdge / Math.max(width, height));
@@ -325,32 +329,31 @@
     if (!context) throw new Error("目前瀏覽器無法讀取相機畫面。");
     context.drawImage(invoiceVideo, 0, 0, invoiceScanCanvas.width, invoiceScanCanvas.height);
 
-    // jsQR returns one symbol per decode. Overlapping 65% windows help find
-    // the denser basic QR even when it sits near a crop boundary or the page is rotated.
+    // Try the left side first because that is the denser basic invoice QR.
+    // Each timer tick examines one overlapping window; subsequent ticks rotate
+    // through the right, full-frame, top and bottom views without long UI stalls.
     const frameWidth = invoiceScanCanvas.width;
     const frameHeight = invoiceScanCanvas.height;
-    const regionWidth = Math.ceil(frameWidth * 0.65);
-    const regionHeight = Math.ceil(frameHeight * 0.65);
+    const regionWidth = Math.ceil(frameWidth * 0.68);
+    const regionHeight = Math.ceil(frameHeight * 0.68);
     const regions = [
+      [0, 0, regionWidth, frameHeight],
+      [frameWidth - regionWidth, 0, regionWidth, frameHeight],
       [0, 0, frameWidth, frameHeight],
-      ...[0, 0.175, 0.35].map((ratio) => [Math.floor(frameWidth * ratio), 0, Math.min(regionWidth, frameWidth - Math.floor(frameWidth * ratio)), frameHeight]),
-      ...[0, 0.175, 0.35].map((ratio) => [0, Math.floor(frameHeight * ratio), frameWidth, Math.min(regionHeight, frameHeight - Math.floor(frameHeight * ratio))])
+      [0, 0, frameWidth, regionHeight],
+      [0, frameHeight - regionHeight, frameWidth, regionHeight]
     ];
-    const results = [];
-    for (const [x, y, regionWidth, regionHeight] of regions) {
-      const imageData = context.getImageData(x, y, regionWidth, regionHeight);
-      const decoded = jsQR(
-        imageData.data,
-        imageData.width,
-        imageData.height,
-        { inversionAttempts: "attemptBoth" }
-      );
-      const value = String(decoded?.data || "").trim();
-      if (value && !results.some((item) => item.value === value)) {
-        results.push({ value: value, format: "QR Code" });
-      }
-    }
-    return results;
+    const region = regions[invoiceJsQrRegionIndex % regions.length];
+    invoiceJsQrRegionIndex += 1;
+    const imageData = context.getImageData(region[0], region[1], region[2], region[3]);
+    const decoded = jsQR(
+      imageData.data,
+      imageData.width,
+      imageData.height,
+      { inversionAttempts: "dontInvert" }
+    );
+    const value = String(decoded?.data || "").trim();
+    return value ? [{ value, format: "QR Code" }] : [];
   }
 
   async function createLocalBarcodeDetector(formats) {
@@ -434,6 +437,9 @@
   }
 
   function stopInvoiceScanner(hidePanel = true) {
+    // Invalidate any in-flight detector/photo operation before releasing the camera.
+    // Its promise continuation must not restart scanning or overwrite the stopped state.
+    invoiceCaptureGeneration += 1;
     if (invoicePairWaitTimer) {
       window.clearTimeout(invoicePairWaitTimer);
       invoicePairWaitTimer = null;
@@ -443,9 +449,10 @@
       invoiceScanTimer = null;
     }
     invoiceScanBusy = false;
-    if (invoiceCameraStream) {
-      invoiceCameraStream.getTracks().forEach((track) => track.stop());
-      invoiceCameraStream = null;
+    const streamToStop = invoiceCameraStream;
+    invoiceCameraStream = null;
+    if (streamToStop) {
+      streamToStop.getTracks().forEach((track) => track.stop());
     }
     invoiceCameraTrack = null;
     if (invoiceCameraSelect) invoiceCameraSelect.disabled = true;
@@ -709,7 +716,7 @@
       const nowForFallback = Date.now();
       if ((!invoiceLeftQrValue || !invoiceRightQrValue) &&
           typeof window.jsQR === "function" &&
-          nowForFallback - invoiceJsQrLastScanAt >= 900) {
+          nowForFallback - invoiceJsQrLastScanAt >= 850) {
         invoiceJsQrLastScanAt = nowForFallback;
         const fallbackCodes = await decodeInvoiceVideoFrameWithJsQr();
         if (invoiceCaptureRequested || scanGeneration !== invoiceCaptureGeneration) return;
@@ -886,6 +893,7 @@
     invoiceRightQrValue = null;
     invoiceLeftQrCandidate = null;
     invoiceJsQrLastScanAt = 0;
+    invoiceJsQrRegionIndex = 0;
     invoiceQrCompletionStarted = false;
     if (invoicePairWaitTimer) {
       window.clearTimeout(invoicePairWaitTimer);
