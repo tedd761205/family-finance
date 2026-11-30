@@ -157,7 +157,11 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "if (!invoiceCameraStream || invoiceScanBusy) return;" not in script.text
     assert 'invoiceCaptureButton.textContent = "正在拍攝…"' in script.text
     assert "#local-receipt-invoice-capture.is-capturing" in styles.text
-    assert "不必等兩個都讀到才完成" in page.text
+    assert "兩個都讀到就一起帶入" in page.text
+    assert "invoicePairWaitTimer" in script.text
+    assert "invoiceQrCompletionStarted" in script.text
+    assert "繼續尋找商品明細 QR" in script.text
+    assert "(!invoiceLeftQrValue || !invoiceRightQrValue)" in script.text
     assert 'id="local-receipt-invoice-capture"' in page.text
     assert "拍照辨識（備用）" in page.text
     assert "MAX_BARCODE_IMAGE_EDGE = 2600" in script.text
@@ -295,7 +299,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-18" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261130-19" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
