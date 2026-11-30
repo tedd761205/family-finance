@@ -131,6 +131,10 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert 'timeInput.type = "hidden";' in invoice_script.text
     assert 'hourSelect.className = "einvoice-payment-hour";' in invoice_script.text
     assert 'minuteSelect.className = "einvoice-payment-minute";' in invoice_script.text
+    assert 'hourPart.append(hourSelect, make("span", "einvoice-payment-time-unit", "時"));' in invoice_script.text
+    assert 'minutePart.append(minuteSelect, make("span", "einvoice-payment-time-unit", "分"));' in invoice_script.text
+    assert ".einvoice-payment-time-part select" in styles.text
+    assert ".einvoice-payment-time-controls:focus-within" in styles.text
     assert 'hourSelect.addEventListener("change", updateTimeValue);' in invoice_script.text
     assert 'minuteSelect.addEventListener("change", updateTimeValue);' in invoice_script.text
     assert 'timeInput.value = hourSelect.value + ":" + minuteSelect.value;' in invoice_script.text
