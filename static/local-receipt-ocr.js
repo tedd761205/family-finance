@@ -23,6 +23,13 @@
   const invoiceCameraPanel = $("local-receipt-invoice-camera");
   const invoiceVideo = $("local-receipt-invoice-video");
   const invoiceScanStatus = $("local-receipt-invoice-scan-status");
+  const invoiceLeftCard = $("local-receipt-invoice-left-card");
+  const invoiceLeftState = $("local-receipt-invoice-left-state");
+  const invoiceLeftDetail = $("local-receipt-invoice-left-detail");
+  const invoiceRightCard = $("local-receipt-invoice-right-card");
+  const invoiceRightState = $("local-receipt-invoice-right-state");
+  const invoiceRightDetail = $("local-receipt-invoice-right-detail");
+  const invoiceRawQrContent = $("local-receipt-invoice-raw-content");
   const invoiceStopButton = $("local-receipt-invoice-stop");
   const invoiceCaptureButton = $("local-receipt-invoice-capture");
   const invoiceCameraSelect = $("local-receipt-invoice-camera-select");
@@ -86,6 +93,7 @@
   let invoiceLeftQrValue = null;
   let invoiceRightQrValue = null;
   let invoiceLeftQrCandidate = null;
+  let invoiceLeftQrError = "";
   let invoiceJsQrLastScanAt = 0;
   let invoiceJsQrRegionIndex = 0;
   let invoicePairWaitTimer = null;
@@ -430,6 +438,23 @@
     return found;
   }
 
+  function renderInvoiceQrProgress() {
+    if (invoiceLeftCard) invoiceLeftCard.dataset.state = invoiceLeftQrValue ? "success" : (invoiceLeftQrCandidate ? "error" : "waiting");
+    if (invoiceLeftState) invoiceLeftState.textContent = invoiceLeftQrValue ? "格式正確・已讀取" : (invoiceLeftQrCandidate ? "格式未通過" : "等待辨識");
+    if (invoiceLeftDetail) invoiceLeftDetail.textContent = invoiceLeftQrValue
+      ? "發票號碼、日期與金額欄位可解析"
+      : (invoiceLeftQrError || "發票號碼、日期、金額與統編");
+    if (invoiceRightCard) invoiceRightCard.dataset.state = invoiceRightQrValue ? "success" : "waiting";
+    if (invoiceRightState) invoiceRightState.textContent = invoiceRightQrValue ? "已讀取商品明細" : "等待辨識";
+    if (invoiceRightDetail) invoiceRightDetail.textContent = invoiceRightQrValue ? "已取得右側商品明細內容" : "商品名稱、數量與單價";
+    if (invoiceRawQrContent) {
+      const entries = [];
+      if (invoiceLeftQrCandidate || invoiceLeftQrValue) entries.push("左側基本資料 QR：\\n" + (invoiceLeftQrValue || invoiceLeftQrCandidate));
+      if (invoiceRightQrValue) entries.push("右側商品明細 QR：\\n" + invoiceRightQrValue);
+      invoiceRawQrContent.textContent = entries.join("\\n\\n") || "尚未讀到 QR Code。";
+    }
+  }
+
   function setInvoiceScanStatus(message, isError = false) {
     if (!invoiceScanStatus) return;
     invoiceScanStatus.textContent = message;
@@ -437,6 +462,7 @@
   }
 
   function stopInvoiceScanner(hidePanel = true) {
+    document.body.classList.remove("invoice-camera-open");
     // Invalidate any in-flight detector/photo operation before releasing the camera.
     // Its promise continuation must not restart scanning or overwrite the stopped state.
     invoiceCaptureGeneration += 1;
@@ -547,22 +573,25 @@
     const raw = String(value || "").trim();
     if (!raw) return;
     if (raw.startsWith("**")) {
-      if (!invoiceRightQrValue) {
-        invoiceRightQrValue = raw;
-      }
+      if (!invoiceRightQrValue) invoiceRightQrValue = raw;
+      renderInvoiceQrProgress();
       return;
     }
     if (invoiceLeftQrValue) return;
-    if (window.FamilyReceiptParser.parseTaiwanInvoiceQr(raw, null)) {
+    const inspection = window.FamilyReceiptParser.inspectTaiwanInvoiceQr(raw, null);
+    if (inspection.valid) {
       invoiceLeftQrValue = raw;
       invoiceLeftQrCandidate = null;
+      invoiceLeftQrError = "";
+      renderInvoiceQrProgress();
       return;
     }
-    // Preserve a possible basic-code payload even when the strict parser rejects it.
-    // This distinguishes a decoder miss from a decoded-but-unrecognized left QR.
-    if (!invoiceLeftQrCandidate && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(raw)) {
+    // Preserve the exact decoded payload so the UI can explain the failed field.
+    if (!invoiceLeftQrCandidate) {
       invoiceLeftQrCandidate = raw;
+      invoiceLeftQrError = inspection.message;
     }
+    renderInvoiceQrProgress();
   }
 
   async function captureAndDecodeInvoicePhoto() {
@@ -887,14 +916,17 @@
     clearPhoto();
     invoiceCameraPanel.classList.remove("hidden");
     invoiceCameraPanel.classList.remove("camera-unavailable");
+    document.body.classList.add("invoice-camera-open");
     invoiceScanButton.disabled = true;
     setInvoiceScanStatus("正在準備全畫面多 QR 辨識引擎與後置鏡頭…");
     invoiceLeftQrValue = null;
     invoiceRightQrValue = null;
     invoiceLeftQrCandidate = null;
+    invoiceLeftQrError = "";
     invoiceJsQrLastScanAt = 0;
     invoiceJsQrRegionIndex = 0;
     invoiceQrCompletionStarted = false;
+    renderInvoiceQrProgress();
     if (invoicePairWaitTimer) {
       window.clearTimeout(invoicePairWaitTimer);
       invoicePairWaitTimer = null;
@@ -954,6 +986,7 @@
       const activeCameraLabel = invoiceCameraSelect?.selectedOptions?.[0]?.textContent || "後置主鏡頭";
       const currentZoom = Number(invoiceCameraTrack?.getSettings?.().zoom);
       const zoomLabel = Number.isFinite(currentZoom) ? currentZoom.toFixed(1) + "×" : "預設倍率";
+      renderInvoiceQrProgress();
       setInvoiceScanStatus(
         (invoiceBarcodeDetector ? "已啟用全畫面多 QR 掃描與備援辨識。" : "已啟用 QR 備援掃描。") +
         "目前鏡頭：" + activeCameraLabel + "，" + zoomLabel +
