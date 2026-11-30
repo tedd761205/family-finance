@@ -587,6 +587,25 @@ textarea:focus-visible {
 .local-receipt-raw summary{cursor:pointer;font-weight:700;padding:8px 0}
 .local-receipt-candidates{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .local-receipt-candidate{padding:6px 9px;border-radius:8px;background:#edf4ef;color:#285342;font-size:12px;overflow-wrap:anywhere}
+.local-receipt-qr-diagnostics{margin:14px 0;padding:14px;border:1px solid #d7e5da;border-radius:14px;background:linear-gradient(145deg,#f8fbf8,#f0f6f1)}
+.local-receipt-qr-diagnostics-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.local-receipt-qr-diagnostics-heading h3{margin:0 0 5px;color:#24483b;font-size:16px}
+.local-receipt-qr-diagnostics-heading p{margin:0;color:#63766b;font-size:12px;line-height:1.6}
+.local-receipt-qr-diagnostics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.local-receipt-qr-diagnostic-card{min-width:0;padding:11px;border:1px solid #dce7df;border-radius:11px;background:#fff}
+.local-receipt-qr-diagnostic-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#285342;font-size:13px}
+.local-receipt-qr-diagnostic-top button{flex:0 0 auto;min-height:34px;padding:6px 10px;font-size:12px}
+.local-receipt-qr-diagnostic-card pre{min-height:64px;max-height:190px;margin:0;padding:10px;overflow:auto;border:1px solid #e0e8e2;border-radius:8px;background:#f7faf7;color:#243b33;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.local-receipt-qr-diagnostics>p{margin:9px 0 0;line-height:1.55}
+.local-receipt-invoice-raw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 8px 8px}
+.local-receipt-invoice-raw-grid section{min-width:0}
+.local-receipt-invoice-raw-grid strong{display:block;margin:0 0 5px;color:#e5d4a9;font-size:11px}
+.local-receipt-invoice-raw-grid pre{max-height:105px!important;margin:0!important}
+@media(max-width:760px){
+  .local-receipt-qr-diagnostics-grid{grid-template-columns:1fr}
+  .local-receipt-qr-diagnostic-card pre{max-height:150px}
+  .local-receipt-invoice-raw-grid{grid-template-columns:1fr}
+}
 @media(max-width:760px){
  .local-receipt-review{padding:13px}
  .local-receipt-review-grid{grid-template-columns:1fr;gap:0}
