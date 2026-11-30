@@ -125,6 +125,8 @@ jobs:
           from pathlib import Path
 
           run_id = os.environ["RESTORE_RUN_ID"].strip()
+          if not re.fullmatch(r"[0-9]+", run_id):
+              raise SystemExit("Restore run ID must contain digits only.")
           candidates = list(Path("restore-provenance-download").rglob("restore.txt"))
           if len(candidates) != 1 or not candidates[0].is_file() or candidates[0].stat().st_size == 0:
               raise SystemExit("Downloaded restore artifact must contain exactly one non-empty restore.txt file.")
@@ -155,12 +157,28 @@ jobs:
           if not values.get("endpoint_host"):
               raise SystemExit("Restore provenance is missing the Neon endpoint host.")
 
+          additional = {
+              "restore_run_id": run_id,
+              "baseline_revision": "a8c4e2f6b1d3",
+              "target_revision": "e2f4a6b8c0d1",
+          }
+          for key, value in additional.items():
+              if key in values and values[key] != value:
+                  raise SystemExit(f"Restore provenance conflicts with expected {key}.")
+
+          provenance_text = candidates[0].read_text(encoding="utf-8").rstrip("\\n")
+          for key, value in additional.items():
+              if key not in values:
+                  provenance_text += f"\\n{key}={value}"
+          provenance_text += "\\n"
+
           Path("migration-rehearsal-artifacts").mkdir(parents=True, exist_ok=True)
           Path("migration-rehearsal-artifacts/restore-provenance.txt").write_text(
-              candidates[0].read_text(encoding="utf-8"),
+              provenance_text,
               encoding="utf-8",
           )
           print(f"Downloaded and validated restore provenance for run {run_id}.")
+          print("Restore run, baseline revision, and target revision recorded in the rehearsal evidence.")
           print("Exact Neon project, isolated branch, backup object, and endpoint identity confirmed.")
           PY
 
