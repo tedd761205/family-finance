@@ -922,9 +922,17 @@
     }
   }
 
-  function localDateTimeValue(dateText) {
+  function localDateValue(dateText) {
     const date = String(dateText || "").slice(0, 10);
-    return date ? date + "T12:00" : new Date().toISOString().slice(0, 16);
+    if (date) return date;
+    const now = new Date();
+    return now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0");
+  }
+
+  function localTimeValue() {
+    return "12:00";
   }
 
   function makeInvoicePaymentRow(accounts, invoiceDate) {
@@ -957,11 +965,17 @@
     dateLabel.append(make("span", "", "實際付款日期"));
     const dateInput = document.createElement("input");
     dateInput.className = "einvoice-payment-date";
-    dateInput.type = "datetime-local";
-    dateInput.value = localDateTimeValue(invoiceDate);
+    dateInput.type = "date";
+    dateInput.value = localDateValue(invoiceDate);
     dateLabel.append(dateInput);
-    // Close the native date/time picker as soon as the selected value is committed.
-    dateInput.addEventListener("change", () => dateInput.blur());
+
+    const timeLabel = make("label", "einvoice-payment-field");
+    timeLabel.append(make("span", "", "付款時間"));
+    const timeInput = document.createElement("input");
+    timeInput.className = "einvoice-payment-time";
+    timeInput.type = "time";
+    timeInput.value = localTimeValue();
+    timeLabel.append(timeInput);
 
     const rateLabel = make("label", "einvoice-payment-field einvoice-payment-rate hidden");
     rateLabel.append(make("span", "", "匯率（帳戶幣別／TWD）"));
@@ -982,7 +996,7 @@
       rateLabel.classList.toggle("hidden", !account || account.currency_code === "TWD");
       rateInput.value = account && account.currency_code !== "TWD" ? "" : "";
     });
-    row.append(accountLabel, amountLabel, dateLabel, rateLabel, remove);
+    row.append(accountLabel, amountLabel, dateLabel, timeLabel, rateLabel, remove);
     return row;
   }
 
@@ -1097,10 +1111,11 @@
             const accountId = row.querySelector(".einvoice-payment-account").value;
             const amount = row.querySelector(".einvoice-payment-amount").value.trim();
             const dateValue = row.querySelector(".einvoice-payment-date").value;
+            const timeValue = row.querySelector(".einvoice-payment-time").value;
             const rateInput = row.querySelector(".einvoice-payment-exchange-rate");
             if (!accountId && !amount) continue;
-            if (!accountId || !amount || !dateValue) {
-              setHistoryMessage("每筆付款請完整選擇帳戶、金額及日期。", true);
+            if (!accountId || !amount || !dateValue || !timeValue) {
+              setHistoryMessage("每筆付款請完整選擇帳戶、金額、日期及時間。", true);
               return;
             }
             const account = accounts.find(item => Number(item.id) === Number(accountId));
@@ -1111,7 +1126,7 @@
             const payment = {
               account_id: Number(accountId),
               amount: Number(amount).toFixed(2),
-              payment_date: new Date(dateValue).toISOString(),
+              payment_date: new Date(dateValue + "T" + timeValue).toISOString(),
               description: "電子發票 " + invoice.invoice_number
             };
             if (account.currency_code !== "TWD") {
