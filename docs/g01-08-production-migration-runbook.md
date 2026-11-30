@@ -25,9 +25,13 @@ The backup predates PRs #135–#138, but the restore workflow now verifies that 
 After confirming the backup is still within 24 hours:
 
 1. Find the latest successful **Neon Database Backup** run from `main` completed within the last 24 hours. Reuse it if its private dump and manifest artifacts are available; only dispatch a new backup if no suitable recent run exists. Record its run ID and exact private dump object key.
-2. Run **Neon Restore Test** on `main` with that backup run ID, exact object key, and target confirmation `g01-restore-test`. The restore workflow permits intervening commits only when the changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
+2. In GitHub, open **Actions → Neon Restore Test → Run workflow**. Select branch `main`, then enter:
+   - `backup_run_id`: `46332435831`
+   - `backup_object_key`: `production/family-finance-20261130T010224Z.dump`
+   - `target_confirmation`: exactly `g01-restore-test`
+   Then click **Run workflow**. This will replace the public schema only on the isolated Neon branch `g01-restore-test`; it will not touch the Production branch or Render website. The restore workflow permits intervening commits only when changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
 3. Record the successful restore workflow run ID.
-4. Run **G-01-08 Restored Production Snapshot Migration Rehearsal** with:
+4. Open **Actions → G-01-08 Restored Production Snapshot Migration Rehearsal → Run workflow** on branch `main`, then enter:
    - `target_confirmation`: exactly `g01-restore-test`
    - `restore_run_id`: the successful restore run ID completed within the last 24 hours.
 
