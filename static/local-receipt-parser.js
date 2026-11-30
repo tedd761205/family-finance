@@ -174,7 +174,7 @@
     const totalAmount = Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : null;
     const itemsTotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const itemsComplete = declaredItemCount === null || items.length === declaredItemCount;
-    const itemsTotalMatches = totalAmount !== null && itemsComplete
+    const itemsTotalMatches = totalAmount !== null && declaredItemCount !== null && itemsComplete
       ? Math.abs(Math.round(itemsTotal * 100) - Math.round(totalAmount * 100)) < 1
       : null;
     const warnings = [];
