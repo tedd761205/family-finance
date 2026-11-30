@@ -195,3 +195,16 @@ def test_invoice_payment_time_defaults_and_history_are_fixed_to_taiwan_timezone(
     assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
     assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
     assert "/static/invoice-csv-import.js?v=20261130-5" in page.text
+
+
+
+def test_invoice_payment_entry_count_respects_backend_limit():
+    with TestClient(app) as client:
+        invoice_script = client.get("/static/invoice-csv-import.js")
+
+    assert invoice_script.status_code == 200
+    assert "const maxPaymentRows = 20;" in invoice_script.text
+    assert "addRow.disabled = count >= maxPaymentRows;" in invoice_script.text
+    assert '"已達本次 20 筆上限"' in invoice_script.text
+    assert "updatePaymentRowLimit();" in invoice_script.text
+    assert 'rows.querySelectorAll(".einvoice-payment-entry").length >= maxPaymentRows' in invoice_script.text
