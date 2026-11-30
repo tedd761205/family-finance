@@ -139,7 +139,12 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert 'minuteSelect.addEventListener("change", updateTimeValue);' in invoice_script.text
     assert 'timeInput.value = hourSelect.value + ":" + minuteSelect.value;' in invoice_script.text
     assert ".einvoice-payment-time-controls" in styles.text
-    assert 'payment_date: new Date(dateValue + "T" + timeValue).toISOString(),' in invoice_script.text
+    assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
+    assert 'dateInput.value = localDateValue();' in invoice_script.text
+    assert 'timeZone: "Asia/Taipei"' in invoice_script.text
+    assert 'hourCycle: "h23"' in invoice_script.text
+    assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
+    assert 'rows.addEventListener("click", (event) =>' in invoice_script.text
     assert "完整選擇帳戶、金額、日期及時間" in invoice_script.text
     assert '"/accounts?family_id="' in invoice_script.text
     assert 'posting && !isReopen ? "/payments" : ""' in invoice_script.text
@@ -173,3 +178,20 @@ def test_invoice_payment_fields_reflow_with_the_available_workspace_width():
     assert ".einvoice-payment-time-controls" in styles.text
     assert 'hourSelect.className = "einvoice-payment-hour";' in invoice_script.text
     assert 'minuteSelect.className = "einvoice-payment-minute";' in invoice_script.text
+
+
+
+def test_invoice_payment_time_defaults_and_history_are_fixed_to_taiwan_timezone():
+    with TestClient(app) as client:
+        invoice_script = client.get("/static/invoice-csv-import.js")
+        page = client.get("/")
+
+    assert invoice_script.status_code == 200
+    assert page.status_code == 200
+    assert "function taiwanDateTimeParts()" in invoice_script.text
+    assert "function formatInvoicePaymentDateTime(value)" in invoice_script.text
+    assert 'dateInput.value = localDateValue();' in invoice_script.text
+    assert 'const initialTime = localTimeValue().split(":");' in invoice_script.text
+    assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
+    assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
+    assert "/static/invoice-csv-import.js?v=20261130-5" in page.text
