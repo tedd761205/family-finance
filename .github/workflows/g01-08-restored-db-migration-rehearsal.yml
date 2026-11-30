@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json, os, urllib.error, urllib.parse, urllib.request
+          import io, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
           from datetime import datetime, timezone, timedelta
 
           repository = os.environ["GITHUB_REPOSITORY"]
@@ -78,6 +78,40 @@ jobs:
           provenance = [a for a in artifacts if a.get("name") == "neon-restore-test-provenance" and not a.get("expired") and a.get("size_in_bytes", 0) > 0]
           if len(provenance) != 1:
               raise SystemExit("Restore run is missing its non-empty restore provenance artifact.")
+          artifact_request = urllib.request.Request(
+              api + f"/repos/{encoded}/actions/artifacts/{provenance[0]['id']}/zip",
+              headers=headers,
+          )
+          try:
+              with urllib.request.urlopen(artifact_request, timeout=60) as response:
+                  archive_bytes = response.read()
+          except (urllib.error.HTTPError, urllib.error.URLError) as exc:
+              raise SystemExit("Could not download the selected restore provenance artifact.") from exc
+          with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+              candidates = [name for name in archive.namelist() if name.endswith("restore.txt")]
+              if len(candidates) != 1:
+                  raise SystemExit("Restore provenance artifact must contain exactly one restore.txt file.")
+              lines = archive.read(candidates[0]).decode("utf-8").splitlines()
+          provenance_values = {}
+          for line in lines:
+              if "=" in line:
+                  key, value = line.split("=", 1)
+                  provenance_values[key] = value
+          expected_provenance = {
+              "target_confirmation": "g01-restore-test",
+              "project_id": "wild-credit-40100572",
+              "branch_id": "br-dry-bird-b3yvt07f",
+              "branch_name": "g01-restore-test",
+          }
+          for key, expected in expected_provenance.items():
+              if provenance_values.get(key) != expected:
+                  raise SystemExit(f"Restore provenance mismatch for {key}; expected the configured isolated test target.")
+          if not re.fullmatch(r"[0-9]+", provenance_values.get("backup_run_id", "")):
+              raise SystemExit("Restore provenance is missing the validated source backup run ID.")
+          if not re.fullmatch(r"production/family-finance-[0-9]{8}T[0-9]{6}Z\\.dump", provenance_values.get("backup_object_key", "")):
+              raise SystemExit("Restore provenance is missing the expected Production backup object key.")
+          if not provenance_values.get("endpoint_host"):
+              raise SystemExit("Restore provenance is missing the Neon endpoint host.")
           print(f"Fresh isolated restore evidence verified: run {run_id}, created {run['created_at']}.")
           print("The restore workflow validates backup age, exact target branch, endpoint, and restore manifest.")
           PY
