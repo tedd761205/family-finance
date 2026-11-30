@@ -1305,6 +1305,9 @@
     workspace.classList.remove("hidden");
     candidates.replaceChildren();
     candidates.classList.add("hidden");
+    qrDiagnosticsPanel?.classList.add("hidden");
+    if (reviewLeftQrContent) reviewLeftQrContent.textContent = "尚未讀取左側 QR Code。";
+    if (reviewRightQrContent) reviewRightQrContent.textContent = "尚未讀取右側 QR Code。";
     reviewPanel?.classList.add("hidden");
     fillButton.disabled = true;
     setBusy(true);
@@ -1359,7 +1362,9 @@
         fillButton.disabled = !hasReviewData();
         // Close the camera overlay first, then bring the actual review card into view.
         window.setTimeout(() => {
-          const target = reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace;
+          const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
+            ? qrDiagnosticsPanel
+            : (reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace);
           target.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 180);
       }
