@@ -63,53 +63,62 @@
     return items;
   }
 
-  function parseTaiwanInvoiceQr(leftValue, rightValue) {
+  function inspectTaiwanInvoiceQr(leftValue, rightValue) {
     const left = String(leftValue || "").trim();
     const right = String(rightValue || "").trim();
-    if (!/^[A-Z]{2}\d{8}\d{7}\d{4}[0-9A-F]{16}/i.test(left)) return null;
+    const fail = (code, message) => ({ valid: false, code, message, data: null });
+    if (!left) return fail("empty", "尚未讀到左側基本資料 QR Code。");
 
-    // The official payload has a fixed 45-character header before buyer tax ID,
-    // followed by seller tax ID and a 24-character encrypted verification field.
-    // Locate the separator before the optional item extension so older padded
-    // seller-ID samples remain readable without shifting the remaining fields.
-    // The first 77 characters are the fixed invoice header. Item details after
-    // that header are optional; a valid left QR must still be accepted when no
-    // colon-delimited extension is printed on the code.
-    const extensionSeparator = left.indexOf(":", 45);
-    // When there is no extension separator, the final 24 characters are the
-    // authentication field. This also tolerates legacy samples with a padded
-    // seller tax-ID field (the normal domestic layout is 77 characters).
-    const authStart = extensionSeparator >= 0 ? extensionSeparator - 24 : left.length - 24;
-    if (authStart < 53 || authStart > 55) return null;
+    // The QR decoder can occasionally return a wrapped text value. Only remove
+    // line breaks from the payload; preserve spaces in any product-name extension.
+    const normalizedLeft = left.replace(/\r\n?/g, "");
+    const headerMatch = normalizedLeft.match(/^([A-Z]{2}\d{8})(\d{3}\d{2}\d{2})(\d{4})([0-9A-F]{16})/i);
+    if (!headerMatch) {
+      return fail(
+        "header",
+        "左碼開頭格式不符：應依序包含 10 碼發票號碼、7 碼民國日期、4 碼隨機碼及 16 碼十六進位金額。"
+      );
+    }
+
+    const extensionSeparator = normalizedLeft.indexOf(":", 45);
+    const authStart = extensionSeparator >= 0 ? extensionSeparator - 24 : normalizedLeft.length - 24;
+    if (authStart < 53 || authStart > 55) {
+      return fail("length", "左碼固定欄位長度不符：基本資料區應為 77 碼（舊式賣方統編補位格式最多容許 79 碼）。");
+    }
     const fixedHeaderEnd = authStart + 24;
-    if (left.length < fixedHeaderEnd) return null;
-    if (extensionSeparator >= 0 && extensionSeparator !== fixedHeaderEnd) return null;
+    if (normalizedLeft.length < fixedHeaderEnd) {
+      return fail("truncated", "左碼資料不完整：缺少 24 碼加密驗證資訊。");
+    }
+    if (extensionSeparator >= 0 && extensionSeparator !== fixedHeaderEnd) {
+      return fail("separator", "左碼分隔位置錯誤：加密驗證資訊後應立即接冒號。");
+    }
 
-    const invoiceNumber = left.slice(0, 10).toUpperCase();
-    const rocDate = left.slice(10, 17);
-    const randomCode = left.slice(17, 21);
-    const salesHex = left.slice(21, 29);
-    const totalHex = left.slice(29, 37);
-    const buyerTaxIdRaw = left.slice(37, 45);
-    const sellerTaxIdRaw = left.slice(45, authStart);
+    const invoiceNumber = headerMatch[1].toUpperCase();
+    const rocDate = headerMatch[2];
+    const randomCode = headerMatch[3];
+    const salesHex = normalizedLeft.slice(21, 29);
+    const totalHex = normalizedLeft.slice(29, 37);
+    const buyerTaxIdRaw = normalizedLeft.slice(37, 45);
+    const sellerTaxIdRaw = normalizedLeft.slice(45, authStart);
     const dateMatch = rocDate.match(/^(\d{3})(\d{2})(\d{2})$/);
     const date = dateMatch
       ? validDate(Number(dateMatch[1]) + 1911, Number(dateMatch[2]), Number(dateMatch[3]))
       : null;
-    const parsedTotal = Number.parseInt(totalHex, 16);
-    const parsedSales = Number.parseInt(salesHex, 16);
-    const authEnd = extensionSeparator >= 0 ? extensionSeparator : fixedHeaderEnd;
-    const auth = left.slice(authStart, authEnd);
-    if (auth.length !== 24 || !/^[A-Za-z0-9+/=]{24}$/.test(auth)) return null;
+    if (!date) return fail("date", "左碼的民國年月日不是有效日期，請重新掃描清晰的左側 QR。");
 
-    const extension = extensionSeparator >= 0 ? left.slice(extensionSeparator + 1) : "";
+    const authEnd = extensionSeparator >= 0 ? extensionSeparator : fixedHeaderEnd;
+    const auth = normalizedLeft.slice(authStart, authEnd);
+    if (auth.length !== 24 || !/^[A-Za-z0-9+/=]{24}$/.test(auth)) {
+      return fail("auth", "左碼末段 24 碼加密驗證資訊不完整或含有無效字元。");
+    }
+
+    const extension = extensionSeparator >= 0 ? normalizedLeft.slice(extensionSeparator + 1) : "";
     const extensionParts = extension ? extension.split(":") : [];
     const encoding = extensionParts[3] || "1";
     const items = parseItemTriples(extensionParts, encoding, 4);
-    let rightItems = [];
-    if (right.startsWith("**")) {
-      rightItems = parseItemTriples(right.slice(2).split(":"), encoding, 0);
-    }
+    const rightItems = right.startsWith("**")
+      ? parseItemTriples(right.slice(2).split(":"), encoding, 0)
+      : [];
 
     const normalizeTaxId = (value) => {
       const digits = String(value || "");
@@ -118,10 +127,12 @@
       return /^\d{8}$/.test(normalized) ? normalized : null;
     };
 
-    return {
-      invoiceNumber: invoiceNumber,
-      date: date,
-      randomCode: randomCode,
+    const parsedSales = Number.parseInt(salesHex, 16);
+    const parsedTotal = Number.parseInt(totalHex, 16);
+    const data = {
+      invoiceNumber,
+      date,
+      randomCode,
       salesAmount: Number.isFinite(parsedSales) && parsedSales > 0 ? String(parsedSales) : null,
       totalAmount: Number.isFinite(parsedTotal) && parsedTotal > 0 ? String(parsedTotal) : null,
       buyerTaxId: normalizeTaxId(buyerTaxIdRaw),
@@ -130,6 +141,12 @@
       itemCount: Number(extensionParts[2]) || null,
       source: "qr"
     };
+    return { valid: true, code: "ok", message: "左側基本資料 QR 格式正確。", data };
+  }
+
+  function parseTaiwanInvoiceQr(leftValue, rightValue) {
+    const inspection = inspectTaiwanInvoiceQr(leftValue, rightValue);
+    return inspection.valid ? inspection.data : null;
   }
 
     function extractTextDate(text) {
@@ -268,6 +285,7 @@
   return {
     TYPE_LABELS: TYPE_LABELS,
     parseTaiwanInvoiceQr: parseTaiwanInvoiceQr,
+    inspectTaiwanInvoiceQr: inspectTaiwanInvoiceQr,
     parseReceiptData: parseReceiptData,
     detectReceiptType: detectReceiptType
   };

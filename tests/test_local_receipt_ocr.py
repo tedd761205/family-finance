@@ -91,13 +91,13 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-21' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-22' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
     assert 'id="local-receipt-right-guide"' not in page.text
-    assert "不必分左右、不必對框或拿正" in page.text
-    assert "另一個 QR 若有讀到，會再補上商品明細" in page.text
+    assert "鏡頭完整畫面辨識" in page.text
+    assert "請將整張發票放入鏡頭畫面" in page.text
 
     assert "navigator.mediaDevices.getUserMedia" in script.text
     assert "function preferredRearCamera(devices, rememberedId = \"\", activeDeviceId = \"\")" in script.text
@@ -110,7 +110,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "getCapabilities?.()" in script.text
     assert "applyConstraints({ advanced: [{ zoom }] })" in script.text
     assert "function acceptInvoiceQrPayload(value)" in script.text
-    assert "parseTaiwanInvoiceQr(raw, null)" in script.text
+    assert "inspectTaiwanInvoiceQr(raw, null)" in script.text
     assert 'raw.startsWith("**")' in script.text
     assert "new api.BarcodeDetectorPolyfill({ formats: formats || [\"qr_code\"] })" in script.text
     assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
@@ -157,7 +157,9 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "if (!invoiceCameraStream || invoiceScanBusy) return;" not in script.text
     assert 'invoiceCaptureButton.textContent = "正在拍攝…"' in script.text
     assert "#local-receipt-invoice-capture.is-capturing" in styles.text
-    assert "兩個都讀到就一起帶入" in page.text
+    assert "完成掃描並檢視結果" in page.text
+    assert 'aria-label="左側基本資料碼"' in page.text
+    assert 'aria-label="右側商品明細碼"' in page.text
     assert "invoicePairWaitTimer" in script.text
     assert "invoiceLeftQrCandidate" in script.text
     assert "invoiceJsQrRegionIndex" in script.text
@@ -171,9 +173,10 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "繼續尋找商品明細 QR" in script.text
     assert "(!invoiceLeftQrValue || !invoiceRightQrValue)" in script.text
     assert 'id="local-receipt-invoice-capture"' in page.text
-    assert "拍照辨識（備用）" in page.text
+    assert "完成掃描並檢視結果" in page.text
     assert "MAX_BARCODE_IMAGE_EDGE = 2600" in script.text
-    assert "workspace.scrollIntoView({ behavior: \"smooth\", block: \"start\" })" in script.text
+    assert "target.scrollIntoView({ behavior: \"smooth\", block: \"start\" })" in script.text
+    assert "reviewPanel && !reviewPanel.classList.contains(\"hidden\")" in script.text
     assert 'inversionAttempts: "attemptBoth"' in script.text
     assert "parseTaiwanInvoiceQr(leftValue, rightValue)" in script.text
     assert "handleFile(file, pair)" in script.text
@@ -285,7 +288,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-21' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-22' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -328,7 +331,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-21" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261130-22" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
@@ -382,3 +385,46 @@ def test_general_receipt_button_opens_fullscreen_live_camera_with_fixed_capture_
     assert ".local-receipt-live-actions button{min-height:58px" in styles.text
     assert ".local-receipt-live-camera-picker select" in styles.text
     assert "receipt-camera-open" in styles.text
+
+
+def test_einvoice_camera_is_fullscreen_with_live_left_right_status_and_fixed_finish_action():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/local-receipt-ocr.js")
+        styles = client.get("/static/styles.css")
+
+    assert page.status_code == 200
+    assert 'id="local-receipt-invoice-camera" class="local-receipt-invoice-camera hidden" role="dialog" aria-modal="true"' in page.text
+    for element_id in (
+        "local-receipt-invoice-left-card",
+        "local-receipt-invoice-left-state",
+        "local-receipt-invoice-right-card",
+        "local-receipt-invoice-right-state",
+        "local-receipt-invoice-raw-content",
+    ):
+        assert f'id="{element_id}"' in page.text
+    assert "完成掃描並檢視結果" in page.text
+    assert "invoice-camera-open" in script.text
+    assert "renderInvoiceQrProgress()" in script.text
+    assert "inspectTaiwanInvoiceQr(raw, null)" in script.text
+    assert "格式未通過" in script.text
+    assert "target.scrollIntoView({ behavior: \"smooth\", block: \"start\" })" in script.text
+    assert ".local-receipt-invoice-camera{position:fixed;inset:0" in styles.text
+    assert ".local-receipt-invoice-camera-stage video" in styles.text
+    assert ".local-receipt-invoice-status-board" in styles.text
+    assert "body.invoice-camera-open{overflow:hidden}" in styles.text
+
+
+def test_invoice_camera_cancel_and_finish_buttons_have_separate_behaviors():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+
+    capture_start = script.index('invoiceCaptureButton?.addEventListener("click"')
+    stop_start = script.index('invoiceStopButton?.addEventListener("click"', capture_start)
+    visibility_start = script.index('document.addEventListener("visibilitychange"', stop_start)
+    finish_handler = script[capture_start:stop_start]
+    cancel_handler = script[stop_start:visibility_start]
+    assert "void captureAndDecodeInvoicePhoto();" in finish_handler
+    assert "stopInvoiceScanner();" in cancel_handler
+    assert "取消電子發票掃描" in cancel_handler
+    assert "handleFile(file, codes)" in script

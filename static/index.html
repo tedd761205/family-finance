@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261130-9">
+  <link rel="stylesheet" href="/static/styles.css?v=20261130-10">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -272,27 +272,52 @@
             <div class="local-receipt-live-actions"><button id="local-receipt-live-gallery" type="button" class="secondary">選擇照片</button><button id="local-receipt-live-capture" type="button" class="primary" disabled>● 拍照</button></div>
           </section>
           <p id="local-receipt-status" class="local-receipt-status" role="status" aria-live="polite">紙本電子發票請使用「雙 QR 掃描」；一般收據、手寫憑證請拍攝整張照片。第一次使用收據 OCR 會下載辨識程式與繁體中文模型，會使用網路流量；不會呼叫付費 OCR API，也不會上傳照片。</p>
-          <section id="local-receipt-invoice-camera" class="local-receipt-invoice-camera hidden" aria-label="電子發票雙 QR Code 即時掃描">
-            <div class="local-receipt-invoice-camera-heading">
-              <strong>先掃到發票基本 QR，就能讀取日期與金額</strong>
-              <span class="tiny muted">不必分左右、不必對框或拿正；橫拿、倒拿或稍微傾斜都能自動辨識。讀到基本資料後會繼續尋找另一個 QR；另一個 QR 若有讀到，會再補上商品明細。兩個都讀到就一起帶入；若第二個讀不到，也會保留基本資料。</span>
+          <section id="local-receipt-invoice-camera" class="local-receipt-invoice-camera hidden" role="dialog" aria-modal="true" aria-label="電子發票全螢幕雙 QR Code 掃描">
+            <div class="local-receipt-invoice-camera-top">
+              <div>
+                <strong>◇ 電子發票雙 QR 掃描</strong>
+                <span>鏡頭完整畫面辨識，不需要手動對準左右框</span>
+              </div>
+              <button class="local-receipt-invoice-close" id="local-receipt-invoice-stop" type="button">✕ 取消</button>
             </div>
-            <p id="local-receipt-invoice-scan-status" class="local-receipt-invoice-scan-status" role="status" aria-live="polite">正在準備相機…</p>
-            <div class="local-receipt-video-stage">
-              <video id="local-receipt-invoice-video" autoplay muted playsinline></video>
+            <div class="local-receipt-invoice-camera-stage">
+              <div class="local-receipt-video-stage">
+                <video id="local-receipt-invoice-video" autoplay muted playsinline></video>
+                <div class="local-receipt-invoice-camera-guide">請將整張發票放入鏡頭畫面，保持兩個 QR 都清楚可見</div>
+              </div>
             </div>
-            <div class="local-receipt-camera-controls" aria-label="相機鏡頭與縮放設定">
-              <label for="local-receipt-invoice-camera-select">使用鏡頭</label>
-              <select id="local-receipt-invoice-camera-select" disabled>
-                <option>正在偵測後置鏡頭…</option>
-              </select>
-              <label for="local-receipt-invoice-zoom">近拍縮放 <strong id="local-receipt-invoice-zoom-value">1.0×</strong></label>
-              <input id="local-receipt-invoice-zoom" type="range" min="1" max="1" step="0.1" value="1" disabled>
-              <span class="tiny muted">優先使用一般主鏡頭；若手機支援光學／數位縮放，可在此拉近。若 QR Code 仍太小，可切換其他後置鏡頭。</span>
+            <div class="local-receipt-invoice-status-board" aria-label="左右 QR Code 辨識狀態">
+              <div class="local-receipt-invoice-status-card" id="local-receipt-invoice-left-card" data-state="waiting" aria-label="左側基本資料碼">
+                <span class="local-receipt-invoice-status-kicker">01／左側</span>
+                <strong>基本資料碼</strong>
+                <span id="local-receipt-invoice-left-state" class="local-receipt-invoice-status-value">等待辨識</span>
+                <small id="local-receipt-invoice-left-detail">發票號碼、日期、金額與統編</small>
+              </div>
+              <div class="local-receipt-invoice-status-card" id="local-receipt-invoice-right-card" data-state="waiting" aria-label="右側商品明細碼">
+                <span class="local-receipt-invoice-status-kicker">02／右側</span>
+                <strong>商品明細碼</strong>
+                <span id="local-receipt-invoice-right-state" class="local-receipt-invoice-status-value">等待辨識</span>
+                <small id="local-receipt-invoice-right-detail">商品名稱、數量與單價</small>
+              </div>
             </div>
+            <p id="local-receipt-invoice-scan-status" class="local-receipt-invoice-scan-status" role="status" aria-live="polite">正在準備相機與 QR 辨識引擎…</p>
+            <details class="local-receipt-invoice-settings">
+              <summary>鏡頭／縮放設定</summary>
+              <div class="local-receipt-camera-controls" aria-label="相機鏡頭與縮放設定">
+                <label for="local-receipt-invoice-camera-select">使用鏡頭</label>
+                <select id="local-receipt-invoice-camera-select" disabled>
+                  <option>正在偵測後置鏡頭…</option>
+                </select>
+                <label for="local-receipt-invoice-zoom">近拍縮放 <strong id="local-receipt-invoice-zoom-value">1.0×</strong></label>
+                <input id="local-receipt-invoice-zoom" type="range" min="1" max="1" step="0.1" value="1" disabled>
+              </div>
+            </details>
+            <details class="local-receipt-invoice-raw">
+              <summary>檢視原始 QR 解碼內容（左碼格式錯誤時可提供診斷）</summary>
+              <pre id="local-receipt-invoice-raw-content">尚未讀到 QR Code。</pre>
+            </details>
             <div class="local-receipt-invoice-scan-actions">
-              <button class="primary" id="local-receipt-invoice-capture" type="button" disabled>拍照辨識（備用）</button>
-              <button class="secondary" id="local-receipt-invoice-stop" type="button">停止掃描</button>
+              <button class="primary" id="local-receipt-invoice-capture" type="button" disabled>完成掃描並檢視結果</button>
             </div>
           </section>
           <div id="local-receipt-workspace" class="local-receipt-workspace hidden">
@@ -794,7 +819,7 @@
   <script src="/static/app.js?v=20261127-3" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261126-3" defer></script>
-  <script src="/static/local-receipt-ocr.js?v=20261130-21" defer></script>
+  <script src="/static/local-receipt-ocr.js?v=20261130-22" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261130-7" defer></script>
 </body>
 </html>
