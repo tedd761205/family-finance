@@ -16,8 +16,8 @@
 
 PR #136 adds the updated `.github/workflows/g01-08-restored-db-migration-rehearsal.yml`. It is not yet merged or executed. After it is merged and its CI checks pass:
 
-1. Run **Neon Database Backup** manually on `main`; record its successful run ID and exact private dump object key.
-2. Run **Neon Restore Test** on `main` with that backup run ID, exact object key, and target confirmation `g01-restore-test`.
+1. Find the latest successful **Neon Database Backup** run from `main` completed within the last 24 hours. Reuse it if its private dump and manifest artifacts are available; only dispatch a new backup if no suitable recent run exists. Record its run ID and exact private dump object key.
+2. Run **Neon Restore Test** on `main` with that backup run ID, exact object key, and target confirmation `g01-restore-test`. The restore workflow permits intervening commits only when the changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
 3. Record the successful restore workflow run ID.
 4. Run **G-01-08 Restored Production Snapshot Migration Rehearsal** with:
    - `target_confirmation`: exactly `g01-restore-test`
