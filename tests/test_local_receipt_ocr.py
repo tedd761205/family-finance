@@ -306,6 +306,6 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
         script.text.index("async function startInvoiceScanner()"):
         script.text.index('invoiceScanButton?.addEventListener("click"', script.text.index("async function startInvoiceScanner()"))
     ]
-    assert startup.index("await applyInvoiceCamera("")") < startup.index("await Promise.all([detectorPromise, jsQrPromise])")
+    assert startup.index('await applyInvoiceCamera("")') < startup.index("await Promise.all([detectorPromise, jsQrPromise])")
     assert "for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);" in script.text
     assert "尚未讀到發票基本 QR Code" in script.text
