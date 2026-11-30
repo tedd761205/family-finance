@@ -922,20 +922,61 @@
     }
   }
 
+  function taiwanDateTimeParts() {
+    const values = Object.create(null);
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date()).forEach(part => {
+      if (part.type !== "literal") values[part.type] = part.value;
+    });
+    return values;
+  }
+
   function localDateValue(dateText) {
     const date = String(dateText || "").slice(0, 10);
     if (date) return date;
-    const now = new Date();
-    return now.getFullYear() + "-" +
-      String(now.getMonth() + 1).padStart(2, "0") + "-" +
-      String(now.getDate()).padStart(2, "0");
+    const parts = taiwanDateTimeParts();
+    return parts.year + "-" + parts.month + "-" + parts.day;
   }
 
   function localTimeValue() {
-    return "12:00";
+    const parts = taiwanDateTimeParts();
+    return parts.hour + ":" + parts.minute;
   }
 
-  function makeInvoicePaymentRow(accounts, invoiceDate) {
+  function formatInvoicePaymentDateTime(value) {
+    const raw = String(value || "");
+    const date = new Date(raw);
+    if (!raw || Number.isNaN(date.getTime())) {
+      return raw.replace("T", " ").slice(0, 16);
+    }
+    try {
+      const parts = Object.create(null);
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(date).forEach(part => {
+        if (part.type !== "literal") parts[part.type] = part.value;
+      });
+      return parts.year + "-" + parts.month + "-" + parts.day + " " +
+        parts.hour + ":" + parts.minute;
+    } catch (_) {
+      return raw.replace("T", " ").slice(0, 16);
+    }
+  }
+
+  function makeInvoicePaymentRow(accounts) {
     const row = make("div", "einvoice-payment-entry");
     const accountLabel = make("label", "einvoice-payment-field");
     accountLabel.append(make("span", "", "付款帳戶"));
@@ -966,7 +1007,7 @@
     const dateInput = document.createElement("input");
     dateInput.className = "einvoice-payment-date";
     dateInput.type = "date";
-    dateInput.value = localDateValue(invoiceDate);
+    dateInput.value = localDateValue();
     dateLabel.append(dateInput);
 
     const timeLabel = make("div", "einvoice-payment-field einvoice-payment-time-field");
@@ -1084,7 +1125,7 @@
           const paymentList = make("ul", "einvoice-payment-history");
           posting.payments.forEach(payment => {
             const item = make("li", "einvoice-payment-history-row");
-            const left = make("span", "", payment.account_name + " · " + String(payment.payment_date).slice(0, 10));
+            const left = make("span", "", payment.account_name + " · " + formatInvoicePaymentDateTime(payment.payment_date));
             const right = make("strong", "", formatHistoryMoney(payment.amount) + " → " +
               formatAccountMoney(payment.account_amount, payment.account_currency_code));
             item.append(left, right);
@@ -1124,10 +1165,10 @@
         const form = make("div", "einvoice-posting-form");
         form.append(make("strong", "", isReopen ? "重新入帳：新增一筆或多筆付款" : posting ? "新增一筆或多筆付款" : "選擇付款方式"));
         const rows = make("div", "einvoice-payment-entries");
-        rows.append(makeInvoicePaymentRow(accounts, invoice.invoice_date));
+        rows.append(makeInvoicePaymentRow(accounts));
         const addRow = make("button", "secondary small", "＋新增另一個付款帳戶");
         addRow.type = "button";
-        addRow.addEventListener("click", () => rows.append(makeInvoicePaymentRow(accounts, invoice.invoice_date)));
+        addRow.addEventListener("click", () => rows.append(makeInvoicePaymentRow(accounts)));
         const preview = make("p", "einvoice-payment-total", "本次付款合計 NT$ 0.00");
         const updatePreview = () => {
           const total = [...rows.querySelectorAll(".einvoice-payment-amount")]
@@ -1137,6 +1178,9 @@
           preview.classList.toggle("is-warn", total > Number(posting?.remaining_amount ?? invoice.total_amount));
         };
         rows.addEventListener("input", updatePreview);
+        rows.addEventListener("click", (event) => {
+          if (event.target?.closest?.(".einvoice-payment-remove")) updatePreview();
+        });
         const actions = make("div", "einvoice-posting-actions");
         const save = make("button", "primary small",
           isReopen ? "重新入帳並保存付款" : posting ? "保存付款並建立支出" : "確認入帳並保存付款");
@@ -1163,7 +1207,7 @@
             const payment = {
               account_id: Number(accountId),
               amount: Number(amount).toFixed(2),
-              payment_date: new Date(dateValue + "T" + timeValue).toISOString(),
+              payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),
               description: "電子發票 " + invoice.invoice_number
             };
             if (account.currency_code !== "TWD") {
