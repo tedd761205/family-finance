@@ -1,0 +1,33 @@
+from pathlib import Path
+
+
+def test_neon_backup_has_no_daily_schedule():
+    workflow = Path(".github/workflows/neon-backup.yml").read_text(encoding="utf-8")
+    trigger = workflow.split("permissions:", 1)[0]
+    assert "workflow_dispatch:" in trigger
+    assert "schedule:" not in trigger
+    assert "cron:" not in trigger
+
+
+def test_agent_dispatch_is_limited_to_one_time_request_branches():
+    workflow = Path(
+        ".github/workflows/agent-database-operation-dispatch.yml"
+    ).read_text(encoding="utf-8")
+    assert '"ops/authorized-action-*"' in workflow
+    assert "actions: write" in workflow
+    assert "contents: read" in workflow
+    assert "parents[0].get(\"sha\") != main_sha" in workflow
+    assert 'comparison.get("ahead_by") != 1' in workflow
+    assert "changed != [expected_path]" in workflow
+
+
+def test_agent_dispatch_allowlist_excludes_production_migration():
+    workflow = Path(
+        ".github/workflows/agent-database-operation-dispatch.yml"
+    ).read_text(encoding="utf-8")
+    allowlist = workflow.split("allowed = {", 1)[1].split("\n          }", 1)[0]
+    assert ".github/workflows/neon-backup.yml" in allowlist
+    assert ".github/workflows/neon-restore-test.yml" in allowlist
+    assert ".github/workflows/g01-08-restored-db-migration-rehearsal.yml" in allowlist
+    assert ".github/workflows/alembic-upgrade.yml" not in allowlist
+    assert 'inputs["target_confirmation"] != "g01-restore-test"' in workflow
