@@ -578,8 +578,8 @@ jobs:
         run: |
           set -euo pipefail
           REVISION="$(docker run --rm --env DATABASE_URL postgres:18-bookworm psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM public.alembic_version")"
-          if [ "$REVISION" != "f5b7d9e1a3c5" ]; then
-            echo "Expected restored Production baseline f5b7d9e1a3c5; found: $REVISION"
+          if [ "$REVISION" != "a8c4e2f6b1d3" ]; then
+            echo "Expected restored Production baseline a8c4e2f6b1d3; found: $REVISION"
             exit 1
           fi
           cat > /tmp/expected-public-tables.txt <<'TABLES'
@@ -605,6 +605,7 @@ jobs:
           ocr_tasks
           password_reset_tokens
           permissions
+          purchase_line_items
           recurring_bills
           reconciliation_exclusions
           reconciliation_issues
@@ -625,7 +626,7 @@ jobs:
             > /tmp/actual-public-tables.txt
           sort -o /tmp/expected-public-tables.txt /tmp/expected-public-tables.txt
           diff -u /tmp/expected-public-tables.txt /tmp/actual-public-tables.txt
-          echo "Restored schema matches the 35-table Production baseline at f5b7d9e1a3c5."
+          echo "Restored schema matches the 36-table Production baseline at a8c4e2f6b1d3."
 
           if [ -z "${MANIFEST_PATH:-}" ] || [ ! -s "$MANIFEST_PATH" ]; then
             echo "Missing backup row-count manifest."
