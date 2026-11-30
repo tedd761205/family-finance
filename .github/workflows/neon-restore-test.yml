@@ -225,8 +225,33 @@ jobs:
                   raise SystemExit("Refusing to restore: main-branch backups must come from a scheduled or manual backup run.")
               ref = github_get(f"/repos/{encoded_repo}/git/ref/heads/main")
               current_sha = (ref.get("object") or {}).get("sha")
-              if not current_sha or head_sha != current_sha:
-                  raise SystemExit("Refusing to restore: the main-branch backup was created from a stale commit.")
+              if not current_sha:
+                  raise SystemExit("Could not verify the current main branch commit.")
+              comparison = github_get(f"/repos/{encoded_repo}/compare/{head_sha}...{current_sha}")
+              merge_base_sha = (comparison.get("merge_base_commit") or {}).get("sha")
+              if comparison.get("status") not in {"ahead", "identical"} or merge_base_sha != head_sha or comparison.get("too_large"):
+                  raise SystemExit("Refusing to restore: the selected backup commit is not an ancestor of current main or the comparison is incomplete.")
+              allowed_post_backup_changes = {
+                  ".github/workflows/alembic-upgrade.yml",
+                  ".github/workflows/g01-08-restored-db-migration-rehearsal.yml",
+                  ".github/workflows/neon-restore-test.yml",
+                  "docs/g01-08-migration-history-audit.md",
+                  "docs/g01-08-production-migration-runbook.md",
+              }
+              changed_paths = {
+                  item.get("filename", "")
+                  for item in comparison.get("files", [])
+              }
+              unexpected_paths = sorted(changed_paths - allowed_post_backup_changes)
+              if unexpected_paths:
+                  raise SystemExit(
+                      "Refusing to restore: application, migration, backup, or other unapproved files changed "
+                      f"after the selected backup: {unexpected_paths}"
+                  )
+              print(
+                  "Backup is a recent ancestor of main; post-backup changes are limited to reviewed migration-gate "
+                  f"workflow/docs files: {sorted(changed_paths)}"
+              )
           elif head_branch == "security/neon-private-backup-storage":
               if run.get("event") != "workflow_dispatch":
                   raise SystemExit("Refusing to restore: pre-merge PR backups must come from an explicit manual dispatch.")
