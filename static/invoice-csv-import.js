@@ -1007,12 +1007,11 @@
     hourSelect.addEventListener("change", updateTimeValue);
     minuteSelect.addEventListener("change", updateTimeValue);
 
-    timeControls.append(
-      hourSelect,
-      make("span", "einvoice-payment-time-unit", "時"),
-      minuteSelect,
-      make("span", "einvoice-payment-time-unit", "分")
-    );
+    const hourPart = make("div", "einvoice-payment-time-part");
+    hourPart.append(hourSelect, make("span", "einvoice-payment-time-unit", "時"));
+    const minutePart = make("div", "einvoice-payment-time-part");
+    minutePart.append(minuteSelect, make("span", "einvoice-payment-time-unit", "分"));
+    timeControls.append(hourPart, make("span", "einvoice-payment-time-divider"), minutePart);
     timeLabel.append(timeControls, timeInput);
 
     const rateLabel = make("label", "einvoice-payment-field einvoice-payment-rate hidden");
