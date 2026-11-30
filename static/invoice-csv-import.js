@@ -1004,14 +1004,8 @@
         ? hourSelect.value + ":" + minuteSelect.value
         : "";
     };
-    hourSelect.addEventListener("change", () => {
-      updateTimeValue();
-      hourSelect.blur();
-    });
-    minuteSelect.addEventListener("change", () => {
-      updateTimeValue();
-      minuteSelect.blur();
-    });
+    hourSelect.addEventListener("change", updateTimeValue);
+    minuteSelect.addEventListener("change", updateTimeValue);
 
     timeControls.append(
       hourSelect,
