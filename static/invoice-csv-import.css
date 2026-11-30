@@ -143,6 +143,17 @@
 .einvoice-history-summary { margin:8px 0; color:#55735f; font-size:13px; font-weight:750; }
 .einvoice-history-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
 .einvoice-history-card-actions { display:flex; gap:8px; margin-top:10px; }
+.einvoice-posting-summary { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; margin-top:8px; padding:8px 10px; border:1px solid #e1e9de; border-radius:10px; background:#fbfdf9; color:#607366; font-size:12px; line-height:1.5; }
+.einvoice-posting-summary-status { flex:0 0 auto; padding:3px 8px; border-radius:999px; background:#edf2eb; color:#5b725f; font-size:11px; font-weight:750; }
+.einvoice-posting-summary-text { min-width:0; font-weight:650; font-variant-numeric:tabular-nums; }
+.einvoice-posting-summary.is-not-posted .einvoice-posting-summary-status,
+.einvoice-posting-summary.is-unpaid .einvoice-posting-summary-status { background:#f2f3ed; color:#657160; }
+.einvoice-posting-summary.is-partial { border-color:#eadfc9; background:#fdf9f0; }
+.einvoice-posting-summary.is-partial .einvoice-posting-summary-status { background:#f5ead2; color:#8a6b37; }
+.einvoice-posting-summary.is-paid { border-color:#d9e8d9; background:#f3f9f1; }
+.einvoice-posting-summary.is-paid .einvoice-posting-summary-status { background:#e3f0e1; color:#3c704b; }
+.einvoice-posting-summary.is-voided { border-color:#e7ddd6; background:#faf7f4; }
+.einvoice-posting-summary.is-voided .einvoice-posting-summary-status { background:#eee7e1; color:#806b5e; }
 @media(max-width:900px) {
   .einvoice-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .einvoice-history-filters .einvoice-history-search { grid-column:1/-1; }
