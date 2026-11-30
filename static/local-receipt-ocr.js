@@ -1150,9 +1150,11 @@
     invoiceNumberInput.value = fields.invoiceNumber || "";
     sellerTaxIdInput.value = fields.sellerTaxId || "";
     buyerTaxIdInput.value = fields.buyerTaxId || "";
-    itemsInput.value = (fields.items || []).map((item) =>
+    const itemLines = (fields.items || []).map((item) =>
       item.name + " × " + item.quantity + "，單價 " + item.unitPrice
-    ).join("\n");
+    );
+    if (fields.supplementalNotes) itemLines.push("補充說明：" + fields.supplementalNotes);
+    itemsInput.value = itemLines.join("\n");
     const sources = fields.fieldSources || {};
     for (const field of Object.keys(reviewSourceHints)) {
       setReviewSource(field, sources[field] || (fields[field] ? "ocr" : "none"));
@@ -1174,7 +1176,8 @@
     if (fields.sellerTaxId) pieces.push("賣方統編：" + fields.sellerTaxId);
     if (fields.buyerTaxId) pieces.push("買方統編：" + fields.buyerTaxId);
     if (fields.items && fields.items.length) pieces.push("商品明細：" + fields.items.length + " 項");
-    if (fields.itemsTotalMatches === true) pieces.push("商品小計與發票總額一致");
+    if (fields.itemsTotalMatches === true) pieces.push("商品小計 NT$ " + fields.itemsTotal + "（與發票總額一致）");
+    if (fields.supplementalNotes) pieces.push("商品補充說明：" + fields.supplementalNotes);
     if (fields.qrFormatComplete === false) pieces.push("QR 加密驗證資訊缺漏（已採備援解析）");
     if (codeResults.length) pieces.push("本機解碼 " + codeResults.length + " 個 QR Code／條碼");
     for (const value of pieces) {
