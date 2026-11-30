@@ -232,11 +232,15 @@ jobs:
               if comparison.get("status") not in {"ahead", "identical"} or merge_base_sha != head_sha or comparison.get("too_large"):
                   raise SystemExit("Refusing to restore: the selected backup commit is not an ancestor of current main or the comparison is incomplete.")
               allowed_post_backup_changes = {
+                  ".github/workflows/agent-database-operation-dispatch.yml",
                   ".github/workflows/alembic-upgrade.yml",
                   ".github/workflows/g01-08-restored-db-migration-rehearsal.yml",
+                  ".github/workflows/neon-backup.yml",
                   ".github/workflows/neon-restore-test.yml",
                   "docs/g01-08-migration-history-audit.md",
                   "docs/g01-08-production-migration-runbook.md",
+                  "tests/test_agent_database_dispatch_workflow.py",
+                  "tests/test_neon_restore_workflow.py",
               }
               changed_paths = {
                   item.get("filename", "")
@@ -578,8 +582,8 @@ jobs:
         run: |
           set -euo pipefail
           REVISION="$(docker run --rm --env DATABASE_URL postgres:18-bookworm psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM public.alembic_version")"
-          if [ "$REVISION" != "f5b7d9e1a3c5" ]; then
-            echo "Expected restored Production baseline f5b7d9e1a3c5; found: $REVISION"
+          if [ "$REVISION" != "a8c4e2f6b1d3" ]; then
+            echo "Expected restored Production baseline a8c4e2f6b1d3; found: $REVISION"
             exit 1
           fi
           cat > /tmp/expected-public-tables.txt <<'TABLES'
@@ -605,6 +609,7 @@ jobs:
           ocr_tasks
           password_reset_tokens
           permissions
+          purchase_line_items
           recurring_bills
           reconciliation_exclusions
           reconciliation_issues
@@ -625,7 +630,7 @@ jobs:
             > /tmp/actual-public-tables.txt
           sort -o /tmp/expected-public-tables.txt /tmp/expected-public-tables.txt
           diff -u /tmp/expected-public-tables.txt /tmp/actual-public-tables.txt
-          echo "Restored schema matches the 35-table Production baseline at f5b7d9e1a3c5."
+          echo "Restored schema matches the 36-table Production baseline at a8c4e2f6b1d3."
 
           if [ -z "${MANIFEST_PATH:-}" ] || [ ! -s "$MANIFEST_PATH" ]; then
             echo "Missing backup row-count manifest."

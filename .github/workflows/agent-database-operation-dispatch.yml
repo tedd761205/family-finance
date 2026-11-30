@@ -24,6 +24,7 @@ jobs:
           WORKFLOW_REF: ${{ github.ref }}
           WORKFLOW_SHA: ${{ github.sha }}
           WORKFLOW_EVENT: ${{ github.event_name }}
+          WORKFLOW_CREATED: ${{ github.event.created }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -76,6 +77,15 @@ jobs:
           main_sha = (main_ref.get("object") or {}).get("sha")
           if not main_sha:
               raise SystemExit("Could not resolve current main commit.")
+
+          if (
+              os.environ.get("WORKFLOW_CREATED", "").lower() == "true"
+              and commit_sha == main_sha
+          ):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("request_ready=false\\n")
+              print("New request branch created at main; waiting for its single request commit.")
+              raise SystemExit(0)
 
           _, commit = github_request(f"/repos/{encoded_repo}/git/commits/{commit_sha}")
           parents = commit.get("parents") or []
@@ -145,12 +155,14 @@ jobs:
                   raise SystemExit("Refusing rehearsal request: restore provenance or isolated target confirmation is invalid.")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("request_ready=true\\n")
               output.write(f"workflow_id={workflow}\n")
               output.write("inputs_json=" + json.dumps(inputs, separators=(",", ":")) + "\n")
           print(f"Validated one-time request {request_id} for {workflow}; dispatch target is main.")
           PY
 
       - name: Dispatch approved workflow on main
+        if: steps.request.outputs.request_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_API_URL: ${{ github.api_url }}
