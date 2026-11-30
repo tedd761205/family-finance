@@ -924,7 +924,11 @@
 
   function localDateValue(dateText) {
     const date = String(dateText || "").slice(0, 10);
-    return date || new Date().toLocaleDateString("en-CA");
+    if (date) return date;
+    const now = new Date();
+    return now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0");
   }
 
   function localTimeValue() {
