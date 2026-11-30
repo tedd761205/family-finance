@@ -173,7 +173,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "繼續尋找商品明細 QR" in script.text
     assert "(!invoiceLeftQrValue || !invoiceRightQrValue)" in script.text
     assert 'id="local-receipt-invoice-capture"' in page.text
-    assert "拍照辨識（備用）" in page.text
+    assert "完成掃描並檢視結果" in page.text
     assert "MAX_BARCODE_IMAGE_EDGE = 2600" in script.text
     assert "workspace.scrollIntoView({ behavior: \"smooth\", block: \"start\" })" in script.text
     assert 'inversionAttempts: "attemptBoth"' in script.text
