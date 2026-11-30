@@ -969,7 +969,7 @@
     dateInput.value = localDateValue(invoiceDate);
     dateLabel.append(dateInput);
 
-    const timeLabel = make("label", "einvoice-payment-field einvoice-payment-time-field");
+    const timeLabel = make("div", "einvoice-payment-field einvoice-payment-time-field");
     timeLabel.append(make("span", "", "付款時間"));
 
     // Use native select controls instead of the browser's inconsistent time picker.
