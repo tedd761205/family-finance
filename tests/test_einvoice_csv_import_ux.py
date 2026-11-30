@@ -23,7 +23,7 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
     assert "/static/app.js?v=20261127-3" in page.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
 
 
 def test_einvoice_preview_has_clear_action_month_filter_and_pagination():
@@ -116,7 +116,7 @@ def test_invoice_history_item_category_editor_and_learned_suggestions_are_presen
     assert ".einvoice-category-select" in styles.text
     assert ".einvoice-category-remember" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
 
 
 
@@ -165,7 +165,7 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert ".einvoice-payment-entry" in styles.text
     assert ".einvoice-posting-panel" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
 
 
 
@@ -201,7 +201,7 @@ def test_invoice_payment_time_defaults_and_history_are_fixed_to_taiwan_timezone(
     assert 'const initialTime = localTimeValue().split(":");' in invoice_script.text
     assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
     assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
-    assert "/static/invoice-csv-import.js?v=20261130-6" in page.text
+    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
 
 
 
@@ -244,5 +244,29 @@ def test_invoice_history_payment_status_filter_has_responsive_layout():
     assert "repeat(5,minmax(110px,1fr))" in styles.text
     assert "@media(max-width:900px)" in styles.text
     assert "@media(max-width:760px)" in styles.text
-    assert "/static/invoice-csv-import.js?v=20261130-6" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
+    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
+
+
+def test_invoice_history_cards_show_permission_aware_payment_status_and_remaining_amount():
+    with TestClient(app) as client:
+        page = client.get("/")
+        invoice_script = client.get("/static/invoice-csv-import.js")
+        styles = client.get("/static/invoice-csv-import.css")
+
+    assert page.status_code == 200
+    assert invoice_script.status_code == 200
+    assert styles.status_code == 200
+    assert "invoice.posting_summary" in invoice_script.text
+    assert "invoicePostingSummaryText(postingSummary)" in invoice_script.text
+    assert 'case "not_posted":' in invoice_script.text
+    assert 'case "partially_paid":' in invoice_script.text
+    assert 'case "paid":' in invoice_script.text
+    assert 'case "voided":' in invoice_script.text
+    assert "已付款 " in invoice_script.text
+    assert "尚餘 " in invoice_script.text
+    assert ".einvoice-posting-summary" in styles.text
+    assert ".einvoice-posting-summary.is-paid" in styles.text
+    assert ".einvoice-posting-summary.is-partial" in styles.text
+    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
