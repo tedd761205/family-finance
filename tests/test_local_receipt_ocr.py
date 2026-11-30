@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261126-15' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-16' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -116,7 +116,8 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
     assert "ZBAR_WASM_SRC" in script.text
     assert "BARCODE_POLYFILL_SRC" in script.text
-    assert "const detected = await detector.detect(canvas)" in script.text
+    assert "const detected = await withTimeout(" in script.text
+    assert "detector.detect(canvas)" in script.text
     assert "horizontal or vertical" in script.text or "orientation" in script.text
     assert "window.setInterval(scanInvoiceCameraFrame, 350)" in script.text
     assert "function configureInvoiceCameraTrack(track)" in script.text
@@ -251,7 +252,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261126-15' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-16' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -284,3 +285,30 @@ def test_family_switch_cannot_reuse_open_transaction_form_from_previous_family()
     assert "transactionFormHasUnsavedChanges()" in handler
     assert "切換家庭會清除這些內容" in handler
     assert handler.index("resetTransactionForm();") < handler.index("selectedFamilyId=family.family_id;")
+
+
+
+def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_available():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/local-receipt-ocr.js")
+
+    assert page.status_code == 200
+    assert script.status_code == 200
+    assert "/static/local-receipt-ocr.js?v=20261130-16" in page.text
+    assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
+    assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
+    assert "function withTimeout(promise, timeoutMs, message)" in script.text
+    assert "下載本機辨識程式逾時" in script.text
+    assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
+    assert "DETECTOR_TIMEOUT_MS" in script.text
+    assert "detector.detect(canvas)" in script.text
+    assert "await withTimeout(" in script.text
+    assert "Start the camera immediately while the optional decoders load in parallel." in script.text
+    startup = script.text[
+        script.text.index("async function startInvoiceScanner()"):
+        script.text.index('invoiceScanButton?.addEventListener("click"', script.text.index("async function startInvoiceScanner()"))
+    ]
+    assert startup.index('await applyInvoiceCamera("")') < startup.index("await Promise.all([detectorPromise, jsQrPromise])")
+    assert "for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);" in script.text
+    assert "尚未讀到發票基本 QR Code" in script.text

@@ -11,6 +11,9 @@
   const MAX_BARCODE_IMAGE_EDGE = 2600;
   const MAX_OCR_IMAGE_EDGE = 2600;
   const INVOICE_CAMERA_STORAGE_KEY = "family_invoice_preferred_rear_camera_v1";
+  const SCRIPT_LOAD_TIMEOUT_MS = 7000;
+  const DETECTOR_TIMEOUT_MS = 1800;
+  const OPTIONAL_DETECTOR_TIMEOUT_MS = 5000;
 
   const $ = (id) => document.getElementById(id);
   const cameraButton = $("local-receipt-camera");
@@ -68,6 +71,8 @@
   let invoiceCaptureRequested = false;
   let pendingInvoiceCameraCapture = false;
   let invoiceCaptureGeneration = 0;
+  let invoiceScanStartedAt = 0;
+  let invoiceNoCodeHintAt = 0;
   let invoiceLeftQrValue = null;
   let invoiceRightQrValue = null;
   const invoiceScanCanvas = document.createElement("canvas");
@@ -88,19 +93,51 @@
     clearButton.disabled = busy;
   }
 
+  function withTimeout(promise, timeoutMs, message) {
+    return new Promise((resolve, reject) => {
+      const timeoutId = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+      Promise.resolve(promise).then(
+        (value) => {
+          window.clearTimeout(timeoutId);
+          resolve(value);
+        },
+        (error) => {
+          window.clearTimeout(timeoutId);
+          reject(error);
+        }
+      );
+    });
+  }
+
   function loadScript(src, globalName) {
     const readyValue = () => globalName ? window[globalName] : true;
     if (globalName && readyValue()) return Promise.resolve(readyValue());
     return new Promise((resolve, reject) => {
+      let settled = false;
+      let timeoutId = null;
+      const finish = (callback, value) => {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) window.clearTimeout(timeoutId);
+        callback(value);
+      };
+      const timeoutError = () => new Error("下載本機辨識程式逾時（" +
+        Math.round(SCRIPT_LOAD_TIMEOUT_MS / 1000) + " 秒）。請確認網路後重試，或使用拍照備援。");
       const existing = document.querySelector('script[data-local-receipt-src="' + src + '"]');
       if (existing) {
         if (existing.dataset.localReceiptLoaded === "true") {
           const value = readyValue();
-          value ? resolve(value) : reject(new Error("辨識程式載入後無法啟動"));
+          value ? finish(resolve, value) : finish(reject, new Error("辨識程式載入後無法啟動"));
           return;
         }
-        existing.addEventListener("load", () => readyValue() ? resolve(readyValue()) : reject(new Error("辨識程式載入失敗")), { once: true });
-        existing.addEventListener("error", () => reject(new Error("無法下載本機辨識程式，請確認網路連線後重試")), { once: true });
+        timeoutId = window.setTimeout(() => finish(reject, timeoutError()), SCRIPT_LOAD_TIMEOUT_MS);
+        existing.addEventListener("load", () => {
+          const value = readyValue();
+          value ? finish(resolve, value) : finish(reject, new Error("辨識程式載入後無法啟動"));
+        }, { once: true });
+        existing.addEventListener("error", () => finish(
+          reject, new Error("無法下載本機辨識程式，請確認網路連線後重試")
+        ), { once: true });
         return;
       }
       const script = document.createElement("script");
@@ -108,13 +145,18 @@
       script.async = true;
       script.crossOrigin = "anonymous";
       script.dataset.localReceiptSrc = src;
+      timeoutId = window.setTimeout(() => {
+        script.remove();
+        finish(reject, timeoutError());
+      }, SCRIPT_LOAD_TIMEOUT_MS);
       script.onload = () => {
         script.dataset.localReceiptLoaded = "true";
-        readyValue() ? resolve(readyValue()) : reject(new Error("辨識程式載入後無法啟動"));
+        const value = readyValue();
+        value ? finish(resolve, value) : finish(reject, new Error("辨識程式載入後無法啟動"));
       };
       script.onerror = () => {
         script.remove();
-        reject(new Error("無法下載本機辨識程式，請確認網路連線後重試"));
+        finish(reject, new Error("無法下載本機辨識程式，請確認網路連線後重試"));
       };
       document.head.appendChild(script);
     });
@@ -257,38 +299,46 @@
   }
 
   async function decodeInvoiceVideoFrameWithJsQr() {
-    if (!invoiceVideo?.videoWidth || !invoiceVideo?.videoHeight) return null;
+    if (!invoiceVideo?.videoWidth || !invoiceVideo?.videoHeight) return [];
     const jsQR = await loadScript(JSQR_SRC, "jsQR");
     const maxEdge = 1800;
-    const scale = Math.min(1, maxEdge / Math.max(invoiceVideo.videoWidth, invoiceVideo.videoHeight));
-    invoiceScanCanvas.width = Math.max(1, Math.round(invoiceVideo.videoWidth * scale));
-    invoiceScanCanvas.height = Math.max(1, Math.round(invoiceVideo.videoHeight * scale));
+    const width = invoiceVideo.videoWidth;
+    const height = invoiceVideo.videoHeight;
+    const scale = Math.min(1, maxEdge / Math.max(width, height));
+    invoiceScanCanvas.width = Math.max(1, Math.round(width * scale));
+    invoiceScanCanvas.height = Math.max(1, Math.round(height * scale));
     const context = invoiceScanCanvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("目前瀏覽器無法讀取相機畫面。");
     context.drawImage(invoiceVideo, 0, 0, invoiceScanCanvas.width, invoiceScanCanvas.height);
-    const imageData = context.getImageData(0, 0, invoiceScanCanvas.width, invoiceScanCanvas.height);
-    const decoded = jsQR(
-      imageData.data,
-      imageData.width,
-      imageData.height,
-      { inversionAttempts: "attemptBoth" }
-    );
-    return decoded?.data ? String(decoded.data).trim() : null;
+
+    // jsQR returns one symbol per decode. Scan the whole frame and both halves
+    // so the basic QR is not repeatedly hidden behind the detail QR.
+    const frameWidth = invoiceScanCanvas.width;
+    const frameHeight = invoiceScanCanvas.height;
+    const regions = [
+      [0, 0, frameWidth, frameHeight],
+      [0, 0, Math.ceil(frameWidth / 2), frameHeight],
+      [Math.floor(frameWidth / 2), 0, frameWidth - Math.floor(frameWidth / 2), frameHeight]
+    ];
+    const results = [];
+    for (const [x, y, regionWidth, regionHeight] of regions) {
+      const imageData = context.getImageData(x, y, regionWidth, regionHeight);
+      const decoded = jsQR(
+        imageData.data,
+        imageData.width,
+        imageData.height,
+        { inversionAttempts: "attemptBoth" }
+      );
+      const value = String(decoded?.data || "").trim();
+      if (value && !results.some((item) => item.value === value)) {
+        results.push({ value: value, format: "QR Code" });
+      }
+    }
+    return results;
   }
 
   async function createLocalBarcodeDetector(formats) {
-    // Prefer the ZBar WebAssembly polyfill: it returns every QR in the frame,
-    // not just one, and reports orientation for sideways/upside-down symbols.
-    try {
-      await loadScript(ZBAR_WASM_SRC, null);
-      const api = await loadScript(BARCODE_POLYFILL_SRC, "barcodeDetectorPolyfill");
-      if (api && typeof api.BarcodeDetectorPolyfill === "function") {
-        return new api.BarcodeDetectorPolyfill({ formats: formats || ["qr_code"] });
-      }
-    } catch (_error) {
-      // Continue with the browser detector or jsQR fallback when CDN/WASM is unavailable.
-    }
-
+    // Prefer a browser-native detector so a blocked CDN cannot delay camera startup.
     if (typeof window.BarcodeDetector === "function") {
       try {
         const supported = typeof window.BarcodeDetector.getSupportedFormats === "function"
@@ -297,8 +347,19 @@
         const selected = (formats || ["qr_code"]).filter((format) => supported.includes(format));
         if (selected.length) return new window.BarcodeDetector({ formats: selected });
       } catch (_error) {
-        // Browser-native detector is optional; the local jsQR fallback remains available.
+        // Continue to the local polyfill or jsQR fallback.
       }
+    }
+
+    // Optional multi-QR ZBar support; callers apply a strict startup timeout.
+    try {
+      await loadScript(ZBAR_WASM_SRC, null);
+      const api = await loadScript(BARCODE_POLYFILL_SRC, "barcodeDetectorPolyfill");
+      if (api && typeof api.BarcodeDetectorPolyfill === "function") {
+        return new api.BarcodeDetectorPolyfill({ formats: formats || ["qr_code"] });
+      }
+    } catch (_error) {
+      // The camera can still scan with the single-QR jsQR fallback.
     }
     return null;
   }
@@ -321,7 +382,11 @@
       const detector = preferredDetector || await createLocalBarcodeDetector(desiredFormats);
       if (detector) {
         try {
-          const detected = await detector.detect(canvas);
+          const detected = await withTimeout(
+            detector.detect(canvas),
+            DETECTOR_TIMEOUT_MS,
+            "多 QR 辨識逾時，改用單 QR 備援。"
+          );
           for (const code of detected || []) {
             const format = code.format === "qr_code" ? "QR Code" : (code.format || "條碼");
             addCode(code.rawValue, format);
@@ -586,7 +651,11 @@
       // turn off the camera or disable the user's manual capture fallback.
       if (invoiceBarcodeDetector) {
         try {
-          const detected = await invoiceBarcodeDetector.detect(invoiceVideo);
+          const detected = await withTimeout(
+            invoiceBarcodeDetector.detect(invoiceVideo),
+            DETECTOR_TIMEOUT_MS,
+            "即時多 QR 辨識逾時，改用單 QR 備援。"
+          );
           if (invoiceCaptureRequested || scanGeneration !== invoiceCaptureGeneration) return;
           for (const code of detected || []) acceptInvoiceQrPayload(code.rawValue);
         } catch (_error) {
@@ -598,18 +667,26 @@
       // jsQR reads one QR per frame. If the basic invoice QR is not yet found,
       // keep checking the full frame until the primary payload appears.
       if (!invoiceLeftQrValue && typeof window.jsQR === "function") {
-        const fallbackValue = await decodeInvoiceVideoFrameWithJsQr();
+        const fallbackCodes = await decodeInvoiceVideoFrameWithJsQr();
         if (invoiceCaptureRequested || scanGeneration !== invoiceCaptureGeneration) return;
-        if (fallbackValue) acceptInvoiceQrPayload(fallbackValue);
+        for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);
       }
 
       if (invoiceLeftQrValue) {
         setInvoiceScanStatus("已讀取發票基本資料，正在帶入記帳欄位…");
         await completeInvoiceQrScan();
       } else if (invoiceRightQrValue) {
-        setInvoiceScanStatus("目前只讀到商品明細；發票日期與金額尚未辨識。請按下方「拍照辨識（備用）」保留畫面繼續辨識；商品明細不是記帳必要資料。");
+        const now = Date.now();
+        if (now - invoiceNoCodeHintAt >= 8000) {
+          setInvoiceScanStatus("目前只讀到商品明細 QR；請讓另一個基本資料 QR 也進入畫面。也可以按「拍照辨識（備用）」分析整張照片。");
+          invoiceNoCodeHintAt = now;
+        }
       } else {
-        setInvoiceScanStatus("正在自動搜尋整個畫面的 QR Code。先讀到發票基本資料碼即可完成，不必等商品明細碼。");
+        const now = Date.now();
+        if (now - invoiceScanStartedAt >= 12000 && now - invoiceNoCodeHintAt >= 10000) {
+          setInvoiceScanStatus("尚未讀到發票基本 QR Code。請拿近一點、避開反光，讓 QR 清楚且完整進入畫面；仍無法讀取時，按「拍照辨識（備用）」。");
+          invoiceNoCodeHintAt = now;
+        }
       }
     } catch (_error) {
       // Keep the camera and capture button available so the user can retry with
@@ -756,16 +833,32 @@
     }
 
     try {
-      const detectorResult = await Promise.all([
-        createNativeInvoiceBarcodeDetector().catch(() => null),
-        loadScript(JSQR_SRC, "jsQR").catch(() => null)
-      ]);
+      invoiceScanStartedAt = Date.now();
+      invoiceNoCodeHintAt = 0;
+      invoiceBarcodeDetector = null;
+
+      // Start the camera immediately while the optional decoders load in parallel.
+      // This avoids waiting indefinitely on a third-party multi-QR script before
+      // the user sees a live camera preview.
+      const detectorPromise = withTimeout(
+        createNativeInvoiceBarcodeDetector(),
+        OPTIONAL_DETECTOR_TIMEOUT_MS,
+        "多 QR 引擎載入逾時"
+      ).catch(() => null);
+      const jsQrPromise = withTimeout(
+        loadScript(JSQR_SRC, "jsQR"),
+        SCRIPT_LOAD_TIMEOUT_MS,
+        "單 QR 備援程式載入逾時"
+      ).catch(() => null);
+
+      await applyInvoiceCamera("");
+      setInvoiceScanStatus("相機已開啟，正在確認 QR 辨識備援；若網路較慢，最多等待 7 秒。");
+      const detectorResult = await Promise.all([detectorPromise, jsQrPromise]);
       invoiceBarcodeDetector = detectorResult[0];
       const jsQrAvailable = typeof detectorResult[1] === "function";
       if (!invoiceBarcodeDetector && !jsQrAvailable) {
-        throw new Error("QR 掃描程式無法載入。請確認網路連線，或改用「選擇照片／收據」。");
+        throw new Error("QR 掃描程式無法載入。請確認網路連線，或改用「拍照辨識」或「選擇照片／收據」。");
       }
-      await applyInvoiceCamera("");
       const availableCameras = await navigator.mediaDevices.enumerateDevices();
       const activeDeviceId = invoiceCameraTrack?.getSettings?.().deviceId || "";
       const preferredCamera = preferredRearCamera(
