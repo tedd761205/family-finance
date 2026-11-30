@@ -158,7 +158,8 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert 'invoiceCaptureButton.textContent = "正在拍攝…"' in script.text
     assert "#local-receipt-invoice-capture.is-capturing" in styles.text
     assert "完成掃描並檢視結果" in page.text
-    assert "左側基本資料碼" in page.text and "右側商品明細碼" in page.text
+    assert 'aria-label="左側基本資料碼"' in page.text
+    assert 'aria-label="右側商品明細碼"' in page.text
     assert "invoicePairWaitTimer" in script.text
     assert "invoiceLeftQrCandidate" in script.text
     assert "invoiceJsQrRegionIndex" in script.text
