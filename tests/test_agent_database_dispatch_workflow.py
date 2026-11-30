@@ -42,3 +42,11 @@ def test_agent_dispatch_ignores_branch_creation_until_request_commit():
     assert 'output.write("request_ready=false" + chr(10))' in workflow
     assert 'output.write("request_ready=true" + chr(10))' in workflow
     assert "if: steps.request.outputs.request_ready == 'true'" in workflow
+
+
+def test_agent_dispatch_uses_workflow_filename_not_repository_path():
+    workflow = Path(
+        ".github/workflows/agent-database-operation-dispatch.yml"
+    ).read_text(encoding="utf-8")
+    assert 'workflow_filename = workflow_path.rsplit("/", 1)[-1]' in workflow
+    assert 'workflow = urllib.parse.quote(workflow_filename, safe="")' in workflow
