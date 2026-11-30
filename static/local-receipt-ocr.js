@@ -85,6 +85,8 @@
   let invoiceNoCodeHintAt = 0;
   let invoiceLeftQrValue = null;
   let invoiceRightQrValue = null;
+  let invoicePairWaitTimer = null;
+  let invoiceQrCompletionStarted = false;
   const invoiceScanCanvas = document.createElement("canvas");
 
   function setStatus(message, isError = false) {
@@ -428,6 +430,10 @@
   }
 
   function stopInvoiceScanner(hidePanel = true) {
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
     if (invoiceScanTimer) {
       window.clearInterval(invoiceScanTimer);
       invoiceScanTimer = null;
@@ -484,6 +490,12 @@
   }
 
   async function completeInvoiceQrScan() {
+    if (invoiceQrCompletionStarted) return;
+    invoiceQrCompletionStarted = true;
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
     const leftValue = invoiceLeftQrValue;
     const rightValue = invoiceRightQrValue;
     if (!leftValue || isProcessing) return;
@@ -495,6 +507,7 @@
       setInvoiceScanStatus("已讀取發票基本 QR，但資料格式無法解析。請重新掃描，或改用拍照辨識。", true);
       invoiceLeftQrValue = null;
       invoiceRightQrValue = null;
+      invoiceQrCompletionStarted = false;
       return;
     }
 
@@ -674,17 +687,28 @@
         }
       }
 
-      // jsQR reads one QR per frame. If the basic invoice QR is not yet found,
-      // keep checking the full frame until the primary payload appears.
-      if (!invoiceLeftQrValue && typeof window.jsQR === "function") {
+      // jsQR reads one QR per frame. Keep checking until both invoice QR payloads
+      // are found; otherwise the first (basic) QR would prevent detail-code discovery.
+      if ((!invoiceLeftQrValue || !invoiceRightQrValue) && typeof window.jsQR === "function") {
         const fallbackCodes = await decodeInvoiceVideoFrameWithJsQr();
         if (invoiceCaptureRequested || scanGeneration !== invoiceCaptureGeneration) return;
         for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);
       }
 
-      if (invoiceLeftQrValue) {
-        setInvoiceScanStatus("已讀取發票基本資料，正在帶入記帳欄位…");
+      if (invoiceLeftQrValue && invoiceRightQrValue) {
+        setInvoiceScanStatus("已讀取左右兩個 QR Code，正在整理發票資料與商品明細…");
         await completeInvoiceQrScan();
+      } else if (invoiceLeftQrValue) {
+        if (!invoicePairWaitTimer) {
+          setInvoiceScanStatus("已讀取基本資料 QR，正在繼續尋找商品明細 QR…");
+          invoicePairWaitTimer = window.setTimeout(() => {
+            invoicePairWaitTimer = null;
+            if (invoiceCameraStream && invoiceLeftQrValue && !invoiceQrCompletionStarted) {
+              setInvoiceScanStatus("已讀取基本資料 QR；暫時未讀到商品明細碼，先帶入已確認的發票資料…");
+              void completeInvoiceQrScan();
+            }
+          }, 2400);
+        }
       } else if (invoiceRightQrValue) {
         const now = Date.now();
         if (now - invoiceNoCodeHintAt >= 8000) {
@@ -833,6 +857,11 @@
     setInvoiceScanStatus("正在準備全畫面多 QR 辨識引擎與後置鏡頭…");
     invoiceLeftQrValue = null;
     invoiceRightQrValue = null;
+    invoiceQrCompletionStarted = false;
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
 
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       invoiceCameraPanel.classList.add("camera-unavailable");
