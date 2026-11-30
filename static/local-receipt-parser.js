@@ -47,101 +47,173 @@
     return value;
   }
 
-  function parseItemTriples(parts, encoding, startAt) {
+  function parseItemDetails(parts, encoding, maxItems) {
+    const values = Array.isArray(parts) ? parts.slice() : [];
+    let index = 0;
+    // Some POS systems emit an empty delimiter immediately before the first item.
+    while (index < values.length && String(values[index] || "").trim() === "") index += 1;
+
     const items = [];
-    for (let index = startAt || 0; index + 2 < parts.length; index += 3) {
-      const name = decodeItemName(parts[index], encoding).trim();
-      const quantity = Number(String(parts[index + 1] || "").replace(/,/g, ""));
-      const unitPrice = Number(String(parts[index + 2] || "").replace(/,/g, ""));
-      if (!name || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) continue;
+    const limit = Number.isFinite(maxItems) && maxItems >= 0 ? maxItems : Infinity;
+    while (index + 2 < values.length && items.length < limit) {
+      const name = decodeItemName(values[index], encoding).trim();
+      const quantityText = String(values[index + 1] || "").trim().replace(/,/g, "");
+      const priceText = String(values[index + 2] || "").trim().replace(/,/g, "");
+      const quantity = Number(quantityText);
+      const unitPrice = Number(priceText);
+      if (!name || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(quantityText) ||
+          !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(priceText) ||
+          !Number.isFinite(quantity) || quantity <= 0 ||
+          !Number.isFinite(unitPrice) || unitPrice < 0) break;
+
       items.push({
         name: name.slice(0, 120),
-        quantity: quantity,
-        unitPrice: unitPrice
+        quantity,
+        unitPrice
       });
+      index += 3;
     }
-    return items;
+
+    return {
+      items,
+      // Remaining text belongs to the optional supplemental-information field;
+      // it must never be mistaken for another product name.
+      supplementalNotes: values.slice(index).filter((value) => String(value || "").length > 0).join(":")
+    };
   }
 
   function inspectTaiwanInvoiceQr(leftValue, rightValue) {
     const left = String(leftValue || "").trim();
     const right = String(rightValue || "").trim();
-    const fail = (code, message) => ({ valid: false, code, message, data: null });
+    const fail = (code, message) => ({ valid: false, complete: false, code, message, data: null });
     if (!left) return fail("empty", "尚未讀到左側基本資料 QR Code。");
 
-    // The QR decoder can occasionally return a wrapped text value. Only remove
-    // line breaks from the payload; preserve spaces in any product-name extension.
-    const normalizedLeft = left.replace(/\r\n?/g, "");
-    const headerMatch = normalizedLeft.match(/^([A-Z]{2}\d{8})(\d{3}\d{2}\d{2})(\d{4})([0-9A-F]{16})/i);
+    // Preserve payload characters and remove only transport line breaks.
+    const normalizedLeft = left.replace(/\\r\\n?/g, "");
+    const headerMatch = normalizedLeft.match(/^([A-Z]{2}\\d{8})(\\d{7})(\\d{4})([0-9A-F]{16})/i);
     if (!headerMatch) {
-      return fail(
-        "header",
-        "左碼開頭格式不符：應依序包含 10 碼發票號碼、7 碼民國日期、4 碼隨機碼及 16 碼十六進位金額。"
-      );
+      return fail("header", "左碼開頭格式不符：應依序包含 10 碼發票號碼、7 碼民國日期、4 碼隨機碼及 16 碼十六進位金額。");
     }
 
-    const extensionSeparator = normalizedLeft.indexOf(":", 45);
-    const authStart = extensionSeparator >= 0 ? extensionSeparator - 24 : normalizedLeft.length - 24;
-    if (authStart < 53 || authStart > 55) {
-      return fail("length", "左碼固定欄位長度不符：基本資料區應為 77 碼（舊式賣方統編補位格式最多容許 79 碼）。");
-    }
-    const fixedHeaderEnd = authStart + 24;
-    if (normalizedLeft.length < fixedHeaderEnd) {
-      return fail("truncated", "左碼資料不完整：缺少 24 碼加密驗證資訊。");
-    }
-    if (extensionSeparator >= 0 && extensionSeparator !== fixedHeaderEnd) {
-      return fail("separator", "左碼分隔位置錯誤：加密驗證資訊後應立即接冒號。");
-    }
-
-    const invoiceNumber = headerMatch[1].toUpperCase();
-    const rocDate = headerMatch[2];
-    const randomCode = headerMatch[3];
     const salesHex = normalizedLeft.slice(21, 29);
     const totalHex = normalizedLeft.slice(29, 37);
     const buyerTaxIdRaw = normalizedLeft.slice(37, 45);
-    const sellerTaxIdRaw = normalizedLeft.slice(45, authStart);
-    const dateMatch = rocDate.match(/^(\d{3})(\d{2})(\d{2})$/);
+    const sellerTaxIdRaw = normalizedLeft.slice(45, 53);
+    if (!/^[0-9A-F]{8}$/i.test(salesHex) || !/^[0-9A-F]{8}$/i.test(totalHex) ||
+        !/^\\d{8}$/.test(buyerTaxIdRaw) || !/^\\d{8}$/.test(sellerTaxIdRaw)) {
+      return fail("fixed_fields", "左碼固定欄位不符：金額應為 8 碼十六進位，買方與賣方統編應各為 8 碼數字。");
+    }
+
+    const rocDate = headerMatch[2];
+    const dateMatch = rocDate.match(/^(\\d{3})(\\d{2})(\\d{2})$/);
     const date = dateMatch
       ? validDate(Number(dateMatch[1]) + 1911, Number(dateMatch[2]), Number(dateMatch[3]))
       : null;
     if (!date) return fail("date", "左碼的民國年月日不是有效日期，請重新掃描清晰的左側 QR。");
 
-    const authEnd = extensionSeparator >= 0 ? extensionSeparator : fixedHeaderEnd;
-    const auth = normalizedLeft.slice(authStart, authEnd);
-    if (auth.length !== 24 || !/^[A-Za-z0-9+/=]{24}$/.test(auth)) {
-      return fail("auth", "左碼末段 24 碼加密驗證資訊不完整或含有無效字元。");
+    // Official domestic layout: 53 fixed characters + 24 Base64 authentication
+    // characters = 77, followed by a colon and the 10-character business-use area.
+    // Some POS payloads seen in the field omit the 24-character block entirely.
+    // That variant can still be read safely as partial data, but is never labelled
+    // as a complete-format QR.
+    const extensionSeparator = normalizedLeft.indexOf(":", 53);
+    let formatComplete = false;
+    let extension = "";
+    if (extensionSeparator === 77) {
+      const auth = normalizedLeft.slice(53, 77);
+      if (!/^[A-Za-z0-9+/=]{24}$/.test(auth)) {
+        return fail("auth", "左碼加密驗證資訊不是有效的 24 碼 Base64 欄位。");
+      }
+      formatComplete = true;
+      extension = normalizedLeft.slice(78);
+    } else if (extensionSeparator === 53) {
+      extension = normalizedLeft.slice(54);
+    } else if (extensionSeparator === -1 && normalizedLeft.length === 77) {
+      const auth = normalizedLeft.slice(53, 77);
+      if (!/^[A-Za-z0-9+/=]{24}$/.test(auth)) {
+        return fail("auth", "左碼加密驗證資訊不是有效的 24 碼 Base64 欄位。");
+      }
+      formatComplete = true;
+    } else if (extensionSeparator > 77) {
+      return fail("separator", "左碼分隔位置錯誤：加密驗證資訊後應立即接冒號。");
+    } else {
+      return fail("length", "左碼固定欄位長度不符：應有 77 碼固定資料；此碼缺少加密驗證欄位，且無法確認後續欄位位置。");
     }
 
-    const extension = extensionSeparator >= 0 ? normalizedLeft.slice(extensionSeparator + 1) : "";
     const extensionParts = extension ? extension.split(":") : [];
-    const encoding = extensionParts[3] || "1";
-    const items = parseItemTriples(extensionParts, encoding, 4);
-    const rightItems = right.startsWith("**")
-      ? parseItemTriples(right.slice(2).split(":"), encoding, 0)
-      : [];
+    if (extensionParts.length && String(extensionParts[0] || "").length !== 10) {
+      return fail("business_use", "左碼營業人自行使用區應為 10 個字元，請重新掃描。");
+    }
+    const itemCount = Number(extensionParts[1]);
+    const totalItemCount = Number(extensionParts[2]);
+    const encoding = String(extensionParts[3] || "1");
+    if (extensionParts.length && (!/^\\d+$/.test(String(extensionParts[1] || "")) ||
+        !/^\\d+$/.test(String(extensionParts[2] || "")) || !["0", "1", "2"].includes(encoding))) {
+      return fail("extension", "左碼商品明細標頭不完整：請確認品目筆數及中文編碼參數。");
+    }
+
+    const declaredItemCount = Number.isFinite(itemCount) && itemCount > 0 ? itemCount : null;
+    const leftDetails = parseItemDetails(extensionParts.slice(4), encoding, declaredItemCount);
+    const remainingItemCount = declaredItemCount === null
+      ? Infinity
+      : Math.max(0, declaredItemCount - leftDetails.items.length);
+    const rightDetails = right.startsWith("**")
+      ? parseItemDetails(right.slice(2).split(":"), encoding, remainingItemCount)
+      : { items: [], supplementalNotes: "" };
+    const items = leftDetails.items.concat(rightDetails.items);
 
     const normalizeTaxId = (value) => {
       const digits = String(value || "");
-      if (!/^\d{8,10}$/.test(digits) || /^0+$/.test(digits)) return null;
+      if (!/^\\d{8,10}$/.test(digits) || /^0+$/.test(digits)) return null;
       const normalized = digits.slice(-8);
-      return /^\d{8}$/.test(normalized) ? normalized : null;
+      return /^\\d{8}$/.test(normalized) ? normalized : null;
     };
 
     const parsedSales = Number.parseInt(salesHex, 16);
     const parsedTotal = Number.parseInt(totalHex, 16);
+    const totalAmount = Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : null;
+    const itemsTotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const itemsComplete = declaredItemCount === null || items.length === declaredItemCount;
+    const itemsTotalMatches = totalAmount !== null && itemsComplete
+      ? Math.abs(Math.round(itemsTotal * 100) - Math.round(totalAmount * 100)) < 1
+      : null;
+    const warnings = [];
+    if (!formatComplete) warnings.push("缺少標準 24 碼加密驗證資訊，僅能作備援讀取");
+    if (!itemsComplete) warnings.push("讀到的商品明細筆數與 QR 宣告筆數不同");
+    if (itemsTotalMatches === false) warnings.push("商品小計與 QR 發票總額不一致，請人工核對");
     const data = {
-      invoiceNumber,
+      invoiceNumber: headerMatch[1].toUpperCase(),
       date,
-      randomCode,
+      randomCode: headerMatch[3],
       salesAmount: Number.isFinite(parsedSales) && parsedSales > 0 ? String(parsedSales) : null,
-      totalAmount: Number.isFinite(parsedTotal) && parsedTotal > 0 ? String(parsedTotal) : null,
+      totalAmount: totalAmount === null ? null : String(totalAmount),
       buyerTaxId: normalizeTaxId(buyerTaxIdRaw),
       sellerTaxId: normalizeTaxId(sellerTaxIdRaw),
-      items: items.concat(rightItems),
-      itemCount: Number(extensionParts[2]) || null,
-      source: "qr"
+      items,
+      itemCount: declaredItemCount,
+      totalItemCount: Number.isFinite(totalItemCount) && totalItemCount > 0 ? totalItemCount : null,
+      itemsTotal: Math.round(itemsTotal * 100) / 100,
+      itemsTotalMatches,
+      itemsComplete,
+      supplementalNotes: [leftDetails.supplementalNotes, rightDetails.supplementalNotes].filter(Boolean).join(" | "),
+      qrFormatComplete: formatComplete,
+      qrWarnings: warnings,
+      source: formatComplete ? "qr" : "qr_partial"
     };
-    return { valid: true, code: "ok", message: "左側基本資料 QR 格式正確。", data };
+    return {
+      valid: true,
+      complete: formatComplete,
+      code: formatComplete ? "ok" : "auth_missing",
+      message: formatComplete
+        ? "左側基本資料 QR 格式完整，可解析發票欄位。"
+        : "左碼基本資料可讀，但缺少標準 24 碼加密驗證資訊；已採備援解析，請核對發票金額及商品明細。",
+      data
+    };
+  }
+
+  function parseTaiwanInvoiceQr(leftValue, rightValue) {
+    const inspection = inspectTaiwanInvoiceQr(leftValue, rightValue);
+    return inspection.valid ? inspection.data : null;
   }
 
   function parseTaiwanInvoiceQr(leftValue, rightValue) {
@@ -232,13 +304,17 @@
     return null;
   }
 
+  function looksLikeTaiwanInvoiceLeftQr(value) {
+    return /^[A-Z]{2}\\d{8}\\d{7}\\d{4}[0-9A-F]{16}/i.test(String(value || ""));
+  }
+
   function parseReceiptData(text, codeResults) {
     const sourceText = String(text || "");
     const codes = Array.isArray(codeResults) ? codeResults : [];
     const qrCodes = codes.filter((item) => /qr/i.test(String(item.format || "")) || String(item.value || "").startsWith("**"));
     let leftQr = qrCodes.find((item) => item.side === "left" && !String(item.value || "").startsWith("**"));
     let rightQr = qrCodes.find((item) => item.side === "right" && String(item.value || "").startsWith("**"));
-    if (!leftQr) leftQr = qrCodes.find((item) => !String(item.value || "").startsWith("**") && String(item.value || "").length >= 77);
+    if (!leftQr) leftQr = qrCodes.find((item) => !String(item.value || "").startsWith("**") && looksLikeTaiwanInvoiceLeftQr(item.value));
     if (!rightQr) rightQr = qrCodes.find((item) => String(item.value || "").startsWith("**"));
 
     const qr = leftQr ? parseTaiwanInvoiceQr(leftQr.value, rightQr && rightQr.value) : null;
@@ -267,8 +343,14 @@
       sellerTaxId: sellerTaxId || null,
       buyerTaxId: buyerTaxId || null,
       items: qr ? qr.items : [],
-      source: qr ? "qr" : "ocr",
+      source: qr ? qr.source : "ocr",
       hasElectronicQr: Boolean(qr),
+      qrFormatComplete: Boolean(qr && qr.qrFormatComplete),
+      qrWarnings: qr ? qr.qrWarnings : [],
+      itemCount: qr ? qr.itemCount : null,
+      totalItemCount: qr ? qr.totalItemCount : null,
+      itemsTotal: qr ? qr.itemsTotal : null,
+      itemsTotalMatches: qr ? qr.itemsTotalMatches : null,
       codeCount: codes.length,
       // Per-field provenance distinguishes QR values from OCR candidates.
       fieldSources: {
