@@ -97,3 +97,20 @@ test("multi-QR capture fallback preserves the decoded basic QR for field parsing
   assert.equal(result.date, "2013-05-23");
   assert.equal(result.amount, "340");
 });
+
+
+test("explains why a left invoice QR payload does not pass the official layout checks", () => {
+  const invalidHeader = parser.inspectTaiwanInvoiceQr("NOT-A-TAIWAN-INVOICE-QR", null);
+  assert.equal(invalidHeader.valid, false);
+  assert.equal(invalidHeader.code, "header");
+  assert.match(invalidHeader.message, /左碼開頭格式不符/);
+
+  const truncated = parser.inspectTaiwanInvoiceQr(leftQr.split(":")[0].slice(0, 60), null);
+  assert.equal(truncated.valid, false);
+  assert.ok(["length", "truncated", "auth"].includes(truncated.code));
+
+  const officialExample = parser.inspectTaiwanInvoiceQr(leftQr, rightQr);
+  assert.equal(officialExample.valid, true);
+  assert.equal(officialExample.data.invoiceNumber, "AB11223344");
+  assert.equal(officialExample.data.totalAmount, "340");
+});
