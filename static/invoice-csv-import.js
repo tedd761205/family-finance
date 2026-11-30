@@ -969,13 +969,51 @@
     dateInput.value = localDateValue(invoiceDate);
     dateLabel.append(dateInput);
 
-    const timeLabel = make("label", "einvoice-payment-field");
+    const timeLabel = make("label", "einvoice-payment-field einvoice-payment-time-field");
     timeLabel.append(make("span", "", "付款時間"));
+
+    // Use native select controls instead of the browser's inconsistent time picker.
+    // Each selection closes immediately and the hidden input always contains HH:MM.
+    const timeControls = make("div", "einvoice-payment-time-controls");
+    const hourSelect = document.createElement("select");
+    hourSelect.className = "einvoice-payment-hour";
+    hourSelect.setAttribute("aria-label", "付款時間（時）");
+    for (let hour = 0; hour < 24; hour += 1) {
+      const value = String(hour).padStart(2, "0");
+      hourSelect.add(new Option(value, value));
+    }
+
+    const minuteSelect = document.createElement("select");
+    minuteSelect.className = "einvoice-payment-minute";
+    minuteSelect.setAttribute("aria-label", "付款時間（分）");
+    for (let minute = 0; minute < 60; minute += 1) {
+      const value = String(minute).padStart(2, "0");
+      minuteSelect.add(new Option(value, value));
+    }
+
     const timeInput = document.createElement("input");
     timeInput.className = "einvoice-payment-time";
-    timeInput.type = "time";
-    timeInput.value = localTimeValue();
-    timeLabel.append(timeInput);
+    timeInput.type = "hidden";
+    const initialTime = localTimeValue().split(":");
+    hourSelect.value = initialTime[0];
+    minuteSelect.value = initialTime[1];
+    timeInput.value = hourSelect.value + ":" + minuteSelect.value;
+
+    const updateTimeValue = () => {
+      timeInput.value = hourSelect.value && minuteSelect.value
+        ? hourSelect.value + ":" + minuteSelect.value
+        : "";
+    };
+    hourSelect.addEventListener("change", updateTimeValue);
+    minuteSelect.addEventListener("change", updateTimeValue);
+
+    timeControls.append(
+      hourSelect,
+      make("span", "einvoice-payment-time-unit", "時"),
+      minuteSelect,
+      make("span", "einvoice-payment-time-unit", "分")
+    );
+    timeLabel.append(timeControls, timeInput);
 
     const rateLabel = make("label", "einvoice-payment-field einvoice-payment-rate hidden");
     rateLabel.append(make("span", "", "匯率（帳戶幣別／TWD）"));
