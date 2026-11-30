@@ -39,6 +39,6 @@ def test_agent_dispatch_ignores_branch_creation_until_request_commit():
     ).read_text(encoding="utf-8")
     assert "WORKFLOW_CREATED: ${{ github.event.created }}" in workflow
     assert 'os.environ.get("WORKFLOW_CREATED", "").lower() == "true"' in workflow
-    assert 'output.write("request_ready=false\\\\n")' in workflow
-    assert 'output.write("request_ready=true\\\\n")' in workflow
+    assert 'output.write("request_ready=false" + chr(10))' in workflow
+    assert 'output.write("request_ready=true" + chr(10))' in workflow
     assert "if: steps.request.outputs.request_ready == 'true'" in workflow
