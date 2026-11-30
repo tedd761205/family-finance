@@ -1,0 +1,8 @@
+{
+  "approval": "user-approved",
+  "workflow": ".github/workflows/g01-08-restored-db-migration-rehearsal.yml",
+  "inputs": {
+    "restore_run_id": "46349232512",
+    "target_confirmation": "g01-restore-test"
+  }
+}
