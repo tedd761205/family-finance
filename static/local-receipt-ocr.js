@@ -701,7 +701,7 @@
       // The live scan callback owns invoiceScanBusy and will release it in its
       // own finally block; do not clear another operation's lock here.
       if (invoiceCaptureButton) {
-        invoiceCaptureButton.textContent = "拍照辨識（備用）";
+        invoiceCaptureButton.textContent = "完成掃描並檢視結果";
         invoiceCaptureButton.classList.remove("is-capturing");
         invoiceCaptureButton.removeAttribute("aria-busy");
         invoiceCaptureButton.disabled = !invoiceCameraStream;
