@@ -636,14 +636,14 @@
       // The former direct jsQR-only call could decode just one symbol per crop,
       // which often missed the basic left QR on a two-QR Taiwan invoice.
       const codes = await decodeLocalCodes(file, invoiceBarcodeDetector);
-      const leftCode = codes.find((item) =>
-        /qr/i.test(String(item.format || "")) &&
-        Boolean(window.FamilyReceiptParser.parseTaiwanInvoiceQr(item.value, null))
-      );
       const rightCode = codes.find((item) => String(item.value || "").startsWith("**"));
       const leftCandidateCode = codes.find((item) =>
-        /qr/i.test(String(item.format || "")) && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(String(item.value || ""))
+        /qr/i.test(String(item.format || "")) && !String(item.value || "").startsWith("**")
       );
+      const leftInspection = leftCandidateCode
+        ? window.FamilyReceiptParser.inspectTaiwanInvoiceQr(leftCandidateCode.value, null)
+        : null;
+      const leftCode = leftInspection?.valid ? leftCandidateCode : null;
       const leftValue = leftCode?.value || invoiceLeftQrValue;
       const rightValue = rightCode?.value || invoiceRightQrValue || null;
 
@@ -673,10 +673,10 @@
       const qrCount = codes.filter((item) => /qr/i.test(String(item.format || ""))).length;
       setInvoiceScanStatus(
         leftCandidateCode
-          ? "本次讀到 " + qrCount + " 個 QR Code，左側疑似基本資料碼已有讀取結果，但格式驗證未通過；先保留照片，繼續本機文字辨識與人工核對。"
+          ? "本次讀到 " + qrCount + " 個 QR Code；左側基本資料碼格式未通過：" + (leftInspection?.message || "無法辨識格式") + "。已保留原始內容，繼續本機文字辨識與人工核對。"
           : (rightValue && !leftValue
-            ? "本次讀到 " + qrCount + " 個 QR Code，但只有商品明細碼；左側基本資料碼未讀到。先保留照片，繼續本機文字辨識與人工核對。"
-            : "本次讀到 " + qrCount + " 個 QR Code，仍未取得可解析的發票基本資料碼；先保留照片，繼續本機文字辨識與人工核對。")
+            ? "本次讀到 " + qrCount + " 個 QR Code，但只有右側商品明細碼；左側基本資料碼尚未成功解析。已保留照片供本機辨識與人工核對。"
+            : "本次讀到 " + qrCount + " 個 QR Code，仍未取得可解析的左側基本資料碼；已保留照片供本機辨識與人工核對。")
       );
       stopInvoiceScanner();
       await handleFile(file, codes);
@@ -1041,15 +1041,12 @@
       setInvoiceScanStatus("相機尚未就緒或資料仍在處理，請稍候。");
       return;
     }
-    // Capture the already-open video stream in this page. Do not launch the
-    // Android/iOS camera app: switching apps can discard/reload the browser tab
-    // and lose the transaction workspace before the photo is returned.
+    setInvoiceScanStatus("正在完成掃描並整理左右 QR Code…");
     void captureAndDecodeInvoicePhoto();
   });
   invoiceStopButton?.addEventListener("click", () => {
     stopInvoiceScanner();
-    setInvoiceScanStatus("已停止掃描。你可以重新啟動相機，或改用收據拍照。");
-    setStatus("已停止電子發票掃描。需要時可重新啟動雙 QR 掃描，或改用收據拍照。");
+    setStatus("已取消電子發票掃描，沒有建立或修改任何帳務。");
     invoiceScanButton.disabled = false;
   });
   document.addEventListener("visibilitychange", () => {
