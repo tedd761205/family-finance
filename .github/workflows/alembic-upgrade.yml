@@ -462,6 +462,22 @@ jobs:
                       "ix_family_invitations_pending_family_email",
                       "ix_purchase_line_items_family_transaction",
                       "uq_purchase_line_items_family_id_id",
+                      "ix_einvoice_import_batches_family_created",
+                      "ix_einvoice_import_batches_created_by",
+                      "ix_einvoices_family_date",
+                      "ix_einvoices_family_merchant",
+                      "ix_einvoices_family_tax_id",
+                      "ix_einvoices_family_created_by",
+                      "ix_einvoices_import_batch",
+                      "ix_einvoice_items_family_invoice",
+                      "ix_einvoice_items_family_name",
+                      "ix_einvoice_items_family_category",
+                      "ix_einvoice_category_rules_family_active",
+                      "ix_einvoice_category_rules_category",
+                      "ix_einvoice_postings_family_status",
+                      "ix_einvoice_postings_created_by",
+                      "ix_einvoice_payments_family_posting_date",
+                      "ix_einvoice_payments_family_account_date",
                   }
                   indexes = set(connection.execute(text("""
                       SELECT indexname FROM pg_indexes WHERE schemaname='public'
@@ -501,6 +517,27 @@ jobs:
                       "family_invitations_accepted_by_user_id_fkey",
                       "fk_purchase_line_items_family_transaction",
                       "fk_purchase_line_items_created_by_user",
+                      "fk_einvoice_import_batches_family",
+                      "fk_einvoice_import_batches_created_by",
+                      "fk_einvoices_family_import_batch",
+                      "fk_einvoices_created_by",
+                      "fk_einvoices_updated_by",
+                      "fk_einvoices_voided_by",
+                      "fk_einvoice_items_family_invoice",
+                      "fk_einvoice_category_rules_family",
+                      "fk_einvoice_category_rules_category",
+                      "fk_einvoice_category_rules_created_by",
+                      "fk_einvoice_category_rules_updated_by",
+                      "fk_einvoice_postings_family_invoice",
+                      "fk_einvoice_postings_family",
+                      "fk_einvoice_postings_created_by",
+                      "fk_einvoice_postings_updated_by",
+                      "fk_einvoice_postings_voided_by",
+                      "fk_einvoice_payments_family_posting",
+                      "fk_einvoice_payments_family_account",
+                      "fk_einvoice_payments_family_transaction",
+                      "fk_einvoice_payments_created_by",
+                      "fk_einvoice_payments_voided_by",
                   }
                   foreign_keys = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -509,6 +546,26 @@ jobs:
                   missing_foreign_keys = sorted(required_foreign_keys - foreign_keys)
                   if missing_foreign_keys:
                       raise SystemExit(f"Missing required foreign keys: {missing_foreign_keys}.")
+
+                  required_invoice_uniques = {
+                      "uq_einvoice_import_batches_family_id_id",
+                      "uq_einvoices_family_id_id",
+                      "uq_einvoices_family_invoice_number",
+                      "uq_einvoice_items_family_id_id",
+                      "uq_einvoice_items_invoice_line",
+                      "uq_einvoice_category_rules_match",
+                      "uq_einvoice_postings_family_id_id",
+                      "uq_einvoice_postings_family_invoice",
+                      "uq_einvoice_payments_family_id_id",
+                      "uq_einvoice_payments_family_transaction",
+                  }
+                  unique_constraints = set(connection.execute(text("""
+                      SELECT conname FROM pg_constraint
+                      WHERE contype='u' AND connamespace='public'::regnamespace AND convalidated
+                  """)).scalars())
+                  missing_invoice_uniques = sorted(required_invoice_uniques - unique_constraints)
+                  if missing_invoice_uniques:
+                      raise SystemExit(f"Missing required e-invoice unique constraints: {missing_invoice_uniques}.")
 
                   token_unique = connection.execute(text("""
                       SELECT EXISTS (
@@ -562,6 +619,28 @@ jobs:
                       "ck_purchase_line_items_quantity_positive",
                       "ck_purchase_line_items_unit_price_nonnegative",
                       "ck_purchase_line_items_line_total_nonnegative",
+                      "ck_einvoice_import_batches_status",
+                      "ck_einvoice_import_batches_counts",
+                      "ck_einvoice_import_batches_saved_duplicate_counts",
+                      "ck_einvoice_import_batches_source_sha256",
+                      "ck_einvoices_invoice_number",
+                      "ck_einvoices_merchant_tax_id",
+                      "ck_einvoices_total_amount_nonnegative",
+                      "ck_einvoices_verification_status",
+                      "ck_einvoice_items_item_name_not_blank",
+                      "ck_einvoice_items_line_number_positive",
+                      "ck_einvoice_category_rules_merchant_key",
+                      "ck_einvoice_category_rules_item_key",
+                      "ck_einvoice_category_rules_tax_id",
+                      "ck_einvoice_postings_status",
+                      "ck_einvoice_postings_amount_positive",
+                      "ck_einvoice_postings_currency_code",
+                      "ck_einvoice_payments_void_metadata",
+                      "ck_einvoice_payments_amount_positive",
+                      "ck_einvoice_payments_account_amount_positive",
+                      "ck_einvoice_payments_exchange_rate_positive",
+                      "ck_einvoice_payments_account_currency_code",
+                      "ck_einvoice_payments_same_currency_consistent",
                   }
                   check_constraints = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -577,6 +656,14 @@ jobs:
                   missing_payment_columns = sorted(required_payment_columns - payment_columns)
                   if missing_payment_columns:
                       raise SystemExit(f"Missing cross-currency bill payment columns: {missing_payment_columns}")
+                  required_invoice_item_columns = {"category_id", "category_source"}
+                  invoice_item_columns = set(connection.execute(text("""
+                      SELECT column_name FROM information_schema.columns
+                      WHERE table_schema='public' AND table_name='einvoice_items'
+                  """)).scalars())
+                  missing_invoice_item_columns = sorted(required_invoice_item_columns - invoice_item_columns)
+                  if missing_invoice_item_columns:
+                      raise SystemExit(f"Missing invoice-item category columns: {missing_invoice_item_columns}")
                   inconsistent_legacy_payments = connection.execute(text("""
                       SELECT count(*)
                       FROM public.bill_payments AS payment
@@ -640,8 +727,9 @@ jobs:
                   print(f"Public table count: {len(tables)}")
                   print(f"G-03 tables verified: {len(new_tables)}")
                   print(f"Required indexes verified: {len(required_indexes)}")
-                  print(f"Required G-03 foreign keys verified: {len(required_foreign_keys)}")
-                  print(f"Required G-03 check constraints verified: {len(required_checks)}")
+                  print(f"Required foreign keys verified: {len(required_foreign_keys)}")
+                  print(f"Required check constraints verified: {len(required_checks)}")
+                  print(f"E-invoice unique constraints verified: {len(required_invoice_uniques)}")
                   print(f"Required category-scope triggers verified: {len(required_triggers)}")
                   print("Selected existing data row counts did not decrease.")
                   print("Active reconciliation.update permission and all existing finance/bookkeeping system-role grants verified.")
