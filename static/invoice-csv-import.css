@@ -134,7 +134,7 @@
 .einvoice-history-intro { margin:5px 0 14px; }
 .einvoice-history-intro h3 { margin:0 0 5px; color:#315b48; }
 .einvoice-history-intro p { margin:0; color:#6d7f70; font-size:12px; line-height:1.65; }
-.einvoice-history-filters { display:grid; grid-template-columns:minmax(220px,2fr) repeat(4,minmax(110px,1fr)); gap:10px; align-items:end; margin:12px 0 14px; padding:14px; border:1px solid #e1e9de; border-radius:15px; background:#f9fbf7; }
+.einvoice-history-filters { display:grid; grid-template-columns:minmax(220px,2fr) repeat(5,minmax(110px,1fr)); gap:10px; align-items:end; margin:12px 0 14px; padding:14px; border:1px solid #e1e9de; border-radius:15px; background:#f9fbf7; }
 .einvoice-history-filters label { display:grid; gap:5px; min-width:0; color:#62756a; font-size:12px; }
 .einvoice-history-filters input,.einvoice-history-filters select { width:100%; box-sizing:border-box; min-height:41px; padding:8px 10px; border:1px solid #d6e1d6; border-radius:10px; background:#fff; color:#315745; font:inherit; font-size:13px; }
 .einvoice-history-filters .einvoice-history-search { grid-column:span 2; }
