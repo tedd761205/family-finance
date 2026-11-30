@@ -85,6 +85,10 @@
   let invoiceNoCodeHintAt = 0;
   let invoiceLeftQrValue = null;
   let invoiceRightQrValue = null;
+  let invoiceLeftQrCandidate = null;
+  let invoiceJsQrLastScanAt = 0;
+  let invoicePairWaitTimer = null;
+  let invoiceQrCompletionStarted = false;
   const invoiceScanCanvas = document.createElement("canvas");
 
   function setStatus(message, isError = false) {
@@ -273,12 +277,12 @@
     const sourceCanvas = await loadImageCanvas(file, MAX_BARCODE_IMAGE_EDGE);
     const width = sourceCanvas.width;
     const height = sourceCanvas.height;
+    const regionWidth = Math.ceil(width * 0.65);
+    const regionHeight = Math.ceil(height * 0.65);
     const regions = [
       [0, 0, width, height],
-      [0, 0, Math.ceil(width / 2), height],
-      [Math.floor(width / 2), 0, width - Math.floor(width / 2), height],
-      [0, 0, width, Math.ceil(height / 2)],
-      [0, Math.floor(height / 2), width, height - Math.floor(height / 2)]
+      ...[0, 0.175, 0.35].map((ratio) => [Math.floor(width * ratio), 0, Math.min(regionWidth, width - Math.floor(width * ratio)), height]),
+      ...[0, 0.175, 0.35].map((ratio) => [0, Math.floor(height * ratio), width, Math.min(regionHeight, height - Math.floor(height * ratio))])
     ];
     const results = [];
     for (const [x, y, regionWidth, regionHeight] of regions) {
@@ -311,7 +315,7 @@
   async function decodeInvoiceVideoFrameWithJsQr() {
     if (!invoiceVideo?.videoWidth || !invoiceVideo?.videoHeight) return [];
     const jsQR = await loadScript(JSQR_SRC, "jsQR");
-    const maxEdge = 1800;
+    const maxEdge = 2400;
     const width = invoiceVideo.videoWidth;
     const height = invoiceVideo.videoHeight;
     const scale = Math.min(1, maxEdge / Math.max(width, height));
@@ -321,14 +325,16 @@
     if (!context) throw new Error("目前瀏覽器無法讀取相機畫面。");
     context.drawImage(invoiceVideo, 0, 0, invoiceScanCanvas.width, invoiceScanCanvas.height);
 
-    // jsQR returns one symbol per decode. Scan the whole frame and both halves
-    // so the basic QR is not repeatedly hidden behind the detail QR.
+    // jsQR returns one symbol per decode. Overlapping 65% windows help find
+    // the denser basic QR even when it sits near a crop boundary or the page is rotated.
     const frameWidth = invoiceScanCanvas.width;
     const frameHeight = invoiceScanCanvas.height;
+    const regionWidth = Math.ceil(frameWidth * 0.65);
+    const regionHeight = Math.ceil(frameHeight * 0.65);
     const regions = [
       [0, 0, frameWidth, frameHeight],
-      [0, 0, Math.ceil(frameWidth / 2), frameHeight],
-      [Math.floor(frameWidth / 2), 0, frameWidth - Math.floor(frameWidth / 2), frameHeight]
+      ...[0, 0.175, 0.35].map((ratio) => [Math.floor(frameWidth * ratio), 0, Math.min(regionWidth, frameWidth - Math.floor(frameWidth * ratio)), frameHeight]),
+      ...[0, 0.175, 0.35].map((ratio) => [0, Math.floor(frameHeight * ratio), frameWidth, Math.min(regionHeight, frameHeight - Math.floor(frameHeight * ratio))])
     ];
     const results = [];
     for (const [x, y, regionWidth, regionHeight] of regions) {
@@ -428,6 +434,10 @@
   }
 
   function stopInvoiceScanner(hidePanel = true) {
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
     if (invoiceScanTimer) {
       window.clearInterval(invoiceScanTimer);
       invoiceScanTimer = null;
@@ -484,6 +494,12 @@
   }
 
   async function completeInvoiceQrScan() {
+    if (invoiceQrCompletionStarted) return;
+    invoiceQrCompletionStarted = true;
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
     const leftValue = invoiceLeftQrValue;
     const rightValue = invoiceRightQrValue;
     if (!leftValue || isProcessing) return;
@@ -495,6 +511,7 @@
       setInvoiceScanStatus("已讀取發票基本 QR，但資料格式無法解析。請重新掃描，或改用拍照辨識。", true);
       invoiceLeftQrValue = null;
       invoiceRightQrValue = null;
+      invoiceQrCompletionStarted = false;
       return;
     }
 
@@ -528,8 +545,16 @@
       }
       return;
     }
-    if (!invoiceLeftQrValue && window.FamilyReceiptParser.parseTaiwanInvoiceQr(raw, null)) {
+    if (invoiceLeftQrValue) return;
+    if (window.FamilyReceiptParser.parseTaiwanInvoiceQr(raw, null)) {
       invoiceLeftQrValue = raw;
+      invoiceLeftQrCandidate = null;
+      return;
+    }
+    // Preserve a possible basic-code payload even when the strict parser rejects it.
+    // This distinguishes a decoder miss from a decoded-but-unrecognized left QR.
+    if (!invoiceLeftQrCandidate && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(raw)) {
+      invoiceLeftQrCandidate = raw;
     }
   }
 
@@ -580,6 +605,9 @@
         Boolean(window.FamilyReceiptParser.parseTaiwanInvoiceQr(item.value, null))
       );
       const rightCode = codes.find((item) => String(item.value || "").startsWith("**"));
+      const leftCandidateCode = codes.find((item) =>
+        /qr/i.test(String(item.format || "")) && /^[A-Z]{2}\d{8}\d{7}\d{4}/i.test(String(item.value || ""))
+      );
       const leftValue = leftCode?.value || invoiceLeftQrValue;
       const rightValue = rightCode?.value || invoiceRightQrValue || null;
 
@@ -608,9 +636,11 @@
       // the user's photo or force another camera launch.
       const qrCount = codes.filter((item) => /qr/i.test(String(item.format || ""))).length;
       setInvoiceScanStatus(
-        rightValue && !leftValue
-          ? "本次讀到 " + qrCount + " 個 QR Code，但只有商品明細碼；基本資料碼未讀到。先保留照片，繼續本機文字辨識與人工核對。"
-          : "本次讀到 " + qrCount + " 個 QR Code，仍未取得可解析的發票基本資料碼；先保留照片，繼續本機文字辨識與人工核對。"
+        leftCandidateCode
+          ? "本次讀到 " + qrCount + " 個 QR Code，左側疑似基本資料碼已有讀取結果，但格式驗證未通過；先保留照片，繼續本機文字辨識與人工核對。"
+          : (rightValue && !leftValue
+            ? "本次讀到 " + qrCount + " 個 QR Code，但只有商品明細碼；左側基本資料碼未讀到。先保留照片，繼續本機文字辨識與人工核對。"
+            : "本次讀到 " + qrCount + " 個 QR Code，仍未取得可解析的發票基本資料碼；先保留照片，繼續本機文字辨識與人工核對。")
       );
       stopInvoiceScanner();
       await handleFile(file, codes);
@@ -674,21 +704,42 @@
         }
       }
 
-      // jsQR reads one QR per frame. If the basic invoice QR is not yet found,
-      // keep checking the full frame until the primary payload appears.
-      if (!invoiceLeftQrValue && typeof window.jsQR === "function") {
+      // jsQR returns one symbol per crop. Its deeper, overlapping scan is throttled
+      // so we can keep searching for the denser basic QR without overloading phones.
+      const nowForFallback = Date.now();
+      if ((!invoiceLeftQrValue || !invoiceRightQrValue) &&
+          typeof window.jsQR === "function" &&
+          nowForFallback - invoiceJsQrLastScanAt >= 900) {
+        invoiceJsQrLastScanAt = nowForFallback;
         const fallbackCodes = await decodeInvoiceVideoFrameWithJsQr();
         if (invoiceCaptureRequested || scanGeneration !== invoiceCaptureGeneration) return;
         for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);
       }
 
-      if (invoiceLeftQrValue) {
-        setInvoiceScanStatus("已讀取發票基本資料，正在帶入記帳欄位…");
+      if (invoiceLeftQrValue && invoiceRightQrValue) {
+        setInvoiceScanStatus("已讀取左右兩個 QR Code，正在整理發票資料與商品明細…");
         await completeInvoiceQrScan();
+      } else if (invoiceLeftQrValue) {
+        if (!invoicePairWaitTimer) {
+          setInvoiceScanStatus("已讀取基本資料 QR，正在繼續尋找商品明細 QR…");
+          invoicePairWaitTimer = window.setTimeout(() => {
+            invoicePairWaitTimer = null;
+            if (invoiceCameraStream && invoiceLeftQrValue && !invoiceQrCompletionStarted) {
+              setInvoiceScanStatus("已讀取基本資料 QR；暫時未讀到商品明細碼，先帶入已確認的發票資料…");
+              void completeInvoiceQrScan();
+            }
+          }, 2400);
+        }
+      } else if (invoiceLeftQrCandidate) {
+        const now = Date.now();
+        if (now - invoiceNoCodeHintAt >= 8000) {
+          setInvoiceScanStatus("已讀到疑似基本資料 QR，但格式驗證未通過；不會把未確認資料帶入。請讓左側 QR 完整入鏡，或按「拍照辨識（備用）」。", true);
+          invoiceNoCodeHintAt = now;
+        }
       } else if (invoiceRightQrValue) {
         const now = Date.now();
         if (now - invoiceNoCodeHintAt >= 8000) {
-          setInvoiceScanStatus("目前只讀到商品明細 QR；請讓另一個基本資料 QR 也進入畫面。也可以按「拍照辨識（備用）」分析整張照片。");
+          setInvoiceScanStatus("目前只讀到商品明細 QR；左側基本資料 QR 尚未成功辨識。請讓兩個 QR 都完整入鏡，或按「拍照辨識（備用）」。", true);
           invoiceNoCodeHintAt = now;
         }
       } else {
@@ -833,6 +884,13 @@
     setInvoiceScanStatus("正在準備全畫面多 QR 辨識引擎與後置鏡頭…");
     invoiceLeftQrValue = null;
     invoiceRightQrValue = null;
+    invoiceLeftQrCandidate = null;
+    invoiceJsQrLastScanAt = 0;
+    invoiceQrCompletionStarted = false;
+    if (invoicePairWaitTimer) {
+      window.clearTimeout(invoicePairWaitTimer);
+      invoicePairWaitTimer = null;
+    }
 
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       invoiceCameraPanel.classList.add("camera-unavailable");
