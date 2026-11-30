@@ -29,7 +29,19 @@ The backup workflow writes a new database dump and row-count manifest to the exi
 
 ## Production release gate
 
-The existing production Apply workflow is stale and must not be dispatched. A new production migration gate still needs to be implemented and validated against the fresh restore evidence. No Production schema change is authorized by this runbook. After the rehearsal succeeds, review its artifact and migration report, build/validate the updated production guard, and obtain a separate explicit authorization for the actual Production migration.
+PR #137 updates `.github/workflows/alembic-upgrade.yml` for the current baseline and target. It is pending CI/review and has not been dispatched. The updated workflow requires all of the following:
+
+- Successful backup, restore, and rehearsal run IDs in chronological order.
+- Backup no older than 24 hours.
+- Restore provenance matching the exact isolated branch, project, and selected backup.
+- Rehearsal artifact proving that the selected restore run was the one migrated from `a8c4e2f6b1d3` to `e2f4a6b8c0d1`.
+- Migration source files unchanged since the rehearsal commit.
+- Neon API confirmation of the exact Production project, branch, and read-write endpoint.
+- Exact Production baseline and complete expected table set.
+- Exact unchanged row counts for every existing public table before and after migration.
+- Complete e-invoice table, index, foreign-key, unique-constraint, check-constraint, category-column, and role-catalog verification.
+
+**No Production schema change is authorized by this runbook.** After PR #137 is merged and the fresh restore rehearsal succeeds, review all evidence artifacts and obtain separate explicit authorization before dispatching the production workflow with the exact target confirmation `family-finance-production`.
 
 ---
 

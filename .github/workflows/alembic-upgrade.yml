@@ -61,6 +61,15 @@ jobs:
           name: neon-restore-test-provenance
           path: restore-evidence
 
+      - name: Download rehearsal provenance
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.rehearsal_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: g01-08-restored-db-migration-rehearsal
+          path: rehearsal-evidence
+
       - name: Validate explicit authorization and evidence runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -160,8 +169,12 @@ jobs:
               raise SystemExit("Restore-test provenance does not confirm the isolated g01-restore-test target.")
           if provenance.get("project_id") != "wild-credit-40100572":
               raise SystemExit("Restore-test provenance has an unexpected Neon project ID.")
-          if provenance.get("branch_id", "").strip() == "" or provenance.get("branch_name") != "g01-restore-test":
-              raise SystemExit("Restore-test provenance does not contain a verified branch identity.")
+          if provenance.get("branch_id") != "br-dry-bird-b3yvt07f" or provenance.get("branch_name") != "g01-restore-test":
+              raise SystemExit("Restore-test provenance does not identify the exact approved g01-restore-test branch.")
+          if not provenance.get("endpoint_host", "").strip():
+              raise SystemExit("Restore-test provenance does not contain the verified Neon endpoint host.")
+          if not provenance.get("backup_object_key", "").startswith("production/family-finance-"):
+              raise SystemExit("Restore-test provenance does not identify the selected private Production backup object.")
           if provenance.get("endpoint_host", "").strip() == "":
               raise SystemExit("Restore-test provenance does not contain the verified Neon endpoint host.")
 
@@ -177,6 +190,28 @@ jobs:
           rehearsal_artifacts = get_json(f"/actions/runs/{ids['rehearsal']}/artifacts").get("artifacts", [])
           if not any(a.get("name") == "g01-08-restored-db-migration-rehearsal" and not a.get("expired") and a.get("size_in_bytes", 0) > 0 for a in rehearsal_artifacts):
               raise SystemExit("Selected rehearsal run has no available verification report.")
+          rehearsal_provenance_path = "rehearsal-evidence/restore-provenance.txt"
+          try:
+              with open(rehearsal_provenance_path, encoding="utf-8") as report:
+                  rehearsal_provenance = dict(
+                      line.strip().split("=", 1)
+                      for line in report
+                      if "=" in line
+                  )
+          except OSError as exc:
+              raise SystemExit("Rehearsal artifact is missing its restore-provenance report.") from exc
+          expected_rehearsal_provenance = {
+              "restore_run_id": ids["restore"],
+              "target_confirmation": "g01-restore-test",
+              "project_id": "wild-credit-40100572",
+              "branch_id": "br-dry-bird-b3yvt07f",
+              "branch_name": "g01-restore-test",
+              "baseline_revision": "a8c4e2f6b1d3",
+              "target_revision": "e2f4a6b8c0d1",
+          }
+          for key, expected in expected_rehearsal_provenance.items():
+              if rehearsal_provenance.get(key) != expected:
+                  raise SystemExit(f"Migration rehearsal provenance mismatch for {key}.")
 
           print("Authorization phrase accepted.")
           print("Backup, restore-test, and migration-rehearsal runs completed successfully.")
@@ -186,14 +221,20 @@ jobs:
           PY
 
 
-      - name: Verify migration sources match rehearsal commit
+      - name: Require exact repository commit used by migration rehearsal
         run: |
           set -euo pipefail
           if [[ -z "${REHEARSAL_SHA}" ]]; then
             echo "Missing migration rehearsal commit SHA." >&2
             exit 1
           fi
-          git diff --exit-code "${REHEARSAL_SHA}" HEAD -- alembic/versions requirements.txt alembic.ini app/permission_catalog.py app/role_catalog.py app/validate_role_catalog.py
+          CURRENT_SHA="$(git rev-parse HEAD)"
+          if [[ "$REHEARSAL_SHA" != "$CURRENT_SHA" ]]; then
+            echo "Refusing production migration: main has changed since the successful migration rehearsal."
+            echo "Re-run backup, restore, and rehearsal against the current main commit."
+            exit 1
+          fi
+          echo "Production migration code and workflow exactly match the successful rehearsal commit."
 
       - name: Validate production endpoint and exact baseline (read-only)
         env:
@@ -256,7 +297,7 @@ jobs:
           if url.database != "neondb":
               raise SystemExit("Refusing to proceed: unexpected production database name.")
 
-          baseline = "f5b7d9e1a3c5"
+          baseline = "a8c4e2f6b1d3"
           existing = {
               "accounts", "alembic_version", "audit_logs", "categories",
               "credit_card_payments", "families", "family_members",
@@ -269,8 +310,12 @@ jobs:
               "bank_import_batches", "bank_import_rows",
               "reconciliation_sessions", "reconciliation_matches",
               "reconciliation_exclusions", "reconciliation_issues", "family_invitations",
+              "purchase_line_items",
           }
-          new_tables = {"purchase_line_items"}
+          new_tables = {
+              "einvoice_import_batches", "einvoices", "einvoice_items",
+              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+          }
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
           expected_chain = [
               "a7c9e1f3b5d7",
@@ -295,6 +340,21 @@ jobs:
           cross_currency_revision = scripts.get_revision("f5b7d9e1a3c5")
           if cross_currency_revision is None or cross_currency_revision.down_revision != "f2a4c6e8b0d2":
               raise SystemExit("Cross-currency bill payment migration is missing or is not based on the current production revision.")
+          purchase_revision = scripts.get_revision("a8c4e2f6b1d3")
+          if purchase_revision is None or purchase_revision.down_revision != "f5b7d9e1a3c5":
+              raise SystemExit("Purchase-line-item migration is missing or has an unexpected parent.")
+          invoice_chain = [
+              ("c9e1a4b6d8f0", "a8c4e2f6b1d3"),
+              ("d1e3f5a7b9c2", "c9e1a4b6d8f0"),
+              ("e2f4a6b8c0d1", "d1e3f5a7b9c2"),
+          ]
+          for revision_id, expected_parent in invoice_chain:
+              revision = scripts.get_revision(revision_id)
+              if revision is None or revision.down_revision != expected_parent:
+                  raise SystemExit(
+                      f"Unexpected e-invoice Alembic chain at {revision_id}: expected parent "
+                      f"{expected_parent}, found {None if revision is None else revision.down_revision}."
+                  )
 
           engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
@@ -309,7 +369,7 @@ jobs:
                       """)).scalars())
                       missing = sorted(existing - tables)
                       already_new = sorted(new_tables & tables)
-                      unexpected = sorted(tables - existing)
+                      unexpected = sorted(tables - existing - new_tables)
                       if database_name != "neondb":
                           raise SystemExit("Unexpected database name.")
                       if current != {baseline}:
@@ -317,8 +377,8 @@ jobs:
                       if missing or already_new or unexpected:
                           raise SystemExit(f"Schema differs from audited baseline: missing={missing}, already_new={already_new}, unexpected={unexpected}.")
                       counts = {}
-                      for table in ("families", "users", "accounts", "categories", "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"):
-                          counts[table] = connection.execute(text(f'SELECT count(*) FROM "{table}"')).scalar_one()
+                      for table in sorted(existing):
+                          counts[table] = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
           finally:
               engine.dispose()
 
@@ -327,9 +387,9 @@ jobs:
           print(f"Production endpoint matched Neon API endpoint and configured host: {expected_host}")
           print(f"Neon API confirmed project {project_id}, branch {branch_id} (production).")
           print(f"Current Alembic baseline: {baseline}")
-          print("Authorized Alembic target: a8c4e2f6b1d3")
+          print("Authorized Alembic target: e2f4a6b8c0d1")
           print(f"Verified baseline tables: {len(existing)}")
-          print("Selected production row counts:")
+          print("All existing production table row counts:")
           for table, count in counts.items():
               print(f"  {table}: {count}")
           print("Read-only production preflight passed.")
@@ -340,7 +400,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
-          python -m alembic upgrade a8c4e2f6b1d3 2>&1 | tee production-alembic-upgrade.log
+          python -m alembic upgrade e2f4a6b8c0d1 2>&1 | tee production-alembic-upgrade.log
           python -m alembic current 2>&1 | tee production-alembic-current.txt
 
       - name: Verify production schema and preserved data
@@ -350,30 +410,41 @@ jobs:
           set -euo pipefail
           python - <<'PY' | tee production-migration-verification.txt
           import os
+          import re
           from alembic.config import Config
           from alembic.runtime.migration import MigrationContext
           from alembic.script import ScriptDirectory
           from sqlalchemy import create_engine, text
           from sqlalchemy.engine import make_url
 
-          new_tables = {
+          existing_tables = {
+              "accounts", "alembic_version", "audit_logs", "categories",
+              "credit_card_payments", "families", "family_members",
+              "member_roles", "password_reset_tokens", "permissions",
+              "revoked_tokens", "role_data_scopes", "role_permissions",
+              "roles", "transactions", "transfers", "user_identities", "users",
               "bills", "recurring_bills", "bill_payments", "attachments",
               "ocr_tasks", "notifications", "export_templates",
               "export_template_versions", "export_schedules", "export_runs",
+              "bank_import_batches", "bank_import_rows",
+              "reconciliation_sessions", "reconciliation_matches",
+              "reconciliation_exclusions", "reconciliation_issues",
               "family_invitations", "purchase_line_items",
           }
+          new_tables = {
+              "einvoice_import_batches", "einvoices", "einvoice_items",
+              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+          }
+          expected_tables = existing_tables | new_tables
           counts_before = {}
           with open("production-migration-preflight.txt", encoding="utf-8") as report:
               for line in report:
                   parts = line.strip().split(": ", 1)
-                  if len(parts) == 2 and parts[0] in {
-                      "families", "users", "accounts", "categories",
-                      "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"
-                  }:
+                  if len(parts) == 2 and re.fullmatch(r"[a-z][a-z0-9_]*", parts[0]):
                       counts_before[parts[0]] = int(parts[1])
 
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-          expected_revision = {"a8c4e2f6b1d3"}
+          expected_revision = {"e2f4a6b8c0d1"}
           engine = create_engine(make_url(os.environ["DATABASE_URL"]), pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
               with engine.connect() as connection:
@@ -381,15 +452,18 @@ jobs:
                   tables = set(connection.execute(text("""
                       SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public'
                   """)).scalars())
-                  missing = sorted(new_tables - tables)
+                  missing = sorted(expected_tables - tables)
+                  unexpected = sorted(tables - expected_tables)
                   if current != expected_revision:
                       raise SystemExit(f"Alembic revision mismatch: current={sorted(current)}, expected={sorted(expected_revision)}.")
-                  if missing:
-                      raise SystemExit(f"Missing new G-01 tables: {missing}.")
+                  if missing or unexpected:
+                      raise SystemExit(f"Unexpected post-migration table set: missing={missing}, unexpected={unexpected}.")
+                  if set(counts_before) != existing_tables:
+                      raise SystemExit("Preflight row-count report did not contain every expected existing table.")
                   for table, expected in counts_before.items():
-                      actual = connection.execute(text(f'SELECT count(*) FROM "{table}"')).scalar_one()
-                      if actual < expected:
-                          raise SystemExit(f"Existing data count decreased for {table}: before={expected}, after={actual}.")
+                      actual = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
+                      if actual != expected:
+                          raise SystemExit(f"Existing data count changed for {table}: before={expected}, after={actual}.")
 
                   required_indexes = {
                       "uq_bills_family_bill_number_active",
@@ -425,6 +499,22 @@ jobs:
                       "ix_family_invitations_pending_family_email",
                       "ix_purchase_line_items_family_transaction",
                       "uq_purchase_line_items_family_id_id",
+                      "ix_einvoice_import_batches_family_created",
+                      "ix_einvoice_import_batches_created_by",
+                      "ix_einvoices_family_date",
+                      "ix_einvoices_family_merchant",
+                      "ix_einvoices_family_tax_id",
+                      "ix_einvoices_family_created_by",
+                      "ix_einvoices_import_batch",
+                      "ix_einvoice_items_family_invoice",
+                      "ix_einvoice_items_family_name",
+                      "ix_einvoice_items_family_category",
+                      "ix_einvoice_category_rules_family_active",
+                      "ix_einvoice_category_rules_category",
+                      "ix_einvoice_postings_family_status",
+                      "ix_einvoice_postings_created_by",
+                      "ix_einvoice_payments_family_posting_date",
+                      "ix_einvoice_payments_family_account_date",
                   }
                   indexes = set(connection.execute(text("""
                       SELECT indexname FROM pg_indexes WHERE schemaname='public'
@@ -464,6 +554,27 @@ jobs:
                       "family_invitations_accepted_by_user_id_fkey",
                       "fk_purchase_line_items_family_transaction",
                       "fk_purchase_line_items_created_by_user",
+                      "fk_einvoice_import_batches_family",
+                      "fk_einvoice_import_batches_created_by",
+                      "fk_einvoices_family_import_batch",
+                      "fk_einvoices_created_by",
+                      "fk_einvoices_updated_by",
+                      "fk_einvoices_voided_by",
+                      "fk_einvoice_items_family_invoice",
+                      "fk_einvoice_category_rules_family",
+                      "fk_einvoice_category_rules_category",
+                      "fk_einvoice_category_rules_created_by",
+                      "fk_einvoice_category_rules_updated_by",
+                      "fk_einvoice_postings_family_invoice",
+                      "fk_einvoice_postings_family",
+                      "fk_einvoice_postings_created_by",
+                      "fk_einvoice_postings_updated_by",
+                      "fk_einvoice_postings_voided_by",
+                      "fk_einvoice_payments_family_posting",
+                      "fk_einvoice_payments_family_account",
+                      "fk_einvoice_payments_family_transaction",
+                      "fk_einvoice_payments_created_by",
+                      "fk_einvoice_payments_voided_by",
                   }
                   foreign_keys = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -472,6 +583,26 @@ jobs:
                   missing_foreign_keys = sorted(required_foreign_keys - foreign_keys)
                   if missing_foreign_keys:
                       raise SystemExit(f"Missing required foreign keys: {missing_foreign_keys}.")
+
+                  required_invoice_uniques = {
+                      "uq_einvoice_import_batches_family_id_id",
+                      "uq_einvoices_family_id_id",
+                      "uq_einvoices_family_invoice_number",
+                      "uq_einvoice_items_family_id_id",
+                      "uq_einvoice_items_invoice_line",
+                      "uq_einvoice_category_rules_match",
+                      "uq_einvoice_postings_family_id_id",
+                      "uq_einvoice_postings_family_invoice",
+                      "uq_einvoice_payments_family_id_id",
+                      "uq_einvoice_payments_family_transaction",
+                  }
+                  unique_constraints = set(connection.execute(text("""
+                      SELECT conname FROM pg_constraint
+                      WHERE contype='u' AND connamespace='public'::regnamespace AND convalidated
+                  """)).scalars())
+                  missing_invoice_uniques = sorted(required_invoice_uniques - unique_constraints)
+                  if missing_invoice_uniques:
+                      raise SystemExit(f"Missing required e-invoice unique constraints: {missing_invoice_uniques}.")
 
                   token_unique = connection.execute(text("""
                       SELECT EXISTS (
@@ -525,6 +656,28 @@ jobs:
                       "ck_purchase_line_items_quantity_positive",
                       "ck_purchase_line_items_unit_price_nonnegative",
                       "ck_purchase_line_items_line_total_nonnegative",
+                      "ck_einvoice_import_batches_status",
+                      "ck_einvoice_import_batches_counts",
+                      "ck_einvoice_import_batches_saved_duplicate_counts",
+                      "ck_einvoice_import_batches_source_sha256",
+                      "ck_einvoices_invoice_number",
+                      "ck_einvoices_merchant_tax_id",
+                      "ck_einvoices_total_amount_nonnegative",
+                      "ck_einvoices_verification_status",
+                      "ck_einvoice_items_item_name_not_blank",
+                      "ck_einvoice_items_line_number_positive",
+                      "ck_einvoice_category_rules_merchant_key",
+                      "ck_einvoice_category_rules_item_key",
+                      "ck_einvoice_category_rules_tax_id",
+                      "ck_einvoice_postings_status",
+                      "ck_einvoice_postings_amount_positive",
+                      "ck_einvoice_postings_currency_code",
+                      "ck_einvoice_payments_void_metadata",
+                      "ck_einvoice_payments_amount_positive",
+                      "ck_einvoice_payments_account_amount_positive",
+                      "ck_einvoice_payments_exchange_rate_positive",
+                      "ck_einvoice_payments_account_currency_code",
+                      "ck_einvoice_payments_same_currency_consistent",
                   }
                   check_constraints = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -540,6 +693,14 @@ jobs:
                   missing_payment_columns = sorted(required_payment_columns - payment_columns)
                   if missing_payment_columns:
                       raise SystemExit(f"Missing cross-currency bill payment columns: {missing_payment_columns}")
+                  required_invoice_item_columns = {"category_id", "category_source"}
+                  invoice_item_columns = set(connection.execute(text("""
+                      SELECT column_name FROM information_schema.columns
+                      WHERE table_schema='public' AND table_name='einvoice_items'
+                  """)).scalars())
+                  missing_invoice_item_columns = sorted(required_invoice_item_columns - invoice_item_columns)
+                  if missing_invoice_item_columns:
+                      raise SystemExit(f"Missing invoice-item category columns: {missing_invoice_item_columns}")
                   inconsistent_legacy_payments = connection.execute(text("""
                       SELECT count(*)
                       FROM public.bill_payments AS payment
@@ -603,8 +764,9 @@ jobs:
                   print(f"Public table count: {len(tables)}")
                   print(f"G-03 tables verified: {len(new_tables)}")
                   print(f"Required indexes verified: {len(required_indexes)}")
-                  print(f"Required G-03 foreign keys verified: {len(required_foreign_keys)}")
-                  print(f"Required G-03 check constraints verified: {len(required_checks)}")
+                  print(f"Required foreign keys verified: {len(required_foreign_keys)}")
+                  print(f"Required check constraints verified: {len(required_checks)}")
+                  print(f"E-invoice unique constraints verified: {len(required_invoice_uniques)}")
                   print(f"Required category-scope triggers verified: {len(required_triggers)}")
                   print("Selected existing data row counts did not decrease.")
                   print("Active reconciliation.update permission and all existing finance/bookkeeping system-role grants verified.")

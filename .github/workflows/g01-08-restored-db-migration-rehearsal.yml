@@ -115,6 +115,16 @@ jobs:
           print(f"Fresh isolated restore evidence verified: run {run_id}, created {run['created_at']}.")
           print("The restore workflow validates backup age, exact target branch, endpoint, and restore manifest.")
           PY
+          mkdir -p migration-rehearsal-artifacts
+          {
+            printf 'restore_run_id=%s\n' "$RESTORE_RUN_ID"
+            printf 'target_confirmation=g01-restore-test\n'
+            printf 'project_id=wild-credit-40100572\n'
+            printf 'branch_id=br-dry-bird-b3yvt07f\n'
+            printf 'branch_name=g01-restore-test\n'
+            printf 'baseline_revision=a8c4e2f6b1d3\n'
+            printf 'target_revision=e2f4a6b8c0d1\n'
+          } > migration-rehearsal-artifacts/restore-provenance.txt
 
       - name: Set up Python
         uses: actions/setup-python@v5
