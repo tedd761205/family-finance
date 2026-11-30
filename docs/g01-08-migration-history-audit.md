@@ -10,7 +10,7 @@
   2. `d1e3f5a7b9c2` — invoice item categories and reusable category rules.
   3. `e2f4a6b8c0d1` — invoice postings and multi-account payments.
 - The three revisions form the verified parent chain `a8c4e2f6b1d3 → c9e1a4b6d8f0 → d1e3f5a7b9c2 → e2f4a6b8c0d1`.
-- The existing `Apply Alembic Migration` workflow was updated in PR #137 to use the current baseline and target and to require exact backup/restore/rehearsal provenance, read-only Production preflight, and post-migration schema/data verification. PR #136 updates the restored-snapshot rehearsal to the current `a8c4e2f6b1d3 → e2f4a6b8c0d1` chain. PR #137 is pending CI/review; neither workflow has been run for this rollout.
+- PR #136 and PR #137 are merged. The restored-snapshot rehearsal and guarded Production migration workflows now target `a8c4e2f6b1d3 → e2f4a6b8c0d1`, with linked restore provenance, exact Production endpoint/baseline checks, and full existing-table row-count verification. Neither workflow has been run for this rollout; no Production migration is authorized or executed.
 - The existing `g01-restore-test` branch currently records `a8c4e2f6b1d3`, but it was created on 2026-11-18 and is not proof of a fresh restore from a current backup. The `g01-backup-check` branch records `49ed3855c31c` and is also not suitable.
 - Production schema inspection confirms `purchase_line_items` exists and the new e-invoice tables do not yet exist. Production data and schema have not been changed as part of this status audit.
 - No production migration is authorized by this document. A new backup, fresh isolated restore, updated rehearsal, and separately confirmed production authorization are mandatory.
