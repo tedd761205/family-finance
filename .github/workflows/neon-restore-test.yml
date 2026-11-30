@@ -232,11 +232,15 @@ jobs:
               if comparison.get("status") not in {"ahead", "identical"} or merge_base_sha != head_sha or comparison.get("too_large"):
                   raise SystemExit("Refusing to restore: the selected backup commit is not an ancestor of current main or the comparison is incomplete.")
               allowed_post_backup_changes = {
+                  ".github/workflows/agent-database-operation-dispatch.yml",
                   ".github/workflows/alembic-upgrade.yml",
                   ".github/workflows/g01-08-restored-db-migration-rehearsal.yml",
+                  ".github/workflows/neon-backup.yml",
                   ".github/workflows/neon-restore-test.yml",
                   "docs/g01-08-migration-history-audit.md",
                   "docs/g01-08-production-migration-runbook.md",
+                  "tests/test_agent_database_dispatch_workflow.py",
+                  "tests/test_neon_restore_workflow.py",
               }
               changed_paths = {
                   item.get("filename", "")
