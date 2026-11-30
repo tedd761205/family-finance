@@ -128,6 +128,18 @@ jobs:
               raise SystemExit(f"Expected exactly one Alembic head, found: {heads}")
 
           baseline_revision = "a8c4e2f6b1d3"
+          expected_chain = [
+              ("c9e1a4b6d8f0", "a8c4e2f6b1d3"),
+              ("d1e3f5a7b9c2", "c9e1a4b6d8f0"),
+              ("e2f4a6b8c0d1", "d1e3f5a7b9c2"),
+          ]
+          for revision_id, expected_parent in expected_chain:
+              revision = scripts.get_revision(revision_id)
+              if revision is None or revision.down_revision != expected_parent:
+                  raise SystemExit(
+                      f"Unexpected Alembic chain at {revision_id}: expected parent {expected_parent}, "
+                      f"found {None if revision is None else revision.down_revision}."
+                  )
           expected_existing = {
               "accounts", "alembic_version", "audit_logs", "categories",
               "credit_card_payments", "families", "family_members",
@@ -141,7 +153,7 @@ jobs:
               "reconciliation_sessions", "reconciliation_matches",
               "reconciliation_exclusions", "reconciliation_issues",
           }
-          expected_existing.add("family_invitations")
+          expected_existing.update({"family_invitations", "purchase_line_items"})
           expected_new = {
               "einvoice_import_batches", "einvoices", "einvoice_items",
               "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
@@ -160,6 +172,7 @@ jobs:
                   """)).scalars())
                   missing_existing = sorted(expected_existing - tables)
                   already_migrated = sorted(expected_new & tables)
+                  unexpected_tables = sorted(tables - expected_existing - expected_new)
                   payment_columns = set(connection.execute(text("""
                       SELECT column_name FROM information_schema.columns
                       WHERE table_schema='public' AND table_name='bill_payments'
@@ -178,8 +191,10 @@ jobs:
                       raise SystemExit(f"Restored baseline is missing tables: {missing_existing}")
                   if already_migrated:
                       raise SystemExit(f"Unexpected target tables already exist: {already_migrated}")
+                  if unexpected_tables:
+                      raise SystemExit(f"Unexpected tables in restored baseline: {unexpected_tables}")
                   counts = {}
-                  for table in ("families", "users", "accounts", "categories", "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"):
+                  for table in sorted(expected_existing):
                       counts[table] = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
           finally:
               engine.dispose()
@@ -189,7 +204,7 @@ jobs:
           print(f"Restored Alembic baseline: {baseline_revision}")
           print(f"Repository Alembic head: {heads[0]}")
           print(f"Existing baseline tables: {len(expected_existing)}")
-          print("Selected pre-migration row counts:")
+          print("All pre-migration public table row counts:")
           for table, count in counts.items():
               print(f"  {table}: {count}")
           PY
@@ -236,21 +251,36 @@ jobs:
           set -euo pipefail
           python - <<'PY' | tee migration-rehearsal-artifacts/verification.txt
           import os
+          import re
           from alembic.config import Config
           from alembic.runtime.migration import MigrationContext
           from alembic.script import ScriptDirectory
           from sqlalchemy import create_engine, text
           from sqlalchemy.engine import make_url
 
-          expected_new = {"purchase_line_items"}
+          expected_existing = {
+              "accounts", "alembic_version", "audit_logs", "categories",
+              "credit_card_payments", "families", "family_members",
+              "member_roles", "password_reset_tokens", "permissions",
+              "revoked_tokens", "role_data_scopes", "role_permissions",
+              "roles", "transactions", "transfers", "user_identities", "users",
+              "bills", "recurring_bills", "bill_payments", "attachments",
+              "ocr_tasks", "notifications", "export_templates",
+              "export_template_versions", "export_schedules", "export_runs",
+              "bank_import_batches", "bank_import_rows",
+              "reconciliation_sessions", "reconciliation_matches",
+              "reconciliation_exclusions", "reconciliation_issues",
+              "family_invitations", "purchase_line_items",
+          }
+          expected_new = {
+              "einvoice_import_batches", "einvoices", "einvoice_items",
+              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+          }
           expected_counts = {}
           with open("migration-rehearsal-artifacts/baseline.txt", encoding="utf-8") as f:
               for line in f:
                   parts = line.strip().split(": ", 1)
-                  if len(parts) == 2 and parts[0] in {
-                      "families", "users", "accounts", "categories",
-                      "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"
-                  }:
+                  if len(parts) == 2 and re.fullmatch(r"[a-z][a-z0-9_]*", parts[0]):
                       expected_counts[parts[0]] = int(parts[1])
 
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
@@ -265,10 +295,17 @@ jobs:
                       SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public'
                   """)).scalars())
                   missing = sorted(expected_new - tables)
+                  missing_existing = sorted(expected_existing - tables)
+                  unexpected = sorted(tables - expected_existing - expected_new)
                   if current != expected_revision:
                       raise SystemExit(f"Alembic revision mismatch: current={sorted(current)}, expected={sorted(expected_revision)}")
                   if missing:
                       raise SystemExit(f"Migration did not create required tables: {missing}")
+                  if missing_existing or unexpected:
+                      raise SystemExit(
+                          f"Unexpected post-migration table set: missing_existing={missing_existing}, "
+                          f"unexpected={unexpected}"
+                      )
 
                   for table, expected in expected_counts.items():
                       actual = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
