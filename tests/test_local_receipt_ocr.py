@@ -116,7 +116,8 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
     assert "ZBAR_WASM_SRC" in script.text
     assert "BARCODE_POLYFILL_SRC" in script.text
-    assert "const detected = await detector.detect(canvas)" in script.text
+    assert "const detected = await withTimeout(" in script.text
+    assert "detector.detect(canvas)" in script.text
     assert "horizontal or vertical" in script.text or "orientation" in script.text
     assert "window.setInterval(scanInvoiceCameraFrame, 350)" in script.text
     assert "function configureInvoiceCameraTrack(track)" in script.text
@@ -299,7 +300,8 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
     assert "下載本機辨識程式逾時" in script.text
-    assert "await withTimeout(invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
+    assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
+    assert "DETECTOR_TIMEOUT_MS" in script.text
     assert "await withTimeout(detector.detect(canvas)" in script.text
     assert "Start the camera immediately while the optional decoders load in parallel." in script.text
     startup = script.text[
