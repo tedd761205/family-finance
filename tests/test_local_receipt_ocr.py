@@ -110,7 +110,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "getCapabilities?.()" in script.text
     assert "applyConstraints({ advanced: [{ zoom }] })" in script.text
     assert "function acceptInvoiceQrPayload(value)" in script.text
-    assert "parseTaiwanInvoiceQr(raw, null)" in script.text
+    assert "inspectTaiwanInvoiceQr(raw, null)" in script.text
     assert 'raw.startsWith("**")' in script.text
     assert "new api.BarcodeDetectorPolyfill({ formats: formats || [\"qr_code\"] })" in script.text
     assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
