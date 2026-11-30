@@ -1,6 +1,6 @@
 # Current e-invoice production migration status — 2026-11-30
 
-> **HOLD — do not run the legacy “Apply Alembic Migration” workflow.** It still expects baseline `f5b7d9e1a3c5` and target `a8c4e2f6b1d3`, while live Production is already at `a8c4e2f6b1d3`. The current repository head is `e2f4a6b8c0d1`.
+> **HOLD — do not dispatch the Production migration yet.** PR #137 updated the manual-only “Apply Alembic Migration” workflow to use live baseline `a8c4e2f6b1d3` and target `e2f4a6b8c0d1`. It still requires a fresh successful backup → restore → rehearsal chain and a separate explicit authorization. The Production database has not been migrated.
 
 ## Verified live state
 
@@ -14,22 +14,34 @@
 
 ## New isolated rehearsal workflow
 
-PR #136 adds the updated `.github/workflows/g01-08-restored-db-migration-rehearsal.yml`. It is not yet merged or executed. After it is merged and its CI checks pass:
+PR #136 and PR #137 are merged, and both the isolated rehearsal workflow and guarded Production workflow are available on `main`. Neither workflow has been executed for this rollout. Before continuing, use the following current backup candidate if it is still within the 24-hour window:
+- Backup run: `46332435831` (successful scheduled run, 2026-11-30 01:02:11 UTC).
+- Dump object: `production/family-finance-20261130T010224Z.dump`.
+- Manifest object: `production/family-finance-20261130T010224Z.row-counts.tsv`.
+- GitHub artifact: `family-finance-neon-backup-38`.
+
+The backup predates PRs #135–#138, but the restore workflow now verifies that the backup commit is an ancestor of current `main` and that intervening changes are limited to the exact reviewed workflow/runbook allowlist. No application code, Alembic migration, dependency, or backup workflow changed after this backup. This allows the existing verified backup to be reused instead of creating another dump.
+
+After confirming the backup is still within 24 hours:
 
 1. Find the latest successful **Neon Database Backup** run from `main` completed within the last 24 hours. Reuse it if its private dump and manifest artifacts are available; only dispatch a new backup if no suitable recent run exists. Record its run ID and exact private dump object key.
-2. Run **Neon Restore Test** on `main` with that backup run ID, exact object key, and target confirmation `g01-restore-test`. The restore workflow permits intervening commits only when the changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
+2. In GitHub, open **Actions → Neon Restore Test → Run workflow**. Select branch `main`, then enter:
+   - `backup_run_id`: `46332435831`
+   - `backup_object_key`: `production/family-finance-20261130T010224Z.dump`
+   - `target_confirmation`: exactly `g01-restore-test`
+   Then click **Run workflow**. This will replace the public schema only on the isolated Neon branch `g01-restore-test`; it will not touch the Production branch or Render website. The restore workflow permits intervening commits only when changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
 3. Record the successful restore workflow run ID.
-4. Run **G-01-08 Restored Production Snapshot Migration Rehearsal** with:
+4. Open **Actions → G-01-08 Restored Production Snapshot Migration Rehearsal → Run workflow** on branch `main`, then enter:
    - `target_confirmation`: exactly `g01-restore-test`
    - `restore_run_id`: the successful restore run ID completed within the last 24 hours.
 
 The rehearsal validates the restore run and its provenance artifact, exact Neon project/branch identity, the baseline revision, the full three-revision parent chain, all six new e-invoice tables, indexes, foreign keys, check constraints, invoice-item category columns, role catalog, and row counts for every pre-existing public table. It upgrades only the isolated restore-test branch.
 
-The backup workflow writes a new database dump and row-count manifest to the existing private Neon Object Storage bucket. Review storage/transfer usage before dispatching it; do not create a new bucket or paid resource as part of this rehearsal.
+If no suitable backup remains available, a new backup writes a full dump and row-count manifest to the existing private Neon Object Storage bucket and consumes storage/transfer quota. Reuse a valid recent backup whenever possible; do not create a new bucket or paid resource for this rehearsal.
 
 ## Production release gate
 
-PR #137 updates `.github/workflows/alembic-upgrade.yml` for the current baseline and target. It is pending CI/review and has not been dispatched. The updated workflow requires all of the following:
+PR #137 merged `.github/workflows/alembic-upgrade.yml` for the current baseline and target. The workflow is manual-only and has not been dispatched. It requires all of the following:
 
 - Successful backup, restore, and rehearsal run IDs in chronological order.
 - Backup no older than 24 hours.
