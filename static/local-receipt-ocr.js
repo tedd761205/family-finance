@@ -1314,7 +1314,7 @@
 
   async function startLiveReceiptCamera() {
     if (!liveCameraPanel || !liveCameraVideo) {
-      cameraInput.click();
+      openNativeReceiptCameraFallback();
       return;
     }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -1346,6 +1346,7 @@
   liveCameraClose?.addEventListener("click", stopLiveReceiptCamera);
   liveCameraGallery?.addEventListener("click", async () => {
     await stopLiveReceiptCamera();
+    if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
     fileInput.click();
   });
   liveCameraCapture?.addEventListener("click", async () => {
