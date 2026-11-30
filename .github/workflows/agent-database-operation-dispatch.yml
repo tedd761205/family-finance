@@ -185,8 +185,13 @@ jobs:
           )
           try:
               with urllib.request.urlopen(request, timeout=30) as response:
-                  if response.status != 204:
+                  if response.status not in (200, 204):
                       raise SystemExit(f"Unexpected workflow-dispatch response: HTTP {response.status}")
+                  response_body = response.read()
+                  if response_body:
+                      result = json.loads(response_body)
+                      if result.get("workflow_run_id"):
+                          print(f"GitHub accepted workflow run {result['workflow_run_id']}.")
           except urllib.error.HTTPError as exc:
               detail = exc.read().decode("utf-8", errors="replace")[:500]
               raise SystemExit(f"Could not dispatch approved workflow ({exc.code}): {detail}") from exc
