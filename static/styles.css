@@ -2430,3 +2430,60 @@ body.receipt-camera-open{overflow:hidden}
 .local-receipt-live-camera-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;color:#e6eee8;font-size:13px;font-weight:750}
 .local-receipt-live-camera-picker select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid #93a99a;border-radius:10px;background:#fff;color:#244436;font:inherit;font-size:14px}
 .local-receipt-live-camera-picker select:disabled{opacity:.75}
+
+
+/* Full-screen e-invoice scanning workspace: camera, live QR states and fixed controls. */
+body.invoice-camera-open{overflow:hidden}
+.local-receipt-invoice-camera{position:fixed;inset:0;z-index:10060;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;height:100vh;height:100dvh;min-height:0;margin:0;padding:max(env(safe-area-inset-top),10px) 14px calc(12px + env(safe-area-inset-bottom));overflow:hidden;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 30%,#2c463b 0%,#172820 48%,#0d1712 100%);color:#fff}
+.local-receipt-invoice-camera.hidden{display:none!important}
+.local-receipt-invoice-camera-top{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.local-receipt-invoice-camera-top>div{display:grid;gap:3px;min-width:0}
+.local-receipt-invoice-camera-top strong{color:#f0dba6;font-size:17px;letter-spacing:.02em}
+.local-receipt-invoice-camera-top span{color:#dce7df;font-size:12px;line-height:1.35}
+.local-receipt-invoice-close{flex:0 0 auto;min-height:42px;padding:8px 13px;border:1px solid rgba(230,211,164,.55);border-radius:11px;background:rgba(255,255,255,.08);color:#fff;font-weight:750}
+.local-receipt-invoice-camera-stage{display:flex;flex:1 1 auto;min-height:130px;align-items:stretch;justify-content:center;overflow:hidden;border:1px solid rgba(222,196,135,.45);border-radius:16px;background:#030705;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.local-receipt-invoice-camera-stage .local-receipt-video-stage{position:relative;display:flex;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;overflow:hidden;border-radius:0;background:#030705}
+.local-receipt-invoice-camera-stage video{display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
+.local-receipt-invoice-camera-guide{position:absolute;right:10px;bottom:10px;left:10px;padding:7px 10px;border:1px solid rgba(232,213,164,.26);border-radius:9px;background:rgba(8,18,13,.7);color:#f4e8c9;font-size:12px;line-height:1.4;text-align:center;pointer-events:none}
+.local-receipt-invoice-status-board{display:grid;flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.local-receipt-invoice-status-card{display:grid;gap:3px;min-width:0;padding:10px 11px;border:1px solid rgba(217,197,146,.38);border-radius:13px;background:linear-gradient(145deg,rgba(37,58,47,.96),rgba(22,37,29,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.local-receipt-invoice-status-kicker{color:#d8c18b;font-size:10px;font-weight:850;letter-spacing:.12em}
+.local-receipt-invoice-status-card>strong{color:#fff;font-size:13px}
+.local-receipt-invoice-status-value{color:#f2d999;font-size:13px;font-weight:850;line-height:1.35}
+.local-receipt-invoice-status-card small{display:block;min-height:16px;overflow:hidden;color:#d2ded5;font-size:10px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.local-receipt-invoice-status-card[data-state="success"]{border-color:#88c3a0;background:linear-gradient(145deg,rgba(35,85,62,.98),rgba(20,54,39,.98))}
+.local-receipt-invoice-status-card[data-state="success"] .local-receipt-invoice-status-value{color:#c9f3d6}
+.local-receipt-invoice-status-card[data-state="error"]{border-color:#e2a08d;background:linear-gradient(145deg,rgba(96,49,39,.98),rgba(64,31,26,.98))}
+.local-receipt-invoice-status-card[data-state="error"] .local-receipt-invoice-status-value{color:#ffd2c8}
+.local-receipt-invoice-scan-status{flex:0 0 auto;min-height:35px;margin:0;padding:8px 11px;border:1px solid rgba(226,207,157,.3);border-radius:10px;background:rgba(8,18,13,.62);color:#f4ecd9;font-size:12px;font-weight:700;line-height:1.45;text-align:center}
+.local-receipt-invoice-scan-status.error{border-color:rgba(244,154,136,.65);color:#ffd2c8}
+.local-receipt-invoice-settings,.local-receipt-invoice-raw{flex:0 0 auto;border:1px solid rgba(222,202,151,.28);border-radius:10px;background:rgba(255,255,255,.055);color:#e7e2d5}
+.local-receipt-invoice-settings summary,.local-receipt-invoice-raw summary{padding:7px 10px;color:#e5d4a9;font-size:11px;font-weight:800;cursor:pointer}
+.local-receipt-invoice-settings[open],.local-receipt-invoice-raw[open]{background:rgba(10,20,15,.76)}
+.local-receipt-invoice-settings .local-receipt-camera-controls{margin:0 8px 8px;padding:9px;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+.local-receipt-invoice-raw pre{max-height:120px;margin:0 8px 8px;padding:9px;overflow:auto;border-radius:8px;background:#09110d;color:#d8e7dc;font-size:10px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.local-receipt-invoice-scan-actions{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding-bottom:2px}
+.local-receipt-invoice-scan-actions #local-receipt-invoice-capture{width:100%;min-height:56px;margin:0;border:1px solid #f3dca6;border-radius:13px;background:linear-gradient(135deg,#f1dfb6,#d7bd82);box-shadow:0 5px 18px rgba(0,0,0,.2);color:#273b30;font-size:17px;font-weight:900;letter-spacing:.02em}
+.local-receipt-invoice-scan-actions #local-receipt-invoice-capture:disabled{opacity:.55}
+#local-receipt-workspace{scroll-margin-top:16px}
+#local-receipt-review{scroll-margin-top:16px}
+#transaction-form-panel{scroll-margin-top:16px}
+@media(max-width:520px){
+ .local-receipt-invoice-camera{gap:8px;padding-right:10px;padding-left:10px}
+ .local-receipt-invoice-camera-top strong{font-size:15px}
+ .local-receipt-invoice-camera-top span{font-size:10px}
+ .local-receipt-invoice-status-board{gap:7px}
+ .local-receipt-invoice-status-card{padding:8px}
+ .local-receipt-invoice-status-card>strong,.local-receipt-invoice-status-value{font-size:12px}
+ .local-receipt-invoice-status-card small{font-size:9px}
+ .local-receipt-invoice-scan-status{font-size:11px}
+ .local-receipt-invoice-scan-actions #local-receipt-invoice-capture{min-height:54px;font-size:16px}
+}
+@media(max-height:640px){
+ .local-receipt-invoice-camera{gap:6px;padding-top:max(env(safe-area-inset-top),6px);padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+ .local-receipt-invoice-camera-top{min-height:38px}
+ .local-receipt-invoice-status-card{gap:2px;padding:6px 8px}
+ .local-receipt-invoice-status-card small{display:none}
+ .local-receipt-invoice-scan-status{min-height:28px;padding:5px 8px}
+ .local-receipt-invoice-scan-actions #local-receipt-invoice-capture{min-height:48px}
+}
