@@ -335,7 +335,7 @@ def test_general_receipt_button_opens_fullscreen_live_camera_with_fixed_capture_
     assert "RECEIPT_CAMERA_STORAGE_KEY" in script.text
     assert "configureInvoiceCameraTrack(activeTrack)" in script.text
     assert "liveCameraSelect?.addEventListener(\"change\"" in script.text
-    assert `capabilities.focusMode.includes("continuous")` in script.text
+    assert 'capabilities.focusMode.includes("continuous")' in script.text
     assert "liveCameraVideo.srcObject = liveReceiptStream" in script.text
     assert "await liveCameraVideo.play()" in script.text
     assert "canvas.toBlob(" in script.text
