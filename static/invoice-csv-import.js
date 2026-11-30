@@ -1215,7 +1215,7 @@
               setHistoryMessage("每筆付款請完整選擇帳戶、金額、日期及時間。", true);
               return;
             }
-            if (!/^(?:\\d+(?:\\.\\d{1,2})?|\\.\\d{1,2})$/.test(amount) ||
+            if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(amount) ||
                 !Number.isFinite(Number(amount)) || !(Number(amount) > 0)) {
               setHistoryMessage("付款金額必須大於 0，且最多輸入小數 2 位。", true);
               return;
