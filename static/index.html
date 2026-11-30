@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261130-10">
+  <link rel="stylesheet" href="/static/styles.css?v=20261130-11">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -313,8 +313,11 @@
               </div>
             </details>
             <details class="local-receipt-invoice-raw">
-              <summary>檢視原始 QR 解碼內容（左碼格式錯誤時可提供診斷）</summary>
-              <pre id="local-receipt-invoice-raw-content">尚未讀到 QR Code。</pre>
+              <summary>即時檢視左右 QR 原始內容（除錯用）</summary>
+              <div class="local-receipt-invoice-raw-grid">
+                <section><strong>左側｜基本資料碼</strong><pre id="local-receipt-invoice-left-raw">尚未讀取左側 QR Code。</pre></section>
+                <section><strong>右側｜商品明細碼</strong><pre id="local-receipt-invoice-right-raw">尚未讀取右側 QR Code。</pre></section>
+              </div>
             </details>
             <div class="local-receipt-invoice-scan-actions">
               <button class="primary" id="local-receipt-invoice-capture" type="button" disabled>完成掃描並檢視結果</button>
@@ -335,6 +338,31 @@
               <span class="tiny muted">系統會先自動判斷；判斷不準確時，可以在這裡自行更改。</span>
             </label>
             <div id="local-receipt-candidates" class="local-receipt-candidates hidden"></div>
+            <section id="local-receipt-qr-diagnostics" class="local-receipt-qr-diagnostics hidden" aria-labelledby="local-receipt-qr-diagnostics-title">
+              <div class="local-receipt-qr-diagnostics-heading">
+                <div>
+                  <h3 id="local-receipt-qr-diagnostics-title">左右 QR 原始內容</h3>
+                  <p>這裡保留掃描器實際讀到的文字，左右分開顯示；請整段複製給我，方便查明亂碼來源。</p>
+                </div>
+              </div>
+              <div class="local-receipt-qr-diagnostics-grid">
+                <article class="local-receipt-qr-diagnostic-card">
+                  <div class="local-receipt-qr-diagnostic-top">
+                    <strong>左側｜基本資料碼</strong>
+                    <button class="secondary small" type="button" data-qr-copy-side="left" disabled>複製左碼</button>
+                  </div>
+                  <pre id="local-receipt-review-left-qr">尚未讀取左側 QR Code。</pre>
+                </article>
+                <article class="local-receipt-qr-diagnostic-card">
+                  <div class="local-receipt-qr-diagnostic-top">
+                    <strong>右側｜商品明細碼</strong>
+                    <button class="secondary small" type="button" data-qr-copy-side="right" disabled>複製右碼</button>
+                  </div>
+                  <pre id="local-receipt-review-right-qr">尚未讀取右側 QR Code。</pre>
+                </article>
+              </div>
+              <p class="tiny muted">若某一側顯示「尚未讀取」，代表這次掃描沒有取得該側內容；不會用另一側資料代替。</p>
+            </section>
             <section id="local-receipt-review" class="local-receipt-review hidden" aria-label="辨識結果核對">
               <div class="local-receipt-review-heading">
                 <strong>辨識結果，請核對後再帶入</strong>
@@ -819,7 +847,7 @@
   <script src="/static/app.js?v=20261127-3" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261130-1" defer></script>
-  <script src="/static/local-receipt-ocr.js?v=20261130-23" defer></script>
+  <script src="/static/local-receipt-ocr.js?v=20261130-24" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261130-7" defer></script>
 </body>
 </html>

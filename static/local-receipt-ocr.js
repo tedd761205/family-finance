@@ -29,7 +29,11 @@
   const invoiceRightCard = $("local-receipt-invoice-right-card");
   const invoiceRightState = $("local-receipt-invoice-right-state");
   const invoiceRightDetail = $("local-receipt-invoice-right-detail");
-  const invoiceRawQrContent = $("local-receipt-invoice-raw-content");
+  const invoiceLeftRawContent = $("local-receipt-invoice-left-raw");
+  const invoiceRightRawContent = $("local-receipt-invoice-right-raw");
+  const qrDiagnosticsPanel = $("local-receipt-qr-diagnostics");
+  const reviewLeftQrContent = $("local-receipt-review-left-qr");
+  const reviewRightQrContent = $("local-receipt-review-right-qr");
   const invoiceStopButton = $("local-receipt-invoice-stop");
   const invoiceCaptureButton = $("local-receipt-invoice-capture");
   const invoiceCameraSelect = $("local-receipt-invoice-camera-select");
@@ -451,12 +455,8 @@
     if (invoiceRightCard) invoiceRightCard.dataset.state = invoiceRightQrValue ? "success" : "waiting";
     if (invoiceRightState) invoiceRightState.textContent = invoiceRightQrValue ? "已讀取商品明細" : "等待辨識";
     if (invoiceRightDetail) invoiceRightDetail.textContent = invoiceRightQrValue ? "已取得右側商品明細內容" : "商品名稱、數量與單價";
-    if (invoiceRawQrContent) {
-      const entries = [];
-      if (invoiceLeftQrCandidate || invoiceLeftQrValue) entries.push("左側基本資料 QR：\\n" + (invoiceLeftQrValue || invoiceLeftQrCandidate));
-      if (invoiceRightQrValue) entries.push("右側商品明細 QR：\\n" + invoiceRightQrValue);
-      invoiceRawQrContent.textContent = entries.join("\\n\\n") || "尚未讀到 QR Code。";
-    }
+    if (invoiceLeftRawContent) invoiceLeftRawContent.textContent = invoiceLeftQrValue || invoiceLeftQrCandidate || "尚未讀取左側 QR Code。";
+    if (invoiceRightRawContent) invoiceRightRawContent.textContent = invoiceRightQrValue || "尚未讀取右側 QR Code.";
   }
 
   function setInvoiceScanStatus(message, isError = false) {
@@ -1164,6 +1164,71 @@
     updateReviewReadiness();
   }
 
+  function renderQrDiagnostics(codeResults) {
+    const qrCodes = (Array.isArray(codeResults) ? codeResults : []).filter((item) =>
+      /qr/i.test(String(item.format || "")) || String(item.value || "").startsWith("**")
+    );
+    const leftCode = qrCodes.find((item) => item.side === "left") ||
+      qrCodes.find((item) => !String(item.value || "").startsWith("**"));
+    const rightCode = qrCodes.find((item) => item.side === "right") ||
+      qrCodes.find((item) => String(item.value || "").startsWith("**"));
+    const leftValue = String(leftCode?.value || "");
+    const rightValue = String(rightCode?.value || "");
+    const hasQrPayload = Boolean(leftValue || rightValue);
+
+    if (qrDiagnosticsPanel) qrDiagnosticsPanel.classList.toggle("hidden", !hasQrPayload);
+    if (reviewLeftQrContent) reviewLeftQrContent.textContent = leftValue || "尚未讀取左側 QR Code。";
+    if (reviewRightQrContent) reviewRightQrContent.textContent = rightValue || "尚未讀取右側 QR Code.";
+
+    const leftCopyButton = qrDiagnosticsPanel?.querySelector('[data-qr-copy-side="left"]');
+    const rightCopyButton = qrDiagnosticsPanel?.querySelector('[data-qr-copy-side="right"]');
+    if (leftCopyButton) leftCopyButton.disabled = !leftValue;
+    if (rightCopyButton) rightCopyButton.disabled = !rightValue;
+  }
+
+  function copyTextFallback(value) {
+    const input = document.createElement("textarea");
+    input.value = value;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    input.style.pointerEvents = "none";
+    document.body.appendChild(input);
+    input.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (_error) {
+      copied = false;
+    }
+    input.remove();
+    return copied;
+  }
+
+  qrDiagnosticsPanel?.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-qr-copy-side]");
+    if (!button || button.disabled) return;
+    const side = button.dataset.qrCopySide;
+    const target = side === "left" ? reviewLeftQrContent : reviewRightQrContent;
+    const value = String(target?.textContent || "");
+    if (!value || value.startsWith("尚未讀取")) return;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch (_clipboardError) {
+          if (!copyTextFallback(value)) throw _clipboardError;
+        }
+      } else if (!copyTextFallback(value)) {
+        throw new Error("copy unavailable");
+      }
+      setStatus(side === "left" ? "已複製左側基本資料 QR 原始內容。" : "已複製右側商品明細 QR 原始內容。");
+    } catch (_error) {
+      setStatus("無法自動複製，請直接選取該欄原始內容後複製。", true);
+    }
+  });
+
   function renderCandidates(fields, codeResults) {
     candidates.replaceChildren();
     const pieces = [];
@@ -1203,6 +1268,9 @@
     workspace.classList.add("hidden");
     candidates.replaceChildren();
     candidates.classList.add("hidden");
+    qrDiagnosticsPanel?.classList.add("hidden");
+    if (reviewLeftQrContent) reviewLeftQrContent.textContent = "尚未讀取左側 QR Code。";
+    if (reviewRightQrContent) reviewRightQrContent.textContent = "尚未讀取右側 QR Code。";
     reviewPanel?.classList.add("hidden");
     if (receiptTypeSelect) receiptTypeSelect.value = "auto";
     fillButton.disabled = true;
@@ -1237,6 +1305,9 @@
     workspace.classList.remove("hidden");
     candidates.replaceChildren();
     candidates.classList.add("hidden");
+    qrDiagnosticsPanel?.classList.add("hidden");
+    if (reviewLeftQrContent) reviewLeftQrContent.textContent = "尚未讀取左側 QR Code。";
+    if (reviewRightQrContent) reviewRightQrContent.textContent = "尚未讀取右側 QR Code。";
     reviewPanel?.classList.add("hidden");
     fillButton.disabled = true;
     setBusy(true);
@@ -1246,6 +1317,7 @@
       const codeResults = Array.isArray(predecodedCodes) && predecodedCodes.length
         ? predecodedCodes
         : await decodeLocalCodes(file);
+      renderQrDiagnostics(codeResults);
       const basicQrCode = codeResults.find((item) =>
         /qr/i.test(String(item.format || "")) && !String(item.value || "").startsWith("**")
       );
@@ -1290,7 +1362,9 @@
         fillButton.disabled = !hasReviewData();
         // Close the camera overlay first, then bring the actual review card into view.
         window.setTimeout(() => {
-          const target = reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace;
+          const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
+            ? qrDiagnosticsPanel
+            : (reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace);
           target.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 180);
       }
