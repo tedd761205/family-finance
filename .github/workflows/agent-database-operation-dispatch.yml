@@ -179,7 +179,9 @@ jobs:
           import urllib.request
 
           repository = urllib.parse.quote(os.environ["GITHUB_REPOSITORY"], safe="/")
-          workflow = urllib.parse.quote(os.environ["WORKFLOW_ID"], safe="/")
+          workflow_path = os.environ["WORKFLOW_ID"]
+          workflow_filename = workflow_path.rsplit("/", 1)[-1]
+          workflow = urllib.parse.quote(workflow_filename, safe="")
           api = os.environ["GITHUB_API_URL"].rstrip("/")
           token = os.environ["GH_TOKEN"]
           inputs = json.loads(os.environ["INPUTS_JSON"])
