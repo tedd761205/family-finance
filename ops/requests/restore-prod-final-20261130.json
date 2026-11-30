@@ -1,0 +1,9 @@
+{
+  "approval": "user-approved",
+  "workflow": ".github/workflows/neon-restore-test.yml",
+  "inputs": {
+    "backup_run_id": "46347712312",
+    "backup_object_key": "production/family-finance-20261130T033249Z.dump",
+    "target_confirmation": "g01-restore-test"
+  }
+}
