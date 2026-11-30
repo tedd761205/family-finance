@@ -1,0 +1,196 @@
+name: Dispatch Approved Database Operation
+
+on:
+  push:
+    branches:
+      - "ops/authorized-action-*"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    name: Validate one-time request and dispatch allowlisted workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate request branch, source commit, and exact operation
+        id: request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          WORKFLOW_REF: ${{ github.ref }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          api = os.environ["GITHUB_API_URL"].rstrip("/")
+          branch_ref = os.environ["WORKFLOW_REF"]
+          commit_sha = os.environ["WORKFLOW_SHA"]
+          event = os.environ["WORKFLOW_EVENT"]
+          token = os.environ["GH_TOKEN"]
+
+          match = re.fullmatch(r"refs/heads/ops/authorized-action-([a-z0-9-]{8,40})", branch_ref)
+          if event != "push" or not match or not commit_sha or not token:
+              raise SystemExit("Refusing request: only a one-time authorized-action branch push is accepted.")
+          request_id = match.group(1)
+          expected_path = f"ops/requests/{request_id}.json"
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def github_request(path, data=None):
+              request = urllib.request.Request(
+                  api + path,
+                  data=None if data is None else json.dumps(data).encode("utf-8"),
+                  headers=headers if data is None else {**headers, "Content-Type": "application/json"},
+                  method="GET" if data is None else "POST",
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      body = response.read()
+                      return response.status, json.loads(body) if body else None
+              except urllib.error.HTTPError as exc:
+                  detail = exc.read().decode("utf-8", errors="replace")[:500]
+                  raise SystemExit(f"GitHub API request failed ({exc.code}): {detail}") from exc
+              except urllib.error.URLError as exc:
+                  raise SystemExit("Could not validate the request through the GitHub API.") from exc
+
+          encoded_repo = urllib.parse.quote(repository, safe="/")
+          _, main_ref = github_request(f"/repos/{encoded_repo}/git/ref/heads/main")
+          main_sha = (main_ref.get("object") or {}).get("sha")
+          if not main_sha:
+              raise SystemExit("Could not resolve current main commit.")
+
+          _, commit = github_request(f"/repos/{encoded_repo}/git/commits/{commit_sha}")
+          parents = commit.get("parents") or []
+          if len(parents) != 1 or parents[0].get("sha") != main_sha:
+              raise SystemExit("Refusing request: its single parent must be the current main commit.")
+
+          _, comparison = github_request(f"/repos/{encoded_repo}/compare/{main_sha}...{commit_sha}")
+          changed = [item.get("filename") for item in comparison.get("files", [])]
+          if (
+              comparison.get("status") != "ahead"
+              or comparison.get("ahead_by") != 1
+              or comparison.get("behind_by") != 0
+              or changed != [expected_path]
+          ):
+              raise SystemExit("Refusing request: branch must contain exactly one new approval-request file and no code changes.")
+
+          encoded_path = urllib.parse.quote(expected_path, safe="/")
+          _, file_data = github_request(
+              f"/repos/{encoded_repo}/contents/{encoded_path}?ref={commit_sha}"
+          )
+          if file_data.get("encoding") != "base64":
+              raise SystemExit("Approval request file is not returned as base64.")
+          try:
+              payload = json.loads(base64.b64decode(file_data["content"]).decode("utf-8"))
+          except Exception as exc:
+              raise SystemExit("Approval request file is not valid UTF-8 JSON.") from exc
+
+          if not isinstance(payload, dict) or payload.get("approval") != "user-approved":
+              raise SystemExit("Refusing request: explicit user-approved marker is missing.")
+          workflow = payload.get("workflow")
+          inputs = payload.get("inputs", {})
+          if not isinstance(inputs, dict):
+              raise SystemExit("Workflow inputs must be a JSON object.")
+
+          allowed = {
+              ".github/workflows/neon-backup.yml": set(),
+              ".github/workflows/neon-restore-test.yml": {
+                  "backup_run_id", "backup_object_key", "target_confirmation"
+              },
+              ".github/workflows/g01-08-restored-db-migration-rehearsal.yml": {
+                  "restore_run_id", "target_confirmation"
+              },
+          }
+          if workflow not in allowed:
+              raise SystemExit("Refusing request: workflow is not on the isolated database-operation allowlist.")
+          if set(inputs) != allowed[workflow]:
+              raise SystemExit("Refusing request: supplied workflow inputs do not exactly match the allowlist.")
+
+          if workflow == ".github/workflows/neon-backup.yml":
+              if inputs:
+                  raise SystemExit("Backup workflow does not accept caller-supplied inputs.")
+          elif workflow == ".github/workflows/neon-restore-test.yml":
+              if (
+                  not re.fullmatch(r"[0-9]+", str(inputs["backup_run_id"]))
+                  or not re.fullmatch(
+                      r"production/family-finance-[0-9]{8}T[0-9]{6}Z\\.dump",
+                      str(inputs["backup_object_key"]),
+                  )
+                  or inputs["target_confirmation"] != "g01-restore-test"
+              ):
+                  raise SystemExit("Refusing restore request: backup provenance or isolated target confirmation is invalid.")
+          elif workflow == ".github/workflows/g01-08-restored-db-migration-rehearsal.yml":
+              if (
+                  not re.fullmatch(r"[0-9]+", str(inputs["restore_run_id"]))
+                  or inputs["target_confirmation"] != "g01-restore-test"
+              ):
+                  raise SystemExit("Refusing rehearsal request: restore provenance or isolated target confirmation is invalid.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"workflow_id={workflow}\n")
+              output.write("inputs_json=" + json.dumps(inputs, separators=(",", ":")) + "\n")
+          print(f"Validated one-time request {request_id} for {workflow}; dispatch target is main.")
+          PY
+
+      - name: Dispatch approved workflow on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          WORKFLOW_ID: ${{ steps.request.outputs.workflow_id }}
+          INPUTS_JSON: ${{ steps.request.outputs.inputs_json }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          repository = urllib.parse.quote(os.environ["GITHUB_REPOSITORY"], safe="/")
+          workflow = urllib.parse.quote(os.environ["WORKFLOW_ID"], safe="/")
+          api = os.environ["GITHUB_API_URL"].rstrip("/")
+          token = os.environ["GH_TOKEN"]
+          inputs = json.loads(os.environ["INPUTS_JSON"])
+          payload = json.dumps({"ref": "main", "inputs": inputs}).encode("utf-8")
+          request = urllib.request.Request(
+              f"{api}/repos/{repository}/actions/workflows/{workflow}/dispatches",
+              data=payload,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  if response.status != 204:
+                      raise SystemExit(f"Unexpected workflow-dispatch response: HTTP {response.status}")
+          except urllib.error.HTTPError as exc:
+              detail = exc.read().decode("utf-8", errors="replace")[:500]
+              raise SystemExit(f"Could not dispatch approved workflow ({exc.code}): {detail}") from exc
+          except urllib.error.URLError as exc:
+              raise SystemExit("Could not reach GitHub Actions workflow-dispatch endpoint.") from exc
+          print(f"Dispatched {os.environ['WORKFLOW_ID']} on main.")
+          PY
