@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-19' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-20' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -159,6 +159,11 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "#local-receipt-invoice-capture.is-capturing" in styles.text
     assert "兩個都讀到就一起帶入" in page.text
     assert "invoicePairWaitTimer" in script.text
+    assert "invoiceLeftQrCandidate" in script.text
+    assert "invoiceJsQrLastScanAt" in script.text
+    assert "Math.ceil(frameWidth * 0.65)" in script.text
+    assert "Math.ceil(height * 0.65)" in script.text
+    assert "左側基本資料 QR 尚未成功辨識" in script.text
     assert "invoiceQrCompletionStarted" in script.text
     assert "繼續尋找商品明細 QR" in script.text
     assert "(!invoiceLeftQrValue || !invoiceRightQrValue)" in script.text
@@ -256,7 +261,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-19' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-20' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -299,7 +304,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-19" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261130-20" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
