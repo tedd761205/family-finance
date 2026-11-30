@@ -166,11 +166,11 @@ jobs:
               if key in values and values[key] != value:
                   raise SystemExit(f"Restore provenance conflicts with expected {key}.")
 
-          provenance_text = candidates[0].read_text(encoding="utf-8").rstrip("\\n")
+          provenance_text = candidates[0].read_text(encoding="utf-8").rstrip("\n")
           for key, value in additional.items():
               if key not in values:
-                  provenance_text += f"\\n{key}={value}"
-          provenance_text += "\\n"
+                  provenance_text += f"\n{key}={value}"
+          provenance_text += "\n"
 
           Path("migration-rehearsal-artifacts").mkdir(parents=True, exist_ok=True)
           Path("migration-rehearsal-artifacts/restore-provenance.txt").write_text(
