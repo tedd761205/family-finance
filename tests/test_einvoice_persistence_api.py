@@ -727,3 +727,77 @@ def test_invoice_posting_rejects_overpayment_and_missing_foreign_exchange_rate(f
     assert missing_rate.status_code == 422
 
 
+
+
+
+def test_invoice_history_can_filter_all_payment_posting_statuses(family_context):
+    client, headers, family_id = family_context
+    cash = client.post(
+        f"/accounts?family_id={family_id}",
+        headers=headers,
+        json={"name": "付款狀態篩選測試現金", "account_type": "cash", "currency_code": "TWD"},
+    )
+    assert cash.status_code == 201, cash.text
+    cash_id = cash.json()["id"]
+
+    invoice_numbers = {
+        "not_posted": "NS12345678",
+        "unpaid": "UN12345678",
+        "partially_paid": "PT12345678",
+        "paid": "PD12345678",
+        "voided": "VD12345678",
+    }
+    saved = client.post(
+        f"/einvoices/imports?family_id={family_id}",
+        headers=headers,
+        json={"invoices": [invoice_payload(number) for number in invoice_numbers.values()]},
+    )
+    assert saved.status_code == 201, saved.text
+
+    invoices_response = client.get(f"/einvoices?family_id={family_id}", headers=headers)
+    assert invoices_response.status_code == 200, invoices_response.text
+    invoice_ids = {
+        row["invoice_number"]: row["id"]
+        for row in invoices_response.json()["invoices"]
+    }
+
+    for status in ("unpaid", "partially_paid", "paid", "voided"):
+        invoice_number = invoice_numbers[status]
+        amount = "40.00" if status in {"partially_paid", "voided"} else (
+            "120.50" if status == "paid" else None
+        )
+        payments = [] if amount is None else [{
+            "account_id": cash_id,
+            "amount": amount,
+            "payment_date": "2026-11-30T10:00:00+08:00",
+        }]
+        opened = client.post(
+            f"/einvoices/{invoice_ids[invoice_number]}/posting?family_id={family_id}",
+            headers=headers,
+            json={"payments": payments},
+        )
+        assert opened.status_code == 201, opened.text
+        expected_open_status = "partially_paid" if status == "voided" else status
+        assert opened.json()["posting"]["status"] == expected_open_status
+        if status == "voided":
+            voided = client.post(
+                f"/einvoices/{invoice_ids[invoice_number]}/posting/void?family_id={family_id}&reason=篩選測試沖銷",
+                headers=headers,
+            )
+            assert voided.status_code == 200, voided.text
+            assert voided.json()["posting"]["status"] == "voided"
+
+    for expected_status, invoice_number in invoice_numbers.items():
+        filtered = client.get(
+            f"/einvoices?family_id={family_id}&posting_status={expected_status}",
+            headers=headers,
+        )
+        assert filtered.status_code == 200, filtered.text
+        assert filtered.json()["total"] == 1
+        assert filtered.json()["invoices"][0]["invoice_number"] == invoice_number
+
+    invalid = client.get(
+        f"/einvoices?family_id={family_id}&posting_status=unknown",
+        headers=headers,
+    )
+    assert invalid.status_code == 422

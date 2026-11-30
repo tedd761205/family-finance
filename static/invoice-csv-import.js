@@ -575,6 +575,7 @@
           '<label class="einvoice-history-search">關鍵字<input id="einvoice-history-query" type="search" maxlength="120" placeholder="發票號碼、店家、統編、商品或金額"></label>' +
           '<label>月份<input id="einvoice-history-month" type="month"></label>' +
           '<label>核對狀態<select id="einvoice-history-status"><option value="all">全部狀態</option><option value="matched">核對一致</option><option value="mismatch">金額不一致</option><option value="missing_details">缺少明細</option><option value="duplicate">疑似重複</option></select></label>' +
+          '<label>付款狀態<select id="einvoice-history-posting-status"><option value="all">全部付款狀態</option><option value="not_posted">尚未入帳</option><option value="unpaid">尚未付款</option><option value="partially_paid">部分付款</option><option value="paid">已付清</option><option value="voided">已沖銷</option></select></label>' +
           '<label>最低金額<input id="einvoice-history-min" type="number" min="0" step="0.01" inputmode="decimal" placeholder="不限"></label>' +
           '<label>最高金額<input id="einvoice-history-max" type="number" min="0" step="0.01" inputmode="decimal" placeholder="不限"></label>' +
           '<div class="einvoice-history-actions"><button class="primary small" type="submit">搜尋發票</button><button id="einvoice-history-clear" class="secondary small" type="button">清除條件</button></div>' +
@@ -611,6 +612,7 @@
       document.getElementById("einvoice-history-query").value = "";
       document.getElementById("einvoice-history-month").value = "";
       document.getElementById("einvoice-history-status").value = "all";
+      document.getElementById("einvoice-history-posting-status").value = "all";
       document.getElementById("einvoice-history-min").value = "";
       document.getElementById("einvoice-history-max").value = "";
       historyPage = 1;
@@ -1507,7 +1509,8 @@
       family_id: String(familyId),
       skip: String((historyPage - 1) * 20),
       limit: "20",
-      verification_status: document.getElementById("einvoice-history-status").value
+      verification_status: document.getElementById("einvoice-history-status").value,
+      posting_status: document.getElementById("einvoice-history-posting-status").value
     });
     const query = document.getElementById("einvoice-history-query").value.trim();
     const month = document.getElementById("einvoice-history-month").value;

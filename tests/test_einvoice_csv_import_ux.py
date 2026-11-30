@@ -23,7 +23,7 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
     assert "/static/app.js?v=20261127-3" in page.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-3" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
 
 
 def test_einvoice_preview_has_clear_action_month_filter_and_pagination():
@@ -79,6 +79,11 @@ def test_invoice_history_and_explicit_save_are_present_and_permission_aware():
     assert 'bridge.api("/einvoices/availability")' in invoice_script.text
     assert "家庭歷史發票（待啟用）" in invoice_script.text
     assert 'id="einvoice-history-query"' in invoice_script.text
+    assert 'id="einvoice-history-posting-status"' in invoice_script.text
+    assert 'value="not_posted">尚未入帳' in invoice_script.text
+    assert 'value="partially_paid">部分付款' in invoice_script.text
+    assert 'posting_status: document.getElementById("einvoice-history-posting-status").value' in invoice_script.text
+    assert 'document.getElementById("einvoice-history-posting-status").value = "all";' in invoice_script.text
     assert 'id="einvoice-csv-save"' in invoice_script.text
     assert "async function saveCurrentPreview()" in invoice_script.text
     assert "async function loadHistoryInvoices()" in invoice_script.text
@@ -111,7 +116,7 @@ def test_invoice_history_item_category_editor_and_learned_suggestions_are_presen
     assert ".einvoice-category-select" in styles.text
     assert ".einvoice-category-remember" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-3" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
 
 
 
@@ -160,7 +165,7 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert ".einvoice-payment-entry" in styles.text
     assert ".einvoice-posting-panel" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-3" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
 
 
 
@@ -196,7 +201,7 @@ def test_invoice_payment_time_defaults_and_history_are_fixed_to_taiwan_timezone(
     assert 'const initialTime = localTimeValue().split(":");' in invoice_script.text
     assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
     assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
-    assert "/static/invoice-csv-import.js?v=20261130-5" in page.text
+    assert "/static/invoice-csv-import.js?v=20261130-6" in page.text
 
 
 
@@ -222,3 +227,22 @@ def test_invoice_payment_amount_rejects_invalid_or_overprecision_values_before_r
     assert "Number(amount) > 0" in invoice_script.text
     assert "付款金額必須大於 0，且最多輸入小數 2 位。" in invoice_script.text
     assert "Number(amount).toFixed(2)" in invoice_script.text
+
+
+
+def test_invoice_history_payment_status_filter_has_responsive_layout():
+    with TestClient(app) as client:
+        page = client.get("/")
+        invoice_script = client.get("/static/invoice-csv-import.js")
+        styles = client.get("/static/invoice-csv-import.css")
+
+    assert page.status_code == 200
+    assert invoice_script.status_code == 200
+    assert styles.status_code == 200
+    assert 'id="einvoice-history-posting-status"' in invoice_script.text
+    assert 'posting_status: document.getElementById("einvoice-history-posting-status").value' in invoice_script.text
+    assert "repeat(5,minmax(110px,1fr))" in styles.text
+    assert "@media(max-width:900px)" in styles.text
+    assert "@media(max-width:760px)" in styles.text
+    assert "/static/invoice-csv-import.js?v=20261130-6" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-4" in page.text
