@@ -89,8 +89,8 @@
     if (!left) return fail("empty", "尚未讀到左側基本資料 QR Code。");
 
     // Preserve payload characters and remove only transport line breaks.
-    const normalizedLeft = left.replace(/\\r\\n?/g, "");
-    const headerMatch = normalizedLeft.match(/^([A-Z]{2}\\d{8})(\\d{7})(\\d{4})([0-9A-F]{16})/i);
+    const normalizedLeft = left.replace(/\r\n?/g, "");
+    const headerMatch = normalizedLeft.match(/^([A-Z]{2}\d{8})(\d{7})(\d{4})([0-9A-F]{16})/i);
     if (!headerMatch) {
       return fail("header", "左碼開頭格式不符：應依序包含 10 碼發票號碼、7 碼民國日期、4 碼隨機碼及 16 碼十六進位金額。");
     }
@@ -100,12 +100,12 @@
     const buyerTaxIdRaw = normalizedLeft.slice(37, 45);
     const sellerTaxIdRaw = normalizedLeft.slice(45, 53);
     if (!/^[0-9A-F]{8}$/i.test(salesHex) || !/^[0-9A-F]{8}$/i.test(totalHex) ||
-        !/^\\d{8}$/.test(buyerTaxIdRaw) || !/^\\d{8}$/.test(sellerTaxIdRaw)) {
+        !/^\d{8}$/.test(buyerTaxIdRaw) || !/^\d{8}$/.test(sellerTaxIdRaw)) {
       return fail("fixed_fields", "左碼固定欄位不符：金額應為 8 碼十六進位，買方與賣方統編應各為 8 碼數字。");
     }
 
     const rocDate = headerMatch[2];
-    const dateMatch = rocDate.match(/^(\\d{3})(\\d{2})(\\d{2})$/);
+    const dateMatch = rocDate.match(/^(\d{3})(\d{2})(\d{2})$/);
     const date = dateMatch
       ? validDate(Number(dateMatch[1]) + 1911, Number(dateMatch[2]), Number(dateMatch[3]))
       : null;
@@ -147,8 +147,8 @@
     const itemCount = Number(extensionParts[1]);
     const totalItemCount = Number(extensionParts[2]);
     const encoding = String(extensionParts[3] || "1");
-    if (extensionParts.length && (!/^\\d+$/.test(String(extensionParts[1] || "")) ||
-        !/^\\d+$/.test(String(extensionParts[2] || "")) || !["0", "1", "2"].includes(encoding))) {
+    if (extensionParts.length && (!/^\d+$/.test(String(extensionParts[1] || "")) ||
+        !/^\d+$/.test(String(extensionParts[2] || "")) || !["0", "1", "2"].includes(encoding))) {
       return fail("extension", "左碼商品明細標頭不完整：請確認品目筆數及中文編碼參數。");
     }
 
@@ -164,9 +164,9 @@
 
     const normalizeTaxId = (value) => {
       const digits = String(value || "");
-      if (!/^\\d{8,10}$/.test(digits) || /^0+$/.test(digits)) return null;
+      if (!/^\d{8,10}$/.test(digits) || /^0+$/.test(digits)) return null;
       const normalized = digits.slice(-8);
-      return /^\\d{8}$/.test(normalized) ? normalized : null;
+      return /^\d{8}$/.test(normalized) ? normalized : null;
     };
 
     const parsedSales = Number.parseInt(salesHex, 16);
@@ -305,7 +305,7 @@
   }
 
   function looksLikeTaiwanInvoiceLeftQr(value) {
-    return /^[A-Z]{2}\\d{8}\\d{7}\\d{4}[0-9A-F]{16}/i.test(String(value || ""));
+    return /^[A-Z]{2}\d{8}\d{7}\d{4}[0-9A-F]{16}/i.test(String(value || ""));
   }
 
   function parseReceiptData(text, codeResults) {
