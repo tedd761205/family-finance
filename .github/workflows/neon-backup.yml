@@ -1,10 +1,8 @@
 name: Neon Database Backup
 
 on:
+  # 僅在需要時手動啟動備份；不執行每日排程。 
   workflow_dispatch:
-  schedule:
-    # 每日台灣時間 03:00（UTC 19:00）
-    - cron: "0 19 * * *"
 
 permissions:
   contents: read
