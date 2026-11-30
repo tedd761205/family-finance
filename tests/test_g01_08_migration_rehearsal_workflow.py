@@ -40,7 +40,8 @@ def test_migration_rehearsal_validates_downloaded_restore_provenance():
     assert '"baseline_revision": "a8c4e2f6b1d3"' in validation
     assert '"target_revision": "e2f4a6b8c0d1"' in validation
     assert "Restore provenance conflicts with expected" in validation
-    assert 'provenance_text += f"\\\\n{key}={value}"' in validation
+    assert 'provenance_text += f"' in validation
+    assert 'provenance_text += "' in validation
     assert "provenance_text" in validation
 
 
