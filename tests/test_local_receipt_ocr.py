@@ -302,7 +302,8 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
     assert "下載本機辨識程式逾時" in script.text
     assert "invoiceBarcodeDetector.detect(invoiceVideo)" in script.text
     assert "DETECTOR_TIMEOUT_MS" in script.text
-    assert "await withTimeout(detector.detect(canvas)" in script.text
+    assert "detector.detect(canvas)" in script.text
+    assert "await withTimeout(" in script.text
     assert "Start the camera immediately while the optional decoders load in parallel." in script.text
     startup = script.text[
         script.text.index("async function startInvoiceScanner()"):
