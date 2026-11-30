@@ -21,7 +21,7 @@ def test_agent_dispatch_is_limited_to_one_time_request_branches():
     assert "changed != [expected_path]" in workflow
 
 
-def test_agent_dispatch_allowlist_excludes_production_migration():
+def test_agent_dispatch_allowlist_supports_production_migration_with_exact_inputs():
     workflow = Path(
         ".github/workflows/agent-database-operation-dispatch.yml"
     ).read_text(encoding="utf-8")
@@ -29,8 +29,13 @@ def test_agent_dispatch_allowlist_excludes_production_migration():
     assert ".github/workflows/neon-backup.yml" in allowlist
     assert ".github/workflows/neon-restore-test.yml" in allowlist
     assert ".github/workflows/g01-08-restored-db-migration-rehearsal.yml" in allowlist
-    assert ".github/workflows/alembic-upgrade.yml" not in allowlist
+    assert '".github/workflows/alembic-upgrade.yml": {' in allowlist
+    assert '"backup_run_id", "restore_run_id", "rehearsal_run_id", "target_confirmation"' in allowlist
     assert 'inputs["target_confirmation"] != "g01-restore-test"' in workflow
+    assert 'inputs["target_confirmation"] != "family-finance-production"' in workflow
+    assert 'not re.fullmatch(r"[0-9]+", str(inputs["backup_run_id"]))' in workflow
+    assert 'not re.fullmatch(r"[0-9]+", str(inputs["restore_run_id"]))' in workflow
+    assert 'not re.fullmatch(r"[0-9]+", str(inputs["rehearsal_run_id"]))' in workflow
 
 
 def test_agent_dispatch_ignores_branch_creation_until_request_commit():

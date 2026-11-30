@@ -128,6 +128,9 @@ jobs:
               ".github/workflows/g01-08-restored-db-migration-rehearsal.yml": {
                   "restore_run_id", "target_confirmation"
               },
+              ".github/workflows/alembic-upgrade.yml": {
+                  "backup_run_id", "restore_run_id", "rehearsal_run_id", "target_confirmation"
+              },
           }
           if workflow not in allowed:
               raise SystemExit("Refusing request: workflow is not on the isolated database-operation allowlist.")
@@ -153,6 +156,14 @@ jobs:
                   or inputs["target_confirmation"] != "g01-restore-test"
               ):
                   raise SystemExit("Refusing rehearsal request: restore provenance or isolated target confirmation is invalid.")
+          elif workflow == ".github/workflows/alembic-upgrade.yml":
+              if (
+                  not re.fullmatch(r"[0-9]+", str(inputs["backup_run_id"]))
+                  or not re.fullmatch(r"[0-9]+", str(inputs["restore_run_id"]))
+                  or not re.fullmatch(r"[0-9]+", str(inputs["rehearsal_run_id"]))
+                  or inputs["target_confirmation"] != "family-finance-production"
+              ):
+                  raise SystemExit("Refusing production migration request: evidence run IDs or exact production target confirmation are invalid.")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("request_ready=true" + chr(10))
