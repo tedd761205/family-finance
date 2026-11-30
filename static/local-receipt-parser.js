@@ -285,6 +285,7 @@
   return {
     TYPE_LABELS: TYPE_LABELS,
     parseTaiwanInvoiceQr: parseTaiwanInvoiceQr,
+    inspectTaiwanInvoiceQr: inspectTaiwanInvoiceQr,
     parseReceiptData: parseReceiptData,
     detectReceiptType: detectReceiptType
   };
