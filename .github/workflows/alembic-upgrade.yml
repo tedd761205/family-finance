@@ -160,8 +160,12 @@ jobs:
               raise SystemExit("Restore-test provenance does not confirm the isolated g01-restore-test target.")
           if provenance.get("project_id") != "wild-credit-40100572":
               raise SystemExit("Restore-test provenance has an unexpected Neon project ID.")
-          if provenance.get("branch_id", "").strip() == "" or provenance.get("branch_name") != "g01-restore-test":
-              raise SystemExit("Restore-test provenance does not contain a verified branch identity.")
+          if provenance.get("branch_id") != "br-dry-bird-b3yvt07f" or provenance.get("branch_name") != "g01-restore-test":
+              raise SystemExit("Restore-test provenance does not identify the exact approved g01-restore-test branch.")
+          if not provenance.get("endpoint_host", "").strip():
+              raise SystemExit("Restore-test provenance does not contain the verified Neon endpoint host.")
+          if not provenance.get("backup_object_key", "").startswith("production/family-finance-"):
+              raise SystemExit("Restore-test provenance does not identify the selected private Production backup object.")
           if provenance.get("endpoint_host", "").strip() == "":
               raise SystemExit("Restore-test provenance does not contain the verified Neon endpoint host.")
 
@@ -256,7 +260,7 @@ jobs:
           if url.database != "neondb":
               raise SystemExit("Refusing to proceed: unexpected production database name.")
 
-          baseline = "f5b7d9e1a3c5"
+          baseline = "a8c4e2f6b1d3"
           existing = {
               "accounts", "alembic_version", "audit_logs", "categories",
               "credit_card_payments", "families", "family_members",
@@ -269,8 +273,12 @@ jobs:
               "bank_import_batches", "bank_import_rows",
               "reconciliation_sessions", "reconciliation_matches",
               "reconciliation_exclusions", "reconciliation_issues", "family_invitations",
+              "purchase_line_items",
           }
-          new_tables = {"purchase_line_items"}
+          new_tables = {
+              "einvoice_import_batches", "einvoices", "einvoice_items",
+              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+          }
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
           expected_chain = [
               "a7c9e1f3b5d7",
@@ -295,6 +303,21 @@ jobs:
           cross_currency_revision = scripts.get_revision("f5b7d9e1a3c5")
           if cross_currency_revision is None or cross_currency_revision.down_revision != "f2a4c6e8b0d2":
               raise SystemExit("Cross-currency bill payment migration is missing or is not based on the current production revision.")
+          purchase_revision = scripts.get_revision("a8c4e2f6b1d3")
+          if purchase_revision is None or purchase_revision.down_revision != "f5b7d9e1a3c5":
+              raise SystemExit("Purchase-line-item migration is missing or has an unexpected parent.")
+          invoice_chain = [
+              ("c9e1a4b6d8f0", "a8c4e2f6b1d3"),
+              ("d1e3f5a7b9c2", "c9e1a4b6d8f0"),
+              ("e2f4a6b8c0d1", "d1e3f5a7b9c2"),
+          ]
+          for revision_id, expected_parent in invoice_chain:
+              revision = scripts.get_revision(revision_id)
+              if revision is None or revision.down_revision != expected_parent:
+                  raise SystemExit(
+                      f"Unexpected e-invoice Alembic chain at {revision_id}: expected parent "
+                      f"{expected_parent}, found {None if revision is None else revision.down_revision}."
+                  )
 
           engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
@@ -309,7 +332,7 @@ jobs:
                       """)).scalars())
                       missing = sorted(existing - tables)
                       already_new = sorted(new_tables & tables)
-                      unexpected = sorted(tables - existing)
+                      unexpected = sorted(tables - existing - new_tables)
                       if database_name != "neondb":
                           raise SystemExit("Unexpected database name.")
                       if current != {baseline}:
@@ -317,8 +340,8 @@ jobs:
                       if missing or already_new or unexpected:
                           raise SystemExit(f"Schema differs from audited baseline: missing={missing}, already_new={already_new}, unexpected={unexpected}.")
                       counts = {}
-                      for table in ("families", "users", "accounts", "categories", "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"):
-                          counts[table] = connection.execute(text(f'SELECT count(*) FROM "{table}"')).scalar_one()
+                      for table in sorted(existing):
+                          counts[table] = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
           finally:
               engine.dispose()
 
@@ -327,9 +350,9 @@ jobs:
           print(f"Production endpoint matched Neon API endpoint and configured host: {expected_host}")
           print(f"Neon API confirmed project {project_id}, branch {branch_id} (production).")
           print(f"Current Alembic baseline: {baseline}")
-          print("Authorized Alembic target: a8c4e2f6b1d3")
+          print("Authorized Alembic target: e2f4a6b8c0d1")
           print(f"Verified baseline tables: {len(existing)}")
-          print("Selected production row counts:")
+          print("All existing production table row counts:")
           for table, count in counts.items():
               print(f"  {table}: {count}")
           print("Read-only production preflight passed.")
@@ -340,7 +363,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
-          python -m alembic upgrade a8c4e2f6b1d3 2>&1 | tee production-alembic-upgrade.log
+          python -m alembic upgrade e2f4a6b8c0d1 2>&1 | tee production-alembic-upgrade.log
           python -m alembic current 2>&1 | tee production-alembic-current.txt
 
       - name: Verify production schema and preserved data
@@ -350,30 +373,41 @@ jobs:
           set -euo pipefail
           python - <<'PY' | tee production-migration-verification.txt
           import os
+          import re
           from alembic.config import Config
           from alembic.runtime.migration import MigrationContext
           from alembic.script import ScriptDirectory
           from sqlalchemy import create_engine, text
           from sqlalchemy.engine import make_url
 
-          new_tables = {
+          existing_tables = {
+              "accounts", "alembic_version", "audit_logs", "categories",
+              "credit_card_payments", "families", "family_members",
+              "member_roles", "password_reset_tokens", "permissions",
+              "revoked_tokens", "role_data_scopes", "role_permissions",
+              "roles", "transactions", "transfers", "user_identities", "users",
               "bills", "recurring_bills", "bill_payments", "attachments",
               "ocr_tasks", "notifications", "export_templates",
               "export_template_versions", "export_schedules", "export_runs",
+              "bank_import_batches", "bank_import_rows",
+              "reconciliation_sessions", "reconciliation_matches",
+              "reconciliation_exclusions", "reconciliation_issues",
               "family_invitations", "purchase_line_items",
           }
+          new_tables = {
+              "einvoice_import_batches", "einvoices", "einvoice_items",
+              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+          }
+          expected_tables = existing_tables | new_tables
           counts_before = {}
           with open("production-migration-preflight.txt", encoding="utf-8") as report:
               for line in report:
                   parts = line.strip().split(": ", 1)
-                  if len(parts) == 2 and parts[0] in {
-                      "families", "users", "accounts", "categories",
-                      "transactions", "transfers", "credit_card_payments", "bills", "bill_payments"
-                  }:
+                  if len(parts) == 2 and re.fullmatch(r"[a-z][a-z0-9_]*", parts[0]):
                       counts_before[parts[0]] = int(parts[1])
 
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-          expected_revision = {"a8c4e2f6b1d3"}
+          expected_revision = {"e2f4a6b8c0d1"}
           engine = create_engine(make_url(os.environ["DATABASE_URL"]), pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
               with engine.connect() as connection:
@@ -381,15 +415,18 @@ jobs:
                   tables = set(connection.execute(text("""
                       SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public'
                   """)).scalars())
-                  missing = sorted(new_tables - tables)
+                  missing = sorted(expected_tables - tables)
+                  unexpected = sorted(tables - expected_tables)
                   if current != expected_revision:
                       raise SystemExit(f"Alembic revision mismatch: current={sorted(current)}, expected={sorted(expected_revision)}.")
-                  if missing:
-                      raise SystemExit(f"Missing new G-01 tables: {missing}.")
+                  if missing or unexpected:
+                      raise SystemExit(f"Unexpected post-migration table set: missing={missing}, unexpected={unexpected}.")
+                  if set(counts_before) != existing_tables:
+                      raise SystemExit("Preflight row-count report did not contain every expected existing table.")
                   for table, expected in counts_before.items():
-                      actual = connection.execute(text(f'SELECT count(*) FROM "{table}"')).scalar_one()
-                      if actual < expected:
-                          raise SystemExit(f"Existing data count decreased for {table}: before={expected}, after={actual}.")
+                      actual = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
+                      if actual != expected:
+                          raise SystemExit(f"Existing data count changed for {table}: before={expected}, after={actual}.")
 
                   required_indexes = {
                       "uq_bills_family_bill_number_active",
