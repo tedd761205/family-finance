@@ -148,7 +148,7 @@ jobs:
           if not re.fullmatch(r"[0-9]+", values.get("backup_run_id", "")):
               raise SystemExit("Restore provenance is missing its validated source backup run ID.")
           if not re.fullmatch(
-              r"production/family-finance-[0-9]{8}T[0-9]{6}Z\\.dump",
+              r"production/family-finance-[0-9]{8}T[0-9]{6}Z\.dump",
               values.get("backup_object_key", ""),
           ):
               raise SystemExit("Restore provenance is missing the expected Production backup object key.")
