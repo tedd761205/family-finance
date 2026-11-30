@@ -1041,6 +1041,7 @@
       setInvoiceScanStatus("相機尚未就緒或資料仍在處理，請稍候。");
       return;
     }
+    // Capture with the already-open in-page stream; do not launch the android/ios camera app or leave this workspace.
     setInvoiceScanStatus("正在完成掃描並整理左右 QR Code…");
     void captureAndDecodeInvoicePhoto();
   });
