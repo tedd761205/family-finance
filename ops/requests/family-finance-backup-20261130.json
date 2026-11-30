@@ -1,0 +1,5 @@
+{
+  "approval": "user-approved",
+  "workflow": ".github/workflows/neon-backup.yml",
+  "inputs": {}
+}
