@@ -83,7 +83,7 @@ jobs:
               and commit_sha == main_sha
           ):
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("request_ready=false\\n")
+                  output.write("request_ready=false" + chr(10))
               print("New request branch created at main; waiting for its single request commit.")
               raise SystemExit(0)
 
@@ -155,7 +155,7 @@ jobs:
                   raise SystemExit("Refusing rehearsal request: restore provenance or isolated target confirmation is invalid.")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("request_ready=true\\n")
+              output.write("request_ready=true" + chr(10))
               output.write(f"workflow_id={workflow}\n")
               output.write("inputs_json=" + json.dumps(inputs, separators=(",", ":")) + "\n")
           print(f"Validated one-time request {request_id} for {workflow}; dispatch target is main.")
