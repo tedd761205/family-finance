@@ -784,6 +784,7 @@ def list_einvoices(
     q: str | None = Query(default=None, max_length=120),
     month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     verification_status: str = Query(default="all"),
+    posting_status: str = Query(default="all"),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     min_amount: Decimal | None = Query(default=None, ge=0),
@@ -827,6 +828,25 @@ def list_einvoices(
         if verification_status not in {"matched", "mismatch", "missing_details"}:
             raise HTTPException(status_code=422, detail="發票狀態篩選條件不正確")
         query = query.filter(EInvoice.verification_status == verification_status)
+
+    if posting_status != "all":
+        allowed_posting_statuses = {"not_posted", "unpaid", "partially_paid", "paid", "voided"}
+        if posting_status not in allowed_posting_statuses:
+            raise HTTPException(status_code=422, detail="付款狀態篩選條件不正確")
+        posting_exists = exists().where(
+            EInvoicePosting.family_id == family_id,
+            EInvoicePosting.invoice_id == EInvoice.id,
+        )
+        if posting_status == "not_posted":
+            query = query.filter(~posting_exists)
+        else:
+            query = query.filter(
+                exists().where(
+                    EInvoicePosting.family_id == family_id,
+                    EInvoicePosting.invoice_id == EInvoice.id,
+                    EInvoicePosting.status == posting_status,
+                )
+            )
 
     term = (q or "").strip()
     if term:
