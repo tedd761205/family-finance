@@ -796,6 +796,29 @@ def test_invoice_history_can_filter_all_payment_posting_statuses(family_context)
         assert filtered.json()["total"] == 1
         assert filtered.json()["invoices"][0]["invoice_number"] == invoice_number
 
+    summary_response = client.get(
+        f"/einvoices?family_id={family_id}",
+        headers=headers,
+    )
+    assert summary_response.status_code == 200, summary_response.text
+    summaries = {
+        row["invoice_number"]: row["posting_summary"]
+        for row in summary_response.json()["invoices"]
+    }
+    expected_summaries = {
+        "not_posted": ("not_posted", "0.00", "120.50"),
+        "unpaid": ("unpaid", "0.00", "120.50"),
+        "partially_paid": ("partially_paid", "40.00", "80.50"),
+        "paid": ("paid", "120.50", "0.00"),
+        "voided": ("voided", "0.00", "120.50"),
+    }
+    for expected_status, invoice_number in invoice_numbers.items():
+        summary = summaries[invoice_number]
+        assert summary["status"] == expected_summaries[expected_status][0]
+        assert summary["paid_amount"] == expected_summaries[expected_status][1]
+        assert summary["remaining_amount"] == expected_summaries[expected_status][2]
+        assert summary["currency_code"] == "TWD"
+
     invalid = client.get(
         f"/einvoices?family_id={family_id}&posting_status=unknown",
         headers=headers,

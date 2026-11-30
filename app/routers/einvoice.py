@@ -600,6 +600,78 @@ def _invoice_summary(invoice: EInvoice) -> dict:
     }
 
 
+
+def _invoice_history_summaries(
+    db: Session,
+    invoices: list[EInvoice],
+    family_id: int,
+    current_user: User,
+    import_scope: str,
+    transaction_scope: str | None,
+) -> list[dict]:
+    """Build history cards with permission-aware, batched payment summaries."""
+    summaries = [_invoice_summary(invoice) for invoice in invoices]
+    for summary in summaries:
+        summary["posting_summary"] = None
+
+    if not invoices or transaction_scope is None:
+        return summaries
+
+    invoice_ids = [invoice.id for invoice in invoices]
+    postings = db.query(EInvoicePosting).filter(
+        EInvoicePosting.family_id == family_id,
+        EInvoicePosting.invoice_id.in_(invoice_ids),
+    ).all()
+    posting_by_invoice = {posting.invoice_id: posting for posting in postings}
+    visible_postings = {
+        posting.id: posting
+        for posting in postings
+        if not (import_scope == "own" or transaction_scope == "own")
+        or posting.created_by == current_user.id
+    }
+
+    paid_by_posting: dict[int, Decimal] = {}
+    if visible_postings:
+        payment_rows = db.query(EInvoicePayment).filter(
+            EInvoicePayment.family_id == family_id,
+            EInvoicePayment.posting_id.in_(list(visible_postings)),
+        ).all()
+        for payment in payment_rows:
+            if not payment.is_voided:
+                paid_by_posting[payment.posting_id] = (
+                    paid_by_posting.get(payment.posting_id, Decimal("0.00"))
+                    + payment.amount
+                )
+
+    for summary, invoice in zip(summaries, invoices):
+        posting = posting_by_invoice.get(invoice.id)
+        if posting is None:
+            summary["posting_summary"] = {
+                "status": "not_posted",
+                "paid_amount": "0.00",
+                "remaining_amount": str(invoice.total_amount.quantize(CENT)),
+                "currency_code": "TWD",
+            }
+            continue
+        if posting.id not in visible_postings:
+            continue
+
+        paid_amount = paid_by_posting.get(posting.id, Decimal("0.00"))
+        if posting.status == "voided":
+            paid_amount = Decimal("0.00")
+        remaining_amount = max(
+            Decimal("0.00"), posting.invoice_amount - paid_amount
+        )
+        summary["posting_summary"] = {
+            "status": posting.status,
+            "paid_amount": str(paid_amount.quantize(CENT)),
+            "remaining_amount": str(remaining_amount.quantize(CENT)),
+            "currency_code": posting.invoice_currency_code,
+        }
+
+    return summaries
+
+
 def _invoice_detail(invoice: EInvoice, items: list[EInvoiceItem]) -> dict:
     result = _invoice_summary(invoice)
     result["items"] = [
@@ -797,6 +869,15 @@ def list_einvoices(
 ):
     _require_persistence_enabled()
     scope = _authorize(db, current_user, family_id, "imports.view")
+    try:
+        transaction_scope = _authorize_resource(
+            db, current_user, family_id, "transactions.view", "transactions"
+        )
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        transaction_scope = None
+
     query = db.query(EInvoice).filter(EInvoice.family_id == family_id)
     if scope == "own":
         query = query.filter(EInvoice.created_by == current_user.id)
@@ -892,7 +973,9 @@ def list_einvoices(
         "total": total,
         "skip": skip,
         "limit": limit,
-        "invoices": [_invoice_summary(invoice) for invoice in invoices],
+        "invoices": _invoice_history_summaries(
+            db, invoices, family_id, current_user, scope, transaction_scope
+        ),
     }
 
 

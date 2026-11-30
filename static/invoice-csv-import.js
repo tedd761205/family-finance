@@ -867,6 +867,22 @@
         make("span", "einvoice-item-count", invoice.is_duplicate ? "檔案內重複" : "已保存")
       );
       card.append(meta);
+      const postingSummary = invoice.posting_summary;
+      if (postingSummary) {
+        const statusClass = ({
+          not_posted: "is-not-posted",
+          unpaid: "is-unpaid",
+          partially_paid: "is-partial",
+          paid: "is-paid",
+          voided: "is-voided"
+        })[postingSummary.status] || "is-unpaid";
+        const paymentSummary = make("div", "einvoice-posting-summary " + statusClass);
+        paymentSummary.append(
+          make("span", "einvoice-posting-summary-status", invoicePostingStatusLabel(postingSummary.status)),
+          make("span", "einvoice-posting-summary-text", invoicePostingSummaryText(postingSummary))
+        );
+        card.append(paymentSummary);
+      }
       const line = make("div", "einvoice-reconcile-line");
       line.append(
         make("span", "", "明細合計 " + formatHistoryMoney(invoice.detail_total)),
@@ -907,6 +923,25 @@
       paid: "已全額付款",
       voided: "已沖銷"
     })[value] || "尚未入帳";
+  }
+
+  function invoicePostingSummaryText(summary) {
+    const paid = formatHistoryMoney(summary.paid_amount);
+    const remaining = formatHistoryMoney(summary.remaining_amount);
+    switch (summary.status) {
+      case "not_posted":
+        return "尚未入帳 · 未付款 " + remaining;
+      case "unpaid":
+        return "已確認 · 尚餘 " + remaining;
+      case "partially_paid":
+        return "已付款 " + paid + " · 尚餘 " + remaining;
+      case "paid":
+        return "已付款 " + paid + " · 已付清";
+      case "voided":
+        return "原入帳已沖銷 · 可重新入帳 " + remaining;
+      default:
+        return "付款資訊";
+    }
   }
 
   function formatAccountMoney(value, currencyCode) {
