@@ -96,8 +96,8 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
     assert 'id="local-receipt-right-guide"' not in page.text
-    assert "不必分左右、不必對框或拿正" in page.text
-    assert "另一個 QR 若有讀到，會再補上商品明細" in page.text
+    assert "鏡頭完整畫面辨識" in page.text
+    assert "請將整張發票放入鏡頭畫面" in page.text
 
     assert "navigator.mediaDevices.getUserMedia" in script.text
     assert "function preferredRearCamera(devices, rememberedId = \"\", activeDeviceId = \"\")" in script.text
