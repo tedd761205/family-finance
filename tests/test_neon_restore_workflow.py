@@ -47,3 +47,18 @@ def test_neon_restore_does_not_use_pg_restore_clean_after_schema_reset():
     assert "--no-owner --no-acl --exit-on-error" in restore_step
     assert "--clean" not in restore_step
     assert "--if-exists" not in restore_step
+
+
+def test_neon_restore_baseline_matches_current_production_schema():
+    workflow = Path(".github/workflows/neon-restore-test.yml").read_text(
+        encoding="utf-8"
+    )
+    validation = workflow.split(
+        "- name: Verify restored baseline revision and exact schema", 1
+    )[1].split("- name: Upload restore provenance", 1)[0]
+
+    assert 'if [ "$REVISION" != "a8c4e2f6b1d3" ]; then' in validation
+    assert "Expected restored Production baseline a8c4e2f6b1d3" in validation
+    assert "purchase_line_items" in validation
+    assert "36-table Production baseline at a8c4e2f6b1d3" in validation
+    assert "f5b7d9e1a3c5" not in validation
