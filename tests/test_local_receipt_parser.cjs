@@ -99,6 +99,45 @@ test("multi-QR capture fallback preserves the decoded basic QR for field parsing
 });
 
 
+const userLeftQr = "FR194344931150928247100000000000002620000000090425247:**********:2:2:1::3.蒜香嫩雞胸鍋:2:200.0:14.南瓜";
+const userRightQr = "**牛奶鍋:1:210.0";
+
+test("reads a 53-character legacy POS left header as partial data without claiming full QR verification", () => {
+  const inspection = parser.inspectTaiwanInvoiceQr(userLeftQr, userRightQr);
+  assert.equal(inspection.valid, true);
+  assert.equal(inspection.complete, false);
+  assert.equal(inspection.code, "auth_missing");
+  const result = parser.parseTaiwanInvoiceQr(userLeftQr, userRightQr);
+  assert.equal(result.invoiceNumber, "FR19434493");
+  assert.equal(result.date, "2026-09-28");
+  assert.equal(result.totalAmount, "610");
+  assert.equal(result.sellerTaxId, "90425247");
+  assert.equal(result.itemCount, 2);
+  assert.equal(result.totalItemCount, 2);
+  assert.deepEqual(result.items, [
+    { name: "3.蒜香嫩雞胸鍋", quantity: 2, unitPrice: 200 },
+    { name: "牛奶鍋", quantity: 1, unitPrice: 210 }
+  ]);
+  assert.equal(result.itemsTotal, 610);
+  assert.equal(result.itemsTotalMatches, true);
+  assert.equal(result.qrFormatComplete, false);
+  assert.match(result.qrWarnings.join(" "), /加密驗證資訊/);
+});
+
+test("parseReceiptData detects a partial left QR without a side label and merges the right detail QR", () => {
+  const result = parser.parseReceiptData("", [
+    { format: "QR Code", value: userLeftQr },
+    { format: "QR Code", value: userRightQr }
+  ]);
+  assert.equal(result.hasElectronicQr, true);
+  assert.equal(result.qrFormatComplete, false);
+  assert.equal(result.invoiceNumber, "FR19434493");
+  assert.equal(result.amount, "610");
+  assert.equal(result.date, "2026-09-28");
+  assert.equal(result.items.length, 2);
+  assert.equal(result.itemsTotalMatches, true);
+});
+
 test("explains why a left invoice QR payload does not pass the official layout checks", () => {
   const invalidHeader = parser.inspectTaiwanInvoiceQr("NOT-A-TAIWAN-INVOICE-QR", null);
   assert.equal(invalidHeader.valid, false);
