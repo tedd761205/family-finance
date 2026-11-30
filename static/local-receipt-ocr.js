@@ -1225,6 +1225,12 @@
       const codeResults = Array.isArray(predecodedCodes) && predecodedCodes.length
         ? predecodedCodes
         : await decodeLocalCodes(file);
+      const basicQrCode = codeResults.find((item) =>
+        /qr/i.test(String(item.format || "")) && !String(item.value || "").startsWith("**")
+      );
+      const basicQrInspection = basicQrCode
+        ? window.FamilyReceiptParser.inspectTaiwanInvoiceQr(basicQrCode.value, null)
+        : null;
       const currentWorker = await getWorker();
       setStatus("正在本機辨識照片，照片不會傳送到伺服器或 Google。");
       const ocrCanvas = await loadImageCanvas(file, MAX_OCR_IMAGE_EDGE);
@@ -1239,8 +1245,10 @@
         setStatus("沒有辨識到文字或條碼。請把憑證放平、拍清楚、避免反光後再試一次。", true);
       } else if (parsedFields.hasElectronicQr) {
         setStatus("已成功解析電子發票基本 QR Code，日期、總金額及發票號碼已優先採用 QR 資料；請再核對商家與其他欄位。資料不會自動建立支出。");
+      } else if (basicQrCode && basicQrInspection && !basicQrInspection.valid) {
+        setStatus("左側基本資料 QR 格式未通過：" + basicQrInspection.message + "。原始解碼內容已保留在「檢視原始辨識文字與 QR Code 內容」，請勿將候選金額視為已驗證資料。", true);
       } else if (codeResults.some((item) => /qr/i.test(String(item.format || "")))) {
-        setStatus("照片有讀到 QR Code，但未能確認為有效的發票基本資料碼；目前欄位是文字辨識候選值，請核對日期與金額，必要時手動補上。");
+        setStatus("照片有讀到 QR Code，但尚未取得有效的左側基本資料碼；目前欄位是文字辨識候選值，請核對日期與金額，必要時手動補上。", true);
       } else if (parsedFields.type === "unknown") {
         setStatus("已取得文字，但無法可靠判斷憑證種類。請手動選擇種類並核對欄位；不確定的資料請自行補上。", true);
       } else {
@@ -1254,8 +1262,11 @@
       setBusy(false);
       if (parsedFields) {
         fillButton.disabled = !hasReviewData();
-        // Bring the review fields into view automatically after live scanning.
-        workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Close the camera overlay first, then bring the actual review card into view.
+        window.setTimeout(() => {
+          const target = reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace;
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 180);
       }
     }
   }
@@ -1370,8 +1381,9 @@
       preservedFields.push("原有備註");
     }
 
-    $("transaction-form-panel").classList.remove("hidden");
-    $("transaction-form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    const transactionPanel = $("transaction-form-panel");
+    transactionPanel.classList.remove("hidden");
+    window.setTimeout(() => transactionPanel.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     const preservedMessage = preservedFields.length
       ? "已保留你先前輸入的" + Array.from(new Set(preservedFields)).join("、") + "；本次只補入空白欄位。"
       : "已帶入辨識資料並保留目前帳戶與分類選擇。";
