@@ -61,6 +61,15 @@ jobs:
           name: neon-restore-test-provenance
           path: restore-evidence
 
+      - name: Download rehearsal provenance
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.rehearsal_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: g01-08-restored-db-migration-rehearsal
+          path: rehearsal-evidence
+
       - name: Validate explicit authorization and evidence runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -181,6 +190,28 @@ jobs:
           rehearsal_artifacts = get_json(f"/actions/runs/{ids['rehearsal']}/artifacts").get("artifacts", [])
           if not any(a.get("name") == "g01-08-restored-db-migration-rehearsal" and not a.get("expired") and a.get("size_in_bytes", 0) > 0 for a in rehearsal_artifacts):
               raise SystemExit("Selected rehearsal run has no available verification report.")
+          rehearsal_provenance_path = "rehearsal-evidence/restore-provenance.txt"
+          try:
+              with open(rehearsal_provenance_path, encoding="utf-8") as report:
+                  rehearsal_provenance = dict(
+                      line.strip().split("=", 1)
+                      for line in report
+                      if "=" in line
+                  )
+          except OSError as exc:
+              raise SystemExit("Rehearsal artifact is missing its restore-provenance report.") from exc
+          expected_rehearsal_provenance = {
+              "restore_run_id": ids["restore"],
+              "target_confirmation": "g01-restore-test",
+              "project_id": "wild-credit-40100572",
+              "branch_id": "br-dry-bird-b3yvt07f",
+              "branch_name": "g01-restore-test",
+              "baseline_revision": "a8c4e2f6b1d3",
+              "target_revision": "e2f4a6b8c0d1",
+          }
+          for key, expected in expected_rehearsal_provenance.items():
+              if rehearsal_provenance.get(key) != expected:
+                  raise SystemExit(f"Migration rehearsal provenance mismatch for {key}.")
 
           print("Authorization phrase accepted.")
           print("Backup, restore-test, and migration-rehearsal runs completed successfully.")
@@ -197,7 +228,7 @@ jobs:
             echo "Missing migration rehearsal commit SHA." >&2
             exit 1
           fi
-          git diff --exit-code "${REHEARSAL_SHA}" HEAD -- alembic/versions requirements.txt alembic.ini app/permission_catalog.py app/role_catalog.py app/validate_role_catalog.py
+          git diff --exit-code "${REHEARSAL_SHA}" HEAD -- .github/workflows/g01-08-restored-db-migration-rehearsal.yml alembic/versions requirements.txt alembic.ini app/permission_catalog.py app/role_catalog.py app/validate_role_catalog.py
 
       - name: Validate production endpoint and exact baseline (read-only)
         env:
