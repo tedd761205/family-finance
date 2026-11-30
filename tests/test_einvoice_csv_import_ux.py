@@ -140,6 +140,8 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert 'timeInput.value = hourSelect.value + ":" + minuteSelect.value;' in invoice_script.text
     assert ".einvoice-payment-time-controls" in styles.text
     assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
+    assert 'if (!/^(?:\\\\d+(?:\\\\.\\d{1,2})?|\\\\.\\d{1,2})$/.test(amount) ||' in invoice_script.text
+    assert '付款金額必須大於 0，且最多輸入小數 2 位。' in invoice_script.text
     assert 'dateInput.value = localDateValue();' in invoice_script.text
     assert 'timeZone: "Asia/Taipei"' in invoice_script.text
     assert 'hourCycle: "h23"' in invoice_script.text
@@ -208,3 +210,15 @@ def test_invoice_payment_entry_count_respects_backend_limit():
     assert '"已達本次 20 筆上限"' in invoice_script.text
     assert "updatePaymentRowLimit();" in invoice_script.text
     assert 'rows.querySelectorAll(".einvoice-payment-entry").length >= maxPaymentRows' in invoice_script.text
+
+
+
+def test_invoice_payment_amount_rejects_invalid_or_overprecision_values_before_rounding():
+    with TestClient(app) as client:
+        invoice_script = client.get("/static/invoice-csv-import.js")
+
+    assert invoice_script.status_code == 200
+    assert "Number.isFinite(Number(amount))" in invoice_script.text
+    assert "Number(amount) > 0" in invoice_script.text
+    assert "付款金額必須大於 0，且最多輸入小數 2 位。" in invoice_script.text
+    assert "Number(amount).toFixed(2)" in invoice_script.text
