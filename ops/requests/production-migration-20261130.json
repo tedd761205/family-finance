@@ -1,0 +1,10 @@
+{
+  "approval": "user-approved",
+  "workflow": ".github/workflows/alembic-upgrade.yml",
+  "inputs": {
+    "backup_run_id": "46347712312",
+    "restore_run_id": "46347873378",
+    "rehearsal_run_id": "46348137379",
+    "target_confirmation": "family-finance-production"
+  }
+}
