@@ -11,6 +11,7 @@
   const MAX_BARCODE_IMAGE_EDGE = 2600;
   const MAX_OCR_IMAGE_EDGE = 2600;
   const INVOICE_CAMERA_STORAGE_KEY = "family_invoice_preferred_rear_camera_v1";
+  const RECEIPT_CAMERA_STORAGE_KEY = "family_receipt_preferred_main_camera_v1";
   const SCRIPT_LOAD_TIMEOUT_MS = 7000;
   const DETECTOR_TIMEOUT_MS = 1800;
   const OPTIONAL_DETECTOR_TIMEOUT_MS = 5000;
@@ -34,7 +35,9 @@
   const liveCameraCapture = $("local-receipt-live-capture");
   const liveCameraClose = $("local-receipt-live-close");
   const liveCameraGallery = $("local-receipt-live-gallery");
+  const liveCameraSelect = $("local-receipt-live-camera-select");
   let liveReceiptStream = null;
+  let liveReceiptDeviceId = "";
   const fileInput = $("local-receipt-file-input");
   const status = $("local-receipt-status");
   const workspace = $("local-receipt-workspace");
@@ -1312,6 +1315,92 @@
     cameraInput.click();
   }
 
+  function getRememberedReceiptCameraId() {
+    try { return localStorage.getItem(RECEIPT_CAMERA_STORAGE_KEY) || ""; } catch (_error) { return ""; }
+  }
+
+  function rememberReceiptCameraId(deviceId) {
+    if (!deviceId) return;
+    try { localStorage.setItem(RECEIPT_CAMERA_STORAGE_KEY, deviceId); } catch (_error) {}
+  }
+
+  function renderReceiptCameraOptions(devices, selectedId = "") {
+    if (!liveCameraSelect) return;
+    const cameras = devices.filter((device) =>
+      device.kind === "videoinput" && !/front|user|selfie|前置/i.test(device.label)
+    );
+    liveCameraSelect.replaceChildren();
+    cameras.forEach((device, index) => {
+      const option = document.createElement("option");
+      option.value = device.deviceId;
+      const label = device.label || ("後置鏡頭 " + (index + 1));
+      option.textContent = label + (isUltraWideCameraLabel(label) ? "（超廣角，較不適合收據）" : "");
+      liveCameraSelect.appendChild(option);
+    });
+    if (selectedId && cameras.some((device) => device.deviceId === selectedId)) {
+      liveCameraSelect.value = selectedId;
+    }
+    liveCameraSelect.disabled = cameras.length < 2;
+  }
+
+  function stopReceiptCameraTracks() {
+    if (liveReceiptStream) {
+      liveReceiptStream.getTracks().forEach((track) => track.stop());
+      liveReceiptStream = null;
+    }
+    if (liveCameraVideo) liveCameraVideo.srcObject = null;
+    liveReceiptDeviceId = "";
+    if (liveCameraCapture) liveCameraCapture.disabled = true;
+  }
+
+  async function openReceiptCameraStream(deviceId = "") {
+    const video = {
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+      frameRate: { ideal: 30, max: 30 }
+    };
+    if (deviceId) video.deviceId = { exact: deviceId };
+    else video.facingMode = { ideal: "environment" };
+
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
+    const track = stream.getVideoTracks()[0] || null;
+    if (!track) {
+      stream.getTracks().forEach((item) => item.stop());
+      throw new Error("沒有取得可用的後置鏡頭。");
+    }
+
+    try {
+      await configureInvoiceCameraTrack(track);
+      liveCameraVideo.srcObject = stream;
+      await liveCameraVideo.play();
+      liveReceiptStream = stream;
+      liveReceiptDeviceId = track.getSettings?.().deviceId || deviceId;
+      if (liveReceiptDeviceId) rememberReceiptCameraId(liveReceiptDeviceId);
+      if (liveCameraCapture) liveCameraCapture.disabled = false;
+      return liveReceiptDeviceId;
+    } catch (error) {
+      stream.getTracks().forEach((item) => item.stop());
+      liveCameraVideo.srcObject = null;
+      throw error;
+    }
+  }
+
+  function receiptCameraLabel(deviceId) {
+    const option = Array.from(liveCameraSelect?.options || []).find((item) => item.value === deviceId);
+    return option?.textContent || "後置主鏡頭";
+  }
+
+  async function stopLiveReceiptCamera() {
+    stopReceiptCameraTracks();
+    if (liveCameraPanel) liveCameraPanel.classList.add("hidden");
+    document.body.classList.remove("receipt-camera-open");
+  }
+
+  function openNativeReceiptCameraFallback() {
+    if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
+    cameraInput.click();
+  }
+
   async function startLiveReceiptCamera() {
     if (!liveCameraPanel || !liveCameraVideo) {
       openNativeReceiptCameraFallback();
@@ -1322,28 +1411,92 @@
       openNativeReceiptCameraFallback();
       return;
     }
+
     liveCameraPanel.classList.remove("hidden");
     document.body.classList.add("receipt-camera-open");
-    liveCameraStatus.textContent = "正在啟動相機…";
+    liveCameraStatus.textContent = "正在辨識後置鏡頭，優先選擇 1× 主鏡頭…";
+    if (liveCameraSelect) liveCameraSelect.disabled = true;
+
+    let bootstrapStream = null;
     try {
-      liveReceiptStream = await navigator.mediaDevices.getUserMedia({
+      // Temporarily open the default rear camera to unlock device labels.
+      // Do not attach this preview: it may be the phone's ultra-wide lens.
+      bootstrapStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 30, max: 30 }
+        }
       });
-      liveCameraVideo.srcObject = liveReceiptStream;
-      await liveCameraVideo.play();
-      liveCameraCapture.disabled = false;
-      liveCameraStatus.textContent = "相機已就緒，請將整張收據放入框內，確認文字清楚後拍照。";
+      const activeTrack = bootstrapStream.getVideoTracks()[0] || null;
+      const activeDeviceId = activeTrack?.getSettings?.().deviceId || "";
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const preferred = preferredRearCamera(
+        devices,
+        getRememberedReceiptCameraId(),
+        activeDeviceId
+      );
+      renderReceiptCameraOptions(devices, preferred?.deviceId || activeDeviceId);
+
+      if (preferred?.deviceId && preferred.deviceId !== activeDeviceId) {
+        bootstrapStream.getTracks().forEach((track) => track.stop());
+        bootstrapStream = null;
+        try {
+          await openReceiptCameraStream(preferred.deviceId);
+        } catch (_preferredError) {
+          // Some browsers expose device IDs that cannot be reopened with exact matching.
+          await openReceiptCameraStream("");
+        }
+      } else {
+        liveReceiptStream = bootstrapStream;
+        bootstrapStream = null;
+        await configureInvoiceCameraTrack(activeTrack);
+        liveCameraVideo.srcObject = liveReceiptStream;
+        await liveCameraVideo.play();
+        liveReceiptDeviceId = activeDeviceId;
+        if (liveReceiptDeviceId) rememberReceiptCameraId(liveReceiptDeviceId);
+        liveCameraCapture.disabled = false;
+      }
+
+      if (liveCameraSelect && liveReceiptDeviceId) liveCameraSelect.value = liveReceiptDeviceId;
+      const label = receiptCameraLabel(liveReceiptDeviceId);
+      liveCameraStatus.textContent =
+        "目前使用：" + label + "。已優先選擇一般 1× 主鏡頭並啟用連續自動對焦；畫面若仍不清楚，可在上方切換其他後置鏡頭。";
     } catch (error) {
+      if (bootstrapStream) bootstrapStream.getTracks().forEach((track) => track.stop());
       await stopLiveReceiptCamera();
       setStatus(error?.name === "NotAllowedError"
         ? "相機權限未開啟。請允許瀏覽器使用相機，或改用選擇照片。"
-        : "無法啟動相機，請改用選擇照片。", true);
+        : (error?.message || "無法啟動後置主鏡頭，請改用選擇照片。"), true);
+    }
+  }
+
+  async function switchLiveReceiptCamera(deviceId) {
+    if (!deviceId || deviceId === liveReceiptDeviceId || !liveCameraPanel || liveCameraPanel.classList.contains("hidden")) return;
+    const previousDeviceId = liveReceiptDeviceId;
+    if (liveCameraCapture) liveCameraCapture.disabled = true;
+    liveCameraStatus.textContent = "正在切換至所選後置鏡頭…";
+    stopReceiptCameraTracks();
+    try {
+      await openReceiptCameraStream(deviceId);
+      if (liveCameraSelect) liveCameraSelect.value = liveReceiptDeviceId;
+      liveCameraStatus.textContent = "目前使用：" + receiptCameraLabel(liveReceiptDeviceId) + "。已記住這個鏡頭，下次拍攝會優先使用。";
+    } catch (_error) {
+      try {
+        await openReceiptCameraStream(previousDeviceId || "");
+        if (liveCameraSelect) liveCameraSelect.value = liveReceiptDeviceId;
+        liveCameraStatus.textContent = "所選鏡頭無法啟動，已恢復原本鏡頭：" + receiptCameraLabel(liveReceiptDeviceId) + "。";
+      } catch (restoreError) {
+        liveCameraStatus.textContent = restoreError?.message || "鏡頭切換失敗，請關閉後重新開啟相機。";
+      }
     }
   }
 
   cameraButton.addEventListener("click", startLiveReceiptCamera);
   liveCameraClose?.addEventListener("click", stopLiveReceiptCamera);
+  liveCameraSelect?.addEventListener("change", () => switchLiveReceiptCamera(liveCameraSelect.value));
   liveCameraGallery?.addEventListener("click", async () => {
     await stopLiveReceiptCamera();
     if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
