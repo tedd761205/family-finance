@@ -2408,3 +2408,19 @@ section#audit-logs-view > .accounts-heading > div:first-child::before {
   .quick-icon { width: 70px; height: 70px; border-radius: 22px; }
   .quick-tool-group .quick-card-button { min-height: 0; padding: 16px; }
 }
+
+
+/* Full-screen live camera for receipt capture, with a fixed shutter control. */
+.local-receipt-live-camera{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;gap:12px;padding:env(safe-area-inset-top) 14px calc(14px + env(safe-area-inset-bottom));background:#101a16;color:#fff}
+.local-receipt-live-camera.hidden{display:none!important}
+body.receipt-camera-open{overflow:hidden}
+.local-receipt-live-camera-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:17px}
+.local-receipt-live-camera-top button{min-height:42px}
+.local-receipt-live-stage{position:relative;display:flex;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#050907}
+.local-receipt-live-stage video{display:block;width:100%;height:100%;object-fit:contain}
+.local-receipt-live-frame{position:absolute;inset:8% 5%;border:2px solid rgba(255,255,255,.88);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.12);pointer-events:none}
+.local-receipt-live-status{flex:0 0 auto;margin:0;min-height:42px;color:#e2eee6;font-size:14px;line-height:1.5;text-align:center}
+.local-receipt-live-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;padding-bottom:2px}
+.local-receipt-live-actions button{min-height:58px;font-size:17px;font-weight:800}
+.local-receipt-live-actions #local-receipt-live-capture{font-size:20px}
+@media(max-width:480px){.local-receipt-live-camera{padding-left:10px;padding-right:10px}.local-receipt-live-frame{inset:10% 3%}.local-receipt-live-actions button{min-height:62px}}

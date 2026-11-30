@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261127-7">
+  <link rel="stylesheet" href="/static/styles.css?v=20261130-8">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -264,6 +264,12 @@
           </div>
           <input id="local-receipt-camera-input" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
           <input id="local-receipt-file-input" class="hidden" type="file" accept="image/jpeg,image/png,image/webp">
+          <section id="local-receipt-live-camera" class="local-receipt-live-camera hidden" role="dialog" aria-modal="true" aria-label="一般收據相機拍攝">
+            <div class="local-receipt-live-camera-top"><strong>📷 一般收據拍攝</strong><button id="local-receipt-live-close" type="button" class="secondary">✕ 關閉</button></div>
+            <div class="local-receipt-live-stage"><video id="local-receipt-live-video" autoplay muted playsinline></video><div class="local-receipt-live-frame" aria-hidden="true"></div></div>
+            <p id="local-receipt-live-status" class="local-receipt-live-status" role="status" aria-live="polite">正在開啟相機…請將整張收據放入框內。</p>
+            <div class="local-receipt-live-actions"><button id="local-receipt-live-gallery" type="button" class="secondary">選擇照片</button><button id="local-receipt-live-capture" type="button" class="primary" disabled>● 拍照</button></div>
+          </section>
           <p id="local-receipt-status" class="local-receipt-status" role="status" aria-live="polite">紙本電子發票請使用「雙 QR 掃描」；一般收據、手寫憑證請拍攝整張照片。第一次使用收據 OCR 會下載辨識程式與繁體中文模型，會使用網路流量；不會呼叫付費 OCR API，也不會上傳照片。</p>
           <section id="local-receipt-invoice-camera" class="local-receipt-invoice-camera hidden" aria-label="電子發票雙 QR Code 即時掃描">
             <div class="local-receipt-invoice-camera-heading">
@@ -787,7 +793,7 @@
   <script src="/static/app.js?v=20261127-3" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261126-3" defer></script>
-  <script src="/static/local-receipt-ocr.js?v=20261130-16" defer></script>
+  <script src="/static/local-receipt-ocr.js?v=20261130-17" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261130-7" defer></script>
 </body>
 </html>

@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-16' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-17' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -252,7 +252,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-16' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261130-17' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -295,7 +295,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-16" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261130-17" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
@@ -312,3 +312,32 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
     assert startup.index('await applyInvoiceCamera("")') < startup.index("await Promise.all([detectorPromise, jsQrPromise])")
     assert "for (const code of fallbackCodes) acceptInvoiceQrPayload(code.value);" in script.text
     assert "尚未讀到發票基本 QR Code" in script.text
+
+
+def test_general_receipt_button_opens_fullscreen_live_camera_with_fixed_capture_controls():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/local-receipt-ocr.js")
+        styles = client.get("/static/styles.css")
+
+    assert page.status_code == 200
+    assert 'id="local-receipt-live-camera"' in page.text
+    assert 'id="local-receipt-live-video"' in page.text
+    assert 'id="local-receipt-live-capture"' in page.text
+    assert 'id="local-receipt-live-close"' in page.text
+    assert 'id="local-receipt-live-gallery"' in page.text
+
+    assert "cameraButton.addEventListener(\"click\", startLiveReceiptCamera)" in script.text
+    assert "navigator.mediaDevices?.getUserMedia" in script.text
+    assert "liveCameraVideo.srcObject = liveReceiptStream" in script.text
+    assert "await liveCameraVideo.play()" in script.text
+    assert "canvas.toBlob(" in script.text
+    assert 'new File([blob], "receipt-" + Date.now() + ".jpg"' in script.text
+    assert "handleFile(file)" in script.text
+    assert "await stopLiveReceiptCamera()" in script.text
+    assert 'event.key === "Escape"' in script.text
+    assert "document.hidden && liveReceiptStream" in script.text
+
+    assert ".local-receipt-live-camera{position:fixed;inset:0" in styles.text
+    assert ".local-receipt-live-actions button{min-height:58px" in styles.text
+    assert "receipt-camera-open" in styles.text
