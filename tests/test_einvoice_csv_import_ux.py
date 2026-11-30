@@ -23,7 +23,7 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
     assert "/static/app.js?v=20261127-3" in page.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-1" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-2" in page.text
 
 
 def test_einvoice_preview_has_clear_action_month_filter_and_pagination():
@@ -111,7 +111,7 @@ def test_invoice_history_item_category_editor_and_learned_suggestions_are_presen
     assert ".einvoice-category-select" in styles.text
     assert ".einvoice-category-remember" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-1" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-2" in page.text
 
 
 
@@ -131,6 +131,10 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert 'timeInput.type = "hidden";' in invoice_script.text
     assert 'hourSelect.className = "einvoice-payment-hour";' in invoice_script.text
     assert 'minuteSelect.className = "einvoice-payment-minute";' in invoice_script.text
+    assert 'hourPart.append(hourSelect, make("span", "einvoice-payment-time-unit", "時"));' in invoice_script.text
+    assert 'minutePart.append(minuteSelect, make("span", "einvoice-payment-time-unit", "分"));' in invoice_script.text
+    assert ".einvoice-payment-time-part select" in styles.text
+    assert ".einvoice-payment-time-controls:focus-within" in styles.text
     assert 'hourSelect.addEventListener("change", updateTimeValue);' in invoice_script.text
     assert 'minuteSelect.addEventListener("change", updateTimeValue);' in invoice_script.text
     assert 'timeInput.value = hourSelect.value + ":" + minuteSelect.value;' in invoice_script.text
@@ -149,4 +153,4 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert ".einvoice-payment-entry" in styles.text
     assert ".einvoice-posting-panel" in styles.text
     assert "/static/invoice-csv-import.js?v=" in page.text
-    assert "/static/invoice-csv-import.css?v=20261130-1" in page.text
+    assert "/static/invoice-csv-import.css?v=20261130-2" in page.text
