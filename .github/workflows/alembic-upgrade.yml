@@ -221,14 +221,20 @@ jobs:
           PY
 
 
-      - name: Verify migration sources match rehearsal commit
+      - name: Require exact repository commit used by migration rehearsal
         run: |
           set -euo pipefail
           if [[ -z "${REHEARSAL_SHA}" ]]; then
             echo "Missing migration rehearsal commit SHA." >&2
             exit 1
           fi
-          git diff --exit-code "${REHEARSAL_SHA}" HEAD -- .github/workflows/g01-08-restored-db-migration-rehearsal.yml alembic/versions requirements.txt alembic.ini app/permission_catalog.py app/role_catalog.py app/validate_role_catalog.py
+          CURRENT_SHA="$(git rev-parse HEAD)"
+          if [[ "$REHEARSAL_SHA" != "$CURRENT_SHA" ]]; then
+            echo "Refusing production migration: main has changed since the successful migration rehearsal."
+            echo "Re-run backup, restore, and rehearsal against the current main commit."
+            exit 1
+          fi
+          echo "Production migration code and workflow exactly match the successful rehearsal commit."
 
       - name: Validate production endpoint and exact baseline (read-only)
         env:
