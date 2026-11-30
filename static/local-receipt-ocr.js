@@ -1307,6 +1307,11 @@
     document.body.classList.remove("receipt-camera-open");
   }
 
+  function openNativeReceiptCameraFallback() {
+    if (window.prepareReceiptCaptureReturn) window.prepareReceiptCaptureReturn();
+    cameraInput.click();
+  }
+
   async function startLiveReceiptCamera() {
     if (!liveCameraPanel || !liveCameraVideo) {
       cameraInput.click();
@@ -1314,7 +1319,7 @@
     }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setStatus("目前瀏覽器無法直接開啟相機，改用裝置拍照功能。");
-      cameraInput.click();
+      openNativeReceiptCameraFallback();
       return;
     }
     liveCameraPanel.classList.remove("hidden");
