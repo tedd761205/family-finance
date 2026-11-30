@@ -35,6 +35,14 @@ def test_migration_rehearsal_validates_downloaded_restore_provenance():
     assert 'values.get("endpoint_host")' in validation
     assert "backup_object_key" in validation
     assert "migration-rehearsal-artifacts/restore-provenance.txt" in validation
+    assert 'if not re.fullmatch(r"[0-9]+", run_id)' in validation
+    assert '"restore_run_id": run_id' in validation
+    assert '"baseline_revision": "a8c4e2f6b1d3"' in validation
+    assert '"target_revision": "e2f4a6b8c0d1"' in validation
+    assert "Restore provenance conflicts with expected" in validation
+    assert 'provenance_text += f"' in validation
+    assert 'provenance_text += "' in validation
+    assert "provenance_text" in validation
 
 
 def test_migration_rehearsal_still_requires_fresh_restore_provenance():
