@@ -108,7 +108,7 @@ jobs:
                   raise SystemExit(f"Restore provenance mismatch for {key}; expected the configured isolated test target.")
           if not re.fullmatch(r"[0-9]+", provenance_values.get("backup_run_id", "")):
               raise SystemExit("Restore provenance is missing the validated source backup run ID.")
-          if not re.fullmatch(r"production/family-finance-[0-9]{8}T[0-9]{6}Z\\.dump", provenance_values.get("backup_object_key", "")):
+          if not re.fullmatch(r"production/family-finance-[0-9]{8}T[0-9]{6}Z\.dump", provenance_values.get("backup_object_key", "")):
               raise SystemExit("Restore provenance is missing the expected Production backup object key.")
           if not provenance_values.get("endpoint_host"):
               raise SystemExit("Restore provenance is missing the Neon endpoint host.")
