@@ -14,6 +14,7 @@
   let historyPage = 1;
   let currentInvoiceMode = "preview";
   let isSavingPreview = false;
+  let historyLoaded = false;
   let persistenceAvailable = false;
   let pageSize = 10;
   let cachedInvoiceCategories = null;
