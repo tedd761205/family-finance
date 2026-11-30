@@ -777,7 +777,8 @@ def test_invoice_history_can_filter_all_payment_posting_statuses(family_context)
             json={"payments": payments},
         )
         assert opened.status_code == 201, opened.text
-        assert opened.json()["posting"]["status"] == status if status != "voided" else opened.json()["posting"]["status"] == "partially_paid"
+        expected_open_status = "partially_paid" if status == "voided" else status
+        assert opened.json()["posting"]["status"] == expected_open_status
         if status == "voided":
             voided = client.post(
                 f"/einvoices/{invoice_ids[invoice_number]}/posting/void?family_id={family_id}&reason=篩選測試沖銷",
