@@ -126,6 +126,7 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert styles.status_code == 200
 
     assert "toggleInvoicePosting" in invoice_script.text
+    assert 'dateInput.addEventListener("change", () => dateInput.blur());' in invoice_script.text
     assert '"/accounts?family_id="' in invoice_script.text
     assert 'posting && !isReopen ? "/payments" : ""' in invoice_script.text
     assert "＋新增另一個付款帳戶" in invoice_script.text

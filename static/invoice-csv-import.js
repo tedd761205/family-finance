@@ -960,6 +960,8 @@
     dateInput.type = "datetime-local";
     dateInput.value = localDateTimeValue(invoiceDate);
     dateLabel.append(dateInput);
+    // Close the native date/time picker as soon as the selected value is committed.
+    dateInput.addEventListener("change", () => dateInput.blur());
 
     const rateLabel = make("label", "einvoice-payment-field einvoice-payment-rate hidden");
     rateLabel.append(make("span", "", "匯率（帳戶幣別／TWD）"));
