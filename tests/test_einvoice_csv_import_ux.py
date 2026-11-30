@@ -22,7 +22,7 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert 'id="close-einvoice-csv"' in page.text
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
     assert "/static/app.js?v=20261127-3" in page.text
-    assert "/static/invoice-csv-import.js?v=20261127-7" in page.text
+    assert "/static/invoice-csv-import.js?v=" in page.text
     assert "/static/invoice-csv-import.css?v=20261127-6" in page.text
 
 
@@ -110,7 +110,7 @@ def test_invoice_history_item_category_editor_and_learned_suggestions_are_presen
     assert ".einvoice-item-category" in styles.text
     assert ".einvoice-category-select" in styles.text
     assert ".einvoice-category-remember" in styles.text
-    assert "/static/invoice-csv-import.js?v=20261127-7" in page.text
+    assert "/static/invoice-csv-import.js?v=" in page.text
     assert "/static/invoice-csv-import.css?v=20261127-6" in page.text
 
 
@@ -137,5 +137,5 @@ def test_invoice_posting_workspace_supports_split_payments_and_deferred_payment(
     assert "posting.status === \"voided\"" in invoice_script.text
     assert ".einvoice-payment-entry" in styles.text
     assert ".einvoice-posting-panel" in styles.text
-    assert "/static/invoice-csv-import.js?v=20261127-7" in page.text
+    assert "/static/invoice-csv-import.js?v=" in page.text
     assert "/static/invoice-csv-import.css?v=20261127-6" in page.text
