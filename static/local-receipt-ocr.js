@@ -127,7 +127,8 @@
     invoiceScanButton.disabled = busy || Boolean(invoiceCameraStream);
     invoiceStopButton.disabled = busy || !invoiceCameraStream;
     if (invoiceCaptureButton) invoiceCaptureButton.disabled = busy || !invoiceCameraStream;
-    fillButton.disabled = busy || !hasReviewData();
+    fillButton.disabled = busy || !hasReviewData() ||
+      Boolean(parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed);
     clearButton.disabled = busy;
   }
 
@@ -1285,7 +1286,8 @@
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
     const ready = hasReviewData();
     const itemEditValid = !invoiceItemEditorIsOpen() || syncInvoiceItemEdits();
-    fillButton.disabled = isProcessing || !ready || !itemEditValid;
+    const itemsNeedReview = Boolean(parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed);
+    fillButton.disabled = isProcessing || !ready || !itemEditValid || itemsNeedReview;
     if (reviewHint) {
       if (!validAmount && !validDate) {
         reviewHint.textContent = "尚缺總金額與消費日期，請先補上這兩項。只讀到發票號碼不代表資料已完整。";
@@ -1298,6 +1300,9 @@
       }
       if (parsedFields?.qrWarnings?.length) {
         reviewHint.textContent += " QR 提醒：" + parsedFields.qrWarnings.join("；") + "。";
+      }
+      if (itemsNeedReview) {
+        reviewHint.textContent += " 照片 OCR 商品明細仍是候選資料；請按「核對商品」，逐項確認後按「完成核對」，才會帶入商品明細。";
       }
       if (!itemEditValid) {
         reviewHint.textContent += " 商品明細尚有未填妥欄位，請修正或移除空白列。";
@@ -1373,8 +1378,10 @@
   function renderInvoiceDetail(fields) {
     if (!invoiceDetailView) return;
     const isElectronicInvoice = Boolean(fields && fields.hasElectronicQr);
-    invoiceDetailView.classList.toggle("hidden", !isElectronicInvoice);
-    if (!isElectronicInvoice) return;
+    const detailType = effectiveReceiptType();
+    const showDetail = Boolean(fields && (isElectronicInvoice || detailType !== "unknown"));
+    invoiceDetailView.classList.toggle("hidden", !showDetail);
+    if (!showDetail) return;
 
     const merchant = String(merchantInput?.value || "").trim();
     const taxId = String(sellerTaxIdInput?.value || "").trim();
@@ -1395,16 +1402,39 @@
     const displayNotes = $("local-receipt-display-notes");
     const displayNotesText = $("local-receipt-display-notes-text");
     const detailStatus = $("local-receipt-detail-status");
+    const appbarTitle = invoiceDetailView.querySelector(".invoice-detail-appbar strong");
+    const numberRow = invoiceDetailView.querySelector(".invoice-detail-number-row");
+    const paperChip = invoiceDetailView.querySelector(".invoice-detail-paper-chip");
+    const randomCodeContainer = displayRandomCode?.parentElement;
+    const receiptTypeName = receiptTypeLabel();
 
+    if (appbarTitle) appbarTitle.textContent = isElectronicInvoice
+      ? "發票明細"
+      : (detailType === "receipt" || detailType === "handwritten"
+        ? "收據明細"
+        : receiptTypeName + "明細");
+    if (paperChip) paperChip.textContent = isElectronicInvoice
+      ? "電子發票"
+      : (detailType === "receipt" ? "一般收據" : "紙本憑證");
+    if (numberRow) numberRow.classList.toggle("hidden", !isElectronicInvoice && !invoiceNumber);
+    if (displayPeriod) displayPeriod.classList.toggle("hidden", !isElectronicInvoice);
+    if (randomCodeContainer) randomCodeContainer.classList.toggle("hidden", !isElectronicInvoice);
     if (displayMerchant) displayMerchant.textContent = merchant || "商家名稱尚未取得";
-    if (displayAddress) displayAddress.textContent = merchantAddress || "登記地址尚未取得";
-    if (displayTaxId) displayTaxId.textContent = taxId ? "統一編號 " + taxId : "統一編號尚未取得";
-    if (displayNumber) displayNumber.textContent = invoiceNumber || "發票號碼尚未取得";
+    if (displayAddress) {
+      displayAddress.textContent = merchantAddress || "登記地址尚未取得";
+      displayAddress.classList.toggle("hidden", !isElectronicInvoice && !merchantAddress);
+    }
+    if (displayTaxId) {
+      displayTaxId.textContent = taxId ? "統一編號 " + taxId : "統一編號尚未取得";
+      displayTaxId.classList.toggle("hidden", !isElectronicInvoice && !taxId);
+    }
+    if (displayNumber) displayNumber.textContent = invoiceNumber ||
+      (isElectronicInvoice ? "發票號碼尚未取得" : "憑證號碼尚未取得");
     if (displayPeriod) displayPeriod.textContent = invoicePeriodFromDate(invoiceDate);
     if (displayDate) {
       displayDate.textContent = invoiceDate
-        ? "發票日期 " + invoiceDate.replace(/-/g, "/")
-        : "發票日期尚未取得";
+        ? (isElectronicInvoice ? "發票日期 " : "憑證日期 ") + invoiceDate.replace(/-/g, "/")
+        : (isElectronicInvoice ? "發票日期尚未取得" : "憑證日期尚未取得");
     }
     if (displayRandomCode) displayRandomCode.textContent = fields.randomCode || "—";
     if (displayTotal) displayTotal.textContent = formatInvoiceMoney(amount);
@@ -1413,22 +1443,29 @@
     if (displayItemCount) displayItemCount.textContent = items.length + " 項";
     if (invoiceItemEditToggle) {
       invoiceItemEditToggle.textContent = invoiceItemEditorIsOpen()
-        ? "完成修正"
-        : (fields.itemsManuallyEdited ? "已修正商品" : "修正商品");
+        ? (fields.itemsRequireReview ? "完成核對" : "完成修正")
+        : (fields.itemsRequireReview
+          ? (fields.itemsReviewed ? "商品已核對" : "核對商品")
+          : (fields.itemsManuallyEdited ? "已修正商品" : "修正商品"));
     }
+    const editorHint = invoiceItemEditor?.querySelector(".invoice-detail-item-editor-hint");
+    if (editorHint) editorHint.textContent = fields.itemsRequireReview
+      ? "以下是照片 OCR 整理出的商品候選，請逐項確認名稱、數量及單價；完成核對前不會帶入帳務商品明細。"
+      : "可修正商品名稱、數量及單價；修改後會重新核對商品小計，發票總額不會自動變更。";
     if (displayItems) {
       displayItems.replaceChildren();
       if (!items.length) {
         const empty = document.createElement("p");
         empty.className = "invoice-detail-empty";
-        empty.textContent = "這張發票沒有讀取到商品明細，仍可依總金額核對後帶入。";
+        empty.textContent = fields.itemsRequireReview
+          ? "尚未整理出可辨識的商品列；可展開核對商品後手動新增。"
+          : "這張憑證沒有讀取到商品明細，仍可依總金額核對後帶入。";
         displayItems.appendChild(empty);
       } else {
         for (const item of items) {
           const quantity = Number(item.quantity);
-          const unitPrice = Number(item.unitPrice);
-          const lineTotal = Number.isFinite(quantity) && Number.isFinite(unitPrice)
-            ? quantity * unitPrice
+          const lineTotal = Number.isFinite(quantity) && Number.isFinite(Number(item.unitPrice))
+            ? quantity * Number(item.unitPrice)
             : NaN;
           const row = document.createElement("div");
           row.className = "invoice-detail-item";
@@ -1451,23 +1488,32 @@
     }
 
     const integrityMessages = [];
-    if (fields.itemsTotalMatches === true) {
+    if (isElectronicInvoice && fields.itemsTotalMatches === true) {
       integrityMessages.push("✓ 商品明細小計與發票總額一致");
-    } else if (fields.itemsTotalMatches === false) {
+    } else if (isElectronicInvoice && fields.itemsTotalMatches === false) {
       integrityMessages.push("商品明細小計與發票總額不同，請核對");
     }
-    if (fields.itemsComplete === false) {
+    if (isElectronicInvoice && fields.itemsComplete === false) {
       integrityMessages.push("讀取到的商品筆數與 QR 宣告筆數不同");
     }
-    const qrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings : [];
-    for (const warning of qrWarnings) {
-      const message = String(warning || "").trim();
-      if (message && !integrityMessages.includes(message)) integrityMessages.push(message);
+    if (fields.itemsRequireReview) {
+      integrityMessages.push(fields.itemsReviewed
+        ? "✓ 商品明細已由你逐項核對"
+        : "照片 OCR 商品候選，請逐項核對；尚未核對前不會帶入");
     }
-    const hasIntegrityWarning = fields.qrFormatComplete === false ||
+    if (isElectronicInvoice) {
+      const qrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings : [];
+      for (const warning of qrWarnings) {
+        const message = String(warning || "").trim();
+        if (message && !integrityMessages.includes(message)) integrityMessages.push(message);
+      }
+    }
+    const hasIntegrityWarning = (isElectronicInvoice && (
+      fields.qrFormatComplete === false ||
       fields.itemsComplete === false ||
       fields.itemsTotalMatches === false ||
-      qrWarnings.length > 0;
+      (Array.isArray(fields.qrWarnings) && fields.qrWarnings.length > 0)
+    )) || Boolean(fields.itemsRequireReview && !fields.itemsReviewed);
     if (displayItemsCheck) {
       displayItemsCheck.classList.toggle("is-warning", hasIntegrityWarning);
       displayItemsCheck.textContent = integrityMessages.join("；");
@@ -1480,15 +1526,19 @@
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(invoiceDate);
     const ready = validAmount && validDate;
     if (detailStatus) {
-      const integrityWarning = fields.qrFormatComplete === false ||
+      const integrityWarning = (isElectronicInvoice && (
+        fields.qrFormatComplete === false ||
         fields.itemsComplete === false ||
         fields.itemsTotalMatches === false ||
-        (Array.isArray(fields.qrWarnings) && fields.qrWarnings.length > 0);
+        (Array.isArray(fields.qrWarnings) && fields.qrWarnings.length > 0)
+      )) || Boolean(fields.itemsRequireReview && !fields.itemsReviewed);
       detailStatus.textContent = !ready
         ? "尚待補齊資料"
-        : (integrityWarning
-          ? (fields.qrFormatComplete === false ? "QR 備援讀取・請核對" : "資料已讀取・請核對")
-          : "可帶入記帳");
+        : (fields.itemsRequireReview && !fields.itemsReviewed
+          ? "商品候選待核對"
+          : (integrityWarning
+            ? (isElectronicInvoice && fields.qrFormatComplete === false ? "QR 備援讀取・請核對" : "資料已讀取・請核對")
+            : "可帶入記帳"));
       detailStatus.classList.toggle("is-warning", !ready || integrityWarning);
     }
   }
@@ -1500,9 +1550,10 @@
     fields.originalQrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings.slice() : [];
     fields.originalItemsComplete = fields.itemsComplete;
     fields.itemsManuallyEdited = false;
+    fields.itemsReviewed = !fields.itemsRequireReview;
     if (invoiceItemEditor) invoiceItemEditor.classList.add("hidden");
     if (invoiceItemEditToggle) {
-      invoiceItemEditToggle.textContent = "修正商品";
+      invoiceItemEditToggle.textContent = fields.itemsRequireReview ? "核對商品" : "修正商品";
       invoiceItemEditToggle.setAttribute("aria-expanded", "false");
     }
     if (invoiceItemEditorList) invoiceItemEditorList.replaceChildren();
@@ -1520,8 +1571,9 @@
     const itemCount = Array.isArray(fields.items) ? fields.items.length : 0;
     if (itemSummary) {
       itemSummary.textContent = itemCount
-        ? "商品明細預覽（" + itemCount + " 項）" +
-          (fields.itemsTotalMatches === true ? "・小計與總額一致" : (fields.itemsTotalMatches === false ? "・請核對小計" : ""))
+        ? (fields.itemsRequireReview ? "照片 OCR 商品候選（" : "商品明細預覽（") + itemCount + " 項）" +
+          (fields.itemsRequireReview ? "・待核對" :
+            (fields.itemsTotalMatches === true ? "・小計與總額一致" : (fields.itemsTotalMatches === false ? "・請核對小計" : "")))
         : "商品明細預覽（未讀取）";
     }
     const receiptTypeField = receiptTypeSelect?.closest(".local-receipt-type-field");
@@ -1533,12 +1585,12 @@
     receiptTypeSelect.value = "auto";
     reviewPanel.classList.remove("hidden");
     if (invoiceEditDetails) {
-      invoiceEditDetails.open = !Boolean(fields.hasElectronicQr);
+      invoiceEditDetails.open = !Boolean(fields.hasElectronicQr) && fields.type === "unknown";
     }
     if (invoiceEditSummary) {
       invoiceEditSummary.textContent = fields.hasElectronicQr
         ? "編輯發票資料（需要修改時再展開）"
-        : "辨識結果，請核對後再帶入";
+        : "編輯收據資料（需要修改時再展開）";
     }
     updateReviewReadiness();
     if (!merchantInput.value.trim() && fields.hasElectronicQr) {
@@ -1746,7 +1798,11 @@
       } else if (parsedFields.type === "unknown") {
         setStatus("已取得文字，但無法可靠判斷憑證種類。請手動選擇種類並核對欄位；不確定的資料請自行補上。", true);
       } else {
-        setStatus("本機辨識完成。未讀取到有效電子發票 QR Code，日期及金額是文字辨識候選值；請核對後再帶入。資料不會自動建立支出。");
+        const itemHint = parsedFields.itemsRequireReview
+          ? "另整理出 " + parsedFields.items.length + " 項商品候選，請點「核對商品」逐列確認。"
+          : "未整理出可確認的商品列，可在收據明細卡中手動新增。";
+        setStatus("本機辨識完成。未讀取到有效電子發票 QR Code，日期及金額是文字辨識候選值；" +
+          itemHint + " 請核對後再帶入，資料不會自動建立支出。");
       }
     } catch (error) {
       parsedFields = null;
@@ -1755,7 +1811,8 @@
     } finally {
       setBusy(false);
       if (parsedFields) {
-        fillButton.disabled = !hasReviewData();
+        fillButton.disabled = !hasReviewData() ||
+          Boolean(parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed);
         // Close the camera overlay first, then bring the actual review card into view.
         window.setTimeout(() => {
           const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
@@ -1796,6 +1853,11 @@
     const editingExistingTransaction =
       $("transaction-form-title")?.textContent.includes("修改") ||
       $("transaction-submit")?.textContent.includes("儲存修改");
+    if (parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed) {
+      setStatus("這些商品是照片 OCR 候選，請先按「核對商品」，逐項確認後按「完成核對」，再帶入記帳。", true);
+      return;
+    }
+
     if (editingExistingTransaction) {
       setStatus("目前正在修改既有交易。為避免發票資料覆蓋原紀錄，請先儲存或取消這次修改，再重新按「帶入記帳表單」。");
       return;
@@ -1823,6 +1885,7 @@
     const structuredItems = Array.isArray(parsedFields && parsedFields.items)
       ? parsedFields.items
       : [];
+    const allowStructuredItems = !parsedFields?.itemsRequireReview || parsedFields.itemsReviewed;
     const preservedFields = [];
 
     // Merge into the current draft rather than resetting it. Existing account,
@@ -1854,7 +1917,7 @@
       descriptionField.value = "發票／收據消費（請補商家名稱）";
     }
 
-    if (window.setTransactionPurchaseItems && structuredItems.length &&
+    if (window.setTransactionPurchaseItems && structuredItems.length && allowStructuredItems &&
         (!purchaseItemsList || purchaseItemsList.children.length === 0)) {
       window.setTransactionPurchaseItems(
         structuredItems.map((item) => ({
@@ -2209,7 +2272,7 @@
     if (opening) {
       renderInvoiceItemEditor(parsedFields.items || []);
       invoiceItemEditor.classList.remove("hidden");
-      invoiceItemEditToggle.textContent = "完成修正";
+      invoiceItemEditToggle.textContent = parsedFields.itemsRequireReview ? "完成核對" : "完成修正";
       invoiceItemEditToggle.setAttribute("aria-expanded", "true");
       updateReviewReadiness();
     } else {
@@ -2218,7 +2281,10 @@
         return;
       }
       invoiceItemEditor.classList.add("hidden");
-      invoiceItemEditToggle.textContent = parsedFields.itemsManuallyEdited ? "已修正商品" : "修正商品";
+      if (parsedFields.itemsRequireReview) parsedFields.itemsReviewed = true;
+      invoiceItemEditToggle.textContent = parsedFields.itemsRequireReview
+        ? "商品已核對"
+        : (parsedFields.itemsManuallyEdited ? "已修正商品" : "修正商品");
       invoiceItemEditToggle.setAttribute("aria-expanded", "false");
       updateReviewReadiness();
     }
@@ -2243,7 +2309,7 @@
   receiptTypeSelect?.addEventListener("change", () => {
     if (parsedFields) renderCandidates(parsedFields, []);
     if (parsedFields) {
-      fillButton.disabled = !hasReviewData();
+      updateReviewReadiness();
       if (receiptTypeSelect.value !== "auto") {
         setStatus("已手動選擇「" + receiptTypeLabel() + "」。請再核對辨識欄位；分類不會自動變更帳務金額。");
       }

@@ -41,6 +41,8 @@ test("classifies an electronic invoice and prioritizes verified QR fields", () =
   assert.equal(result.date, "2013-05-23");
   assert.equal(result.source, "qr");
   assert.equal(result.items.length, 3);
+  assert.equal(result.itemSource, "qr");
+  assert.equal(result.itemsRequireReview, false);
 });
 
 test("extracts traditional two-part invoice merchant, date, amount and seller ID", () => {
@@ -53,6 +55,54 @@ test("extracts traditional two-part invoice merchant, date, amount and seller ID
   assert.equal(result.date, "2026-11-25");
   assert.equal(result.amount, "1250");
   assert.equal(result.sellerTaxId, "12345678");
+});
+
+test("extracts paper receipt product rows as candidates that require manual review", () => {
+  const result = parser.parseReceiptData(
+    [
+      "統一超商",
+      "一般收據",
+      "日期：2026/11/30",
+      "品名 數量 單價 金額",
+      "鮮乳 1 89 89",
+      "御飯糰 2 35 70",
+      "折扣 -10",
+      "合計 159",
+      "找零 0"
+    ].join("\n"),
+    []
+  );
+  assert.equal(result.type, "receipt");
+  assert.equal(result.merchant, "統一超商");
+  assert.equal(result.date, "2026-11-30");
+  assert.equal(result.amount, "159");
+  assert.equal(result.itemSource, "ocr");
+  assert.equal(result.itemsRequireReview, true);
+  assert.equal(result.itemsReviewed, false);
+  assert.equal(result.itemsTotal, 159);
+  assert.deepEqual(result.items, [
+    { name: "鮮乳", quantity: 1, unitPrice: 89 },
+    { name: "御飯糰", quantity: 2, unitPrice: 35 }
+  ]);
+});
+
+test("parses paper receipt rows with quantity and line amount but ignores summary rows", () => {
+  const result = parser.parseReceiptData(
+    [
+      "小吃店 收據",
+      "豆漿 x 2 50",
+      "茶葉蛋 3 45",
+      "小計 95",
+      "現金 100",
+      "找零 5"
+    ].join("\n"),
+    []
+  );
+  assert.deepEqual(result.items, [
+    { name: "豆漿", quantity: 2, unitPrice: 25 },
+    { name: "茶葉蛋", quantity: 3, unitPrice: 15 }
+  ]);
+  assert.equal(result.itemsRequireReview, true);
 });
 
 test("distinguishes three-part invoices and ordinary receipts", () => {

@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261201-7' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -288,7 +288,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261201-7' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -331,7 +331,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261201-7" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261201-8" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
@@ -447,7 +447,7 @@ def test_partial_invoice_qr_is_accepted_with_an_explicit_integrity_warning():
     assert "資料可讀・驗證資訊缺漏" in script
     assert "qrFormatComplete === false" in script
     assert "商品小計與發票總額一致" in script
-    assert "/static/local-receipt-ocr.js?v=20261201-7" in page
+    assert "/static/local-receipt-ocr.js?v=20261201-8" in page
 
 
 def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo():
@@ -511,8 +511,8 @@ def test_einvoice_qr_review_uses_carrier_style_detail_screen():
     assert parser.status_code == 200
     assert script.status_code == 200
     assert styles.status_code == 200
-    assert '/static/local-receipt-parser.js?v=20261201-2' in page.text
-    assert '/static/local-receipt-ocr.js?v=20261201-7' in page.text
+    assert '/static/local-receipt-parser.js?v=20261201-3' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
     assert 'id="local-receipt-invoice-detail"' in page.text
     assert 'id="local-receipt-display-merchant"' in page.text
     assert 'id="local-receipt-display-period"' in page.text
@@ -533,13 +533,35 @@ def test_partial_qr_warning_is_not_hidden_by_matching_item_total():
         page = client.get("/")
     assert page.status_code == 200
     assert script.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261201-7' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
     assert "integrityMessages.push(\"✓ 商品明細小計與發票總額一致\")" in script.text
     assert "for (const warning of qrWarnings)" in script.text
     assert "QR 備援讀取・請核對" in script.text
     assert "fields.qrFormatComplete === false" in script.text
     assert "讀取到的商品筆數與 QR 宣告筆數不同" in script.text
 
+
+
+def test_paper_receipt_uses_compact_detail_card_and_requires_item_confirmation():
+    with TestClient(app) as client:
+        page = client.get("/")
+        parser = client.get("/static/local-receipt-parser.js")
+        script = client.get("/static/local-receipt-ocr.js")
+
+    assert page.status_code == 200
+    assert parser.status_code == 200
+    assert script.status_code == 200
+    assert 'id="local-receipt-invoice-detail"' in page.text
+    assert "const showDetail = Boolean(fields && (isElectronicInvoice || detailType !== \"unknown\"));" in script.text
+    assert 'appbarTitle.textContent = isElectronicInvoice' in script.text
+    assert 'fields.itemsRequireReview ? "完成核對" : "完成修正"' in script.text
+    assert "照片 OCR 商品候選" in script.text
+    assert 'fields.itemsReviewed = !fields.itemsRequireReview;' in script.text
+    assert 'if (parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed)' in script.text
+    assert "allowStructuredItems" in script.text
+    assert "function extractReceiptItems(text)" in parser.text
+    assert "itemsRequireReview: !qr && ocrItems.length > 0" in parser.text
+    assert "照片 OCR 商品明細仍是候選資料" in script.text or "照片 OCR 商品候選" in script.text
 
 
 def test_carrier_invoice_card_can_correct_items_before_import():
@@ -551,7 +573,7 @@ def test_carrier_invoice_card_can_correct_items_before_import():
     assert page.status_code == 200
     assert script.status_code == 200
     assert styles.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261201-7' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
     assert '/static/styles.css?v=20261201-4' in page.text
     assert 'id="local-receipt-item-edit-toggle"' in page.text
     assert 'id="local-receipt-item-editor-list"' in page.text
