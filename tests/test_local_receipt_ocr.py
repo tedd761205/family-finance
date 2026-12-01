@@ -34,7 +34,7 @@ def test_local_receipt_ocr_runs_in_browser_without_cloud_ocr_or_attachment_uploa
     assert "GOOGLE_CLOUD_VISION_API_KEY" not in script
     assert "FormData" not in script
     assert "XMLHttpRequest" not in script
-    assert "fetch(" not in script
+    assert 'fetch("/api/public/merchant-lookup/"' in script
 
 
 def test_local_receipt_ocr_only_suggests_fields_and_requires_manual_transaction_submit():
@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-24' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-2' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -179,7 +179,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "reviewPanel && !reviewPanel.classList.contains(\"hidden\")" in script.text
     assert 'inversionAttempts: "attemptBoth"' in script.text
     assert "parseTaiwanInvoiceQr(leftValue, rightValue)" in script.text
-    assert "handleFile(file, pair)" in script.text
+    assert "handleInvoiceQrPair(codes)" in script.text
 
 
 
@@ -288,7 +288,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-24' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-2' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -331,7 +331,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-24" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261201-2" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
@@ -448,3 +448,61 @@ def test_partial_invoice_qr_is_accepted_with_an_explicit_integrity_warning():
     assert "qrFormatComplete === false" in script
     assert "商品小計與發票總額一致" in script
     assert "20261130-24" in page
+
+
+def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+
+    start = script.index("async function completeInvoiceQrScan()")
+    end = script.index("function acceptInvoiceQrPayload(", start)
+    handler = script[start:end]
+    assert "handleInvoiceQrPair(codes)" in handler
+    assert "captureInvoiceCameraFrame" not in handler
+    assert "handleFile(" not in handler
+    assert "未擷取照片，也未執行照片 OCR" in script
+    assert "function handleInvoiceQrPair(codes)" in script
+
+
+def test_invoice_merchant_name_is_looked_up_by_seller_tax_id_and_remains_editable():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+        page = client.get("/")
+
+    assert "lookupMerchantNameByTaxId(fields.sellerTaxId)" in script
+    assert "/api/public/merchant-lookup/" in script
+    assert 'bindManualReviewSource(merchantInput, "merchant")' in script
+    assert "來源：政府登記資料，請核對門市名稱" in script
+    assert "查詢失敗不影響其他欄位" in script
+    assert "電子發票會依賣方統編查詢；結果可修改" in page.text
+
+
+def test_public_merchant_lookup_rejects_invalid_tax_ids():
+    with TestClient(app) as client:
+        response = client.get("/api/public/merchant-lookup/not-a-tax-id")
+
+    assert response.status_code == 422
+
+
+def test_public_merchant_lookup_uses_the_registered_company_name(monkeypatch):
+    import json
+    from io import BytesIO
+    import main
+
+    def fake_urlopen(request, timeout=3.0):
+        assert "data.gcis.nat.gov.tw/od/data/api/" in request.full_url
+        assert "Business_Accounting_NO" in request.full_url
+        assert timeout == 3.0
+        return BytesIO(json.dumps([{
+            "Company_Name": "測試商家股份有限公司",
+            "Company_Status_Desc": "核准設立"
+        }]).encode("utf-8"))
+
+    monkeypatch.setattr(main, "urlopen", fake_urlopen)
+    with TestClient(app) as client:
+        response = client.get("/api/public/merchant-lookup/20828393")
+
+    assert response.status_code == 200
+    assert response.json()["found"] is True
+    assert response.json()["name"] == "測試商家股份有限公司"
+    assert response.json()["source"] == "經濟部商工行政資料開放平台"
