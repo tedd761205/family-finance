@@ -477,10 +477,8 @@ function renderTransactions() {
   }
 }
 
-async function loadTransactions(options={}) {
+async function loadTransactions() {
   if(!selectedFamilyId)return false;
-  const append = options?.append === true;
-  const offset = append ? transactionRows.length : 0;
   $("clear-transaction-filters").disabled = !transactionFiltersActive();
   if (!validateDateRange(
     "transaction-filter-start",
@@ -490,11 +488,9 @@ async function loadTransactions(options={}) {
   )) return false;
   clearNotice("transaction-notice");
   $("transactions-loading").classList.remove("hidden");
-  if (append) $("load-more-transactions").disabled = true;
   try {
-    const result=await api("/transactions?"+transactionQuery(offset));
-    const incomingRows=result.transactions||[];
-    transactionRows=append ? [...transactionRows,...incomingRows] : incomingRows;
+    const result=await api("/transactions?"+transactionQuery());
+    transactionRows=result.transactions||[];
     transactionTotal=Number.isFinite(Number(result.total))
       ? Math.max(0,Number(result.total))
       : transactionRows.length;
@@ -505,7 +501,35 @@ async function loadTransactions(options={}) {
     return false;
   } finally {
     $("transactions-loading").classList.add("hidden");
-    if (append) $("load-more-transactions").disabled = false;
+  }
+}
+
+async function loadMoreTransactions() {
+  if(!selectedFamilyId)return false;
+  if (!validateDateRange(
+    "transaction-filter-start",
+    "transaction-filter-end",
+    "transaction-notice",
+    "收支紀錄"
+  )) return false;
+  clearNotice("transaction-notice");
+  $("transactions-loading").classList.remove("hidden");
+  $("load-more-transactions").disabled = true;
+  try {
+    const result=await api("/transactions?"+transactionQuery(transactionRows.length));
+    const incomingRows=result.transactions||[];
+    transactionRows=[...transactionRows,...incomingRows];
+    transactionTotal=Number.isFinite(Number(result.total))
+      ? Math.max(0,Number(result.total))
+      : transactionRows.length;
+    renderTransactions();
+    return true;
+  } catch(error) {
+    notice("transaction-notice","收支紀錄載入失敗："+error.message,"error");
+    return false;
+  } finally {
+    $("transactions-loading").classList.add("hidden");
+    $("load-more-transactions").disabled = false;
   }
 }
 
@@ -798,7 +822,7 @@ $("transaction-search-clear").addEventListener("click",()=>{
   loadTransactions();
   $("transaction-search").focus();
 });
-$("load-more-transactions").addEventListener("click",()=>loadTransactions({append:true}));
+$("load-more-transactions").addEventListener("click",loadMoreTransactions);
 document.querySelectorAll("[data-transaction-range]").forEach((button)=>{
   button.addEventListener("click",()=>applyTransactionQuickRange(button.dataset.transactionRange));
 });
