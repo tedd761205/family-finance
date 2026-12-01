@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261201-5">
-  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-5">
+  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-6">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -516,6 +516,11 @@
         <div id="transactions-empty" class="empty-state hidden"><div class="empty-icon">＋</div><h3 id="transaction-empty-title">尚無收支紀錄</h3><p id="transaction-empty-description" class="muted">新增第一筆收入或支出，開始記錄家庭財務。</p></div>
         <div id="transaction-form-panel" class="subpanel hidden">
           <h3 id="transaction-form-title">新增收支</h3>
+          <div id="transaction-edit-review" class="transaction-edit-review hidden" aria-live="polite">
+            <strong class="transaction-edit-review-heading">修改前後比較</strong>
+            <div id="transaction-edit-review-rows" class="transaction-edit-review-rows"></div>
+            <p class="transaction-edit-review-note">金額、類型、日期或分類變更時，儲存前會再次確認；帳戶維持原帳戶。</p>
+          </div>
           <form id="transaction-form">
             <div class="account-form-grid">
               <label class="field">收支類型<select id="transaction-type" required><option value="expense">支出</option><option value="income">收入</option></select></label>
@@ -952,7 +957,7 @@
       window.setTimeout(() => panel.classList.remove("hidden"), 1800);
     })();
   </script>
-  <script src="/static/app.js?v=20261201-8" defer></script>
+  <script src="/static/app.js?v=20261201-9" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>

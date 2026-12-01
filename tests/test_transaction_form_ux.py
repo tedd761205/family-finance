@@ -49,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261201-8" in page.text
+    assert "/static/app.js?v=20261201-9" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261201-8" in page.text
+    assert "/static/app.js?v=20261201-9" in page.text
 
 
 
@@ -275,7 +275,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261201-8" in page.text
+    assert "/static/app.js?v=20261201-9" in page.text
     assert "/static/styles.css?v=20261201-5" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
@@ -305,3 +305,43 @@ def test_transaction_duplicate_shortcut_prefills_a_safe_new_record_without_reusi
     assert 'copy.textContent="複製"' in script
     assert "startDuplicateTransaction(item)" in script
     assert "method:\"POST\"" in script
+
+
+def test_transaction_edit_review_previews_material_changes_and_confirms_before_patch():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/app.js").text
+        styles = client.get("/static/transaction-list.css").text
+
+    assert page.status_code == 200
+    assert 'id="transaction-edit-review"' in page.text
+    assert 'id="transaction-edit-review-rows"' in page.text
+    assert "function getTransactionEditReviewRows()" in script
+    assert "function renderTransactionEditReview()" in script
+    assert "editingTransactionOriginal={" in script
+    assert "transactionEditAmountLabel(original.amount, original.currency_code)" in script
+    assert 'label: "收支類型"' in script
+    assert 'label: "日期"' in script
+    assert 'label: "分類"' in script
+    assert "const importantChanges=getTransactionEditReviewRows().filter(row=>row.changed);" in script
+    assert "if(!window.confirm(confirmation))return;" in script
+    assert "帳戶維持原帳戶" in page.text
+    assert "transaction-edit-review-item.is-changed" in styles
+    assert "@media (max-width: 420px)" in styles
+
+
+def test_transaction_edit_confirmation_ignores_description_only_changes():
+    with TestClient(app) as client:
+        script = client.get("/static/app.js").text
+
+    start = script.index("function getTransactionEditReviewRows()")
+    end = script.index("function renderTransactionEditReview()", start)
+    review = script[start:end]
+
+    assert 'label: "金額"' in review
+    assert 'label: "收支類型"' in review
+    assert 'label: "日期"' in review
+    assert 'label: "分類"' in review
+    assert "description" not in review
+    assert "external_reference" not in review
+    assert "transaction-account" not in review

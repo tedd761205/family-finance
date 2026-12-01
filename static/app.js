@@ -159,7 +159,9 @@ init();
 // G-02-03：收入與支出交易管理
 // --------------------------------------------------
 let editingTransactionId = null;
+let editingTransactionOriginal = null;
 let transactionRows = [];
+
 let transactionTotal = 0;
 let transactionSummary = [];
 let transactionAccounts = [];
@@ -879,14 +881,19 @@ transactionFormElement?.addEventListener("input", () => {
 });
 transactionFormElement?.addEventListener("change", () => {
   transactionFormTouched = true;
+  renderTransactionEditReview();
 });
+transactionFormElement?.addEventListener("input", renderTransactionEditReview);
 transactionFormElement?.addEventListener("reset", () => {
   transactionFormTouched = false;
 });
 
 function resetTransactionForm() {
   editingTransactionId=null;
+  editingTransactionOriginal=null;
   $("transaction-form").reset();
+  $("transaction-edit-review")?.classList.add("hidden");
+  $("transaction-edit-review-rows")?.replaceChildren();
   $("transaction-form-title").textContent="新增收支";
   $("transaction-submit").textContent="新增紀錄";
   $("transaction-type").disabled=false;
@@ -935,6 +942,102 @@ function startDuplicateTransaction(item) {
   notice("transaction-notice","已帶入類型、帳戶、金額、分類與說明；日期已改為今天，請確認後再新增。","success");
 }
 
+function transactionEditCategoryLabel(categoryId) {
+  if (categoryId === null || categoryId === undefined || categoryId === "") return "未指定分類";
+  const option = Array.from($("transaction-category").options).find(item => item.value === String(categoryId));
+  return option?.textContent || ("既有分類 #" + categoryId);
+}
+
+function transactionEditAmountLabel(value, currency) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return String(value ?? "");
+  try {
+    return new Intl.NumberFormat("zh-TW", {
+      style: "currency",
+      currency: currency || "TWD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4
+    }).format(amount);
+  } catch {
+    return amount.toFixed(4) + " " + (currency || "");
+  }
+}
+
+function getTransactionEditReviewRows() {
+  if (!editingTransactionOriginal) return [];
+  const original = editingTransactionOriginal;
+  const currentAmount = $("transaction-amount").value;
+  const amountChanged = Number.isFinite(Number(currentAmount)) &&
+    Number(currentAmount).toFixed(4) !== Number(original.amount).toFixed(4);
+  const currentType = $("transaction-type").value;
+  const currentDate = $("transaction-date").value;
+  const currentCategoryId = $("transaction-category").value || "";
+  return [
+    {
+      label: "金額",
+      before: transactionEditAmountLabel(original.amount, original.currency_code),
+      after: transactionEditAmountLabel(currentAmount, original.currency_code),
+      changed: amountChanged
+    },
+    {
+      label: "收支類型",
+      before: transactionTypeLabel(original.transaction_type),
+      after: transactionTypeLabel(currentType),
+      changed: currentType !== original.transaction_type
+    },
+    {
+      label: "日期",
+      before: original.transaction_date,
+      after: currentDate,
+      changed: currentDate !== original.transaction_date
+    },
+    {
+      label: "分類",
+      before: original.category_label,
+      after: transactionEditCategoryLabel(currentCategoryId),
+      changed: currentCategoryId !== original.category_id
+    }
+  ];
+}
+
+function renderTransactionEditReview() {
+  const panel = $("transaction-edit-review");
+  const rowsContainer = $("transaction-edit-review-rows");
+  if (!panel || !rowsContainer) return;
+  if (!editingTransactionOriginal) {
+    panel.classList.add("hidden");
+    rowsContainer.replaceChildren();
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  rowsContainer.replaceChildren();
+  for (const row of getTransactionEditReviewRows()) {
+    const item = document.createElement("div");
+    item.className = "transaction-edit-review-item" + (row.changed ? " is-changed" : "");
+
+    const label = document.createElement("span");
+    label.className = "transaction-edit-review-label";
+    label.textContent = row.label;
+
+    const values = document.createElement("div");
+    values.className = "transaction-edit-review-values";
+    const before = document.createElement("span");
+    before.className = "transaction-edit-review-before";
+    before.textContent = row.before;
+    const arrow = document.createElement("span");
+    arrow.className = "transaction-edit-review-arrow";
+    arrow.textContent = "→";
+    const after = document.createElement("strong");
+    after.className = "transaction-edit-review-after";
+    after.textContent = row.after;
+
+    values.append(before, arrow, after);
+    item.append(label, values);
+    rowsContainer.append(item);
+  }
+}
+
 function startEditTransaction(item) {
   editingTransactionId=item.id;
   $("transaction-form-title").textContent="修改收支";
@@ -951,7 +1054,16 @@ function startEditTransaction(item) {
   setPurchaseItems(item.purchase_items||[], { autoAmount: false });
   setPurchaseItemsVisibility();
   populateTransactionCategories(item.transaction_type,item.category_id);
+  editingTransactionOriginal={
+    transaction_type:item.transaction_type,
+    amount:String(item.amount),
+    transaction_date:transactionDateInput(item.transaction_date),
+    category_id:item.category_id==null?"":String(item.category_id),
+    category_label:transactionEditCategoryLabel(item.category_id),
+    currency_code:item.currency_code
+  };
   renderRecentTransactionDescriptionShortcuts();
+  renderTransactionEditReview();
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -1053,6 +1165,17 @@ $("transaction-form").addEventListener("submit",async(event)=>{
       purchase_items:type==="expense"?readPurchaseItems():[]
     };
     if(wasEditing) {
+      const importantChanges=getTransactionEditReviewRows().filter(row=>row.changed);
+      if(importantChanges.length) {
+        const confirmation=[
+          "即將修改以下重要欄位：",
+          ...importantChanges.map(row=>row.label+"："+row.before+" → "+row.after),
+          "",
+          "儲存後會更新這筆收支紀錄，並留下稽核紀錄。",
+          "按「確定」繼續；按「取消」不會儲存。"
+        ].join("\n");
+        if(!window.confirm(confirmation))return;
+      }
       delete payload.currency_code;
       await api("/transactions/"+editingTransactionId+"?family_id="+selectedFamilyId,{method:"PATCH",body:JSON.stringify(payload)});
     } else {
