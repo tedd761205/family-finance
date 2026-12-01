@@ -449,7 +449,78 @@ function renderTransactionSummary() {
   }
 }
 
+
+function renderTransactionActiveFilters() {
+  const container = $("transaction-active-filters");
+  if (!container) return;
+  container.replaceChildren();
+
+  const filters = [];
+  const addFilter = (label, clear) => filters.push({ label, clear });
+  const search = $("transaction-search").value.trim();
+  const type = $("transaction-filter-type").value;
+  const accountId = $("transaction-filter-account").value;
+  const start = $("transaction-filter-start").value;
+  const end = $("transaction-filter-end").value;
+
+  if (search) addFilter("搜尋：" + search, () => { $("transaction-search").value = ""; });
+  if (type) addFilter("類型：" + transactionTypeLabel(type), () => { $("transaction-filter-type").value = ""; });
+  if (accountId) {
+    const account = transactionAccounts.find(item => item.id === Number(accountId));
+    addFilter("帳戶：" + (account ? account.name : "帳戶 #" + accountId), () => {
+      $("transaction-filter-account").value = "";
+    });
+  }
+  if (start) addFilter("開始：" + start.replace(/-/g, "/"), () => {
+    $("transaction-filter-start").value = "";
+    setTransactionQuickRangeSelection("");
+  });
+  if (end) addFilter("結束：" + end.replace(/-/g, "/"), () => {
+    $("transaction-filter-end").value = "";
+    setTransactionQuickRangeSelection("");
+  });
+  if ($("transaction-include-voided").checked) {
+    addFilter("包含已作廢（摘要不計）", () => {
+      $("transaction-include-voided").checked = false;
+    });
+  }
+
+  if (!filters.length) {
+    container.classList.add("hidden");
+    return;
+  }
+
+  const heading = document.createElement("span");
+  heading.className = "transaction-active-filters-heading";
+  heading.textContent = "篩選中 " + filters.length + " 項";
+  container.appendChild(heading);
+
+  const chips = document.createElement("div");
+  chips.className = "transaction-active-filter-chips";
+  for (const filter of filters) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "transaction-active-filter-chip";
+    chip.textContent = filter.label + " ×";
+    chip.setAttribute("aria-label", "移除條件：" + filter.label);
+    chip.addEventListener("click", () => {
+      filter.clear();
+      loadTransactions();
+    });
+    chips.appendChild(chip);
+  }
+  container.appendChild(chips);
+
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "secondary small transaction-active-filters-clear";
+  clear.textContent = "清除全部";
+  clear.addEventListener("click", clearTransactionFilters);
+  container.appendChild(clear);
+}
+
 function renderTransactions() {
+  renderTransactionActiveFilters();
   renderTransactionSummary();
   const list=$("transactions-list");
   list.replaceChildren();
