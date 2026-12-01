@@ -22,6 +22,22 @@
   min-height: 46px;
   white-space: nowrap;
 }
+.transaction-quick-types {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  overflow-x: auto;
+  padding: 2px 0 3px;
+  scrollbar-width: thin;
+}
+.transaction-quick-types-label {
+  flex: 0 0 auto;
+  padding: 0 3px;
+  color: #557064;
+  font-size: 12px;
+  font-weight: 750;
+}
 .transaction-quick-ranges {
   display: flex;
   gap: 8px;
@@ -44,7 +60,9 @@
   cursor: pointer;
 }
 .transaction-quick-range.active,
-.transaction-quick-range[aria-pressed="true"] {
+.transaction-quick-range[aria-pressed="true"],
+.transaction-quick-type.active,
+.transaction-quick-type[aria-pressed="true"] {
   border-color: #3f826a;
   background: #e8f3ed;
   color: #245c48;
@@ -105,6 +123,13 @@
   .transaction-searchbar button {
     min-height: 44px;
     width: 100%;
+  }
+  .transaction-quick-types {
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .transaction-quick-types-label {
+    font-size: 12px;
   }
   .transaction-quick-ranges {
     gap: 7px;
