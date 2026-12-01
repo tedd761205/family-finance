@@ -926,7 +926,7 @@ def lookup_invoice_merchant_name(
         merchant_name = _lookup_public_merchant_name(tax_id)
     except Exception:
         logger.warning("Public merchant-name lookup failed for tax ID %s", tax_id, exc_info=True)
-        return {"found": False, "tax_id": tax_id, "merchant": None}
+        return {"found": False, "tax_id": tax_id, "merchant": None, "source": None}
 
     return {
         "found": bool(merchant_name),
