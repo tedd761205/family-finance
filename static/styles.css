@@ -2806,6 +2806,7 @@ body.invoice-camera-open{overflow:hidden}
   display: none !important;
 }
 #app-view.workspace-mode .workspace-family-bar {
+  display: flex !important;
   position: sticky;
   top: 6px;
   z-index: 35;
