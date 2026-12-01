@@ -592,14 +592,14 @@
     padding-top: 7px;
   }
   .transaction-card-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    display: flex;
     width: 100%;
     gap: 6px;
     margin-left: 0;
   }
   .transaction-card-actions button {
-    width: 100%;
+    flex: 1 1 0;
+    width: auto;
     min-width: 0;
     min-height: 40px;
     padding: 7px 5px;
