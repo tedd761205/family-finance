@@ -475,9 +475,9 @@ textarea:focus-visible {
   .app-navigation .app-nav-button { min-height: 48px; }
 }
 
-/* Keep the original all-functions dashboard visible on wide desktop screens. */
+/* Keep dashboard tools visible on overview, but never below an active workspace. */
 @media (min-width: 1201px) {
-  .more-tools-panel.hidden { display: block !important; }
+  #app-view:not(.workspace-mode) .more-tools-panel.hidden { display: block !important; }
 }
 
 /* Large touch-first tablets keep the side navigation even at wide resolutions. */
@@ -2794,5 +2794,169 @@ body.invoice-camera-open{overflow:hidden}
   }
   #transaction-form .form-actions button {
     min-height: 48px;
+  }
+}
+
+
+/* Compact workspace mode: remove dashboard-only height while keeping family context available. */
+.workspace-family-bar {
+  display: none;
+}
+#app-view.workspace-mode .kawaii-dashboard-banner {
+  display: none !important;
+}
+#app-view.workspace-mode .workspace-family-bar {
+  position: sticky;
+  top: 6px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  margin: 5px 0 9px;
+  padding: 6px 10px 6px 13px;
+  border: 1px solid #e2e9df;
+  border-radius: 12px;
+  background: rgba(255, 253, 248, .97);
+  box-shadow: 0 3px 12px rgba(74, 93, 74, .07);
+  backdrop-filter: blur(10px);
+}
+.workspace-family-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #426452;
+  font-size: 13px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app-view.workspace-mode .family-panel {
+  display: none;
+}
+#app-view.workspace-mode.workspace-family-open .family-panel {
+  display: block;
+  margin: 5px 0 10px;
+  padding: 12px 14px;
+  scroll-margin-top: 54px;
+}
+#app-view.workspace-mode.workspace-family-open .family-panel > .section-heading {
+  align-items: center;
+  gap: 8px;
+}
+#app-view.workspace-mode.workspace-family-open .family-panel > .section-heading p {
+  display: none;
+}
+#app-view.workspace-mode.workspace-family-open .family-list {
+  display: flex;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 2px 0 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+#app-view.workspace-mode.workspace-family-open .family-card {
+  flex: 0 0 auto;
+  min-width: 130px;
+  padding: 8px 11px;
+  border-radius: 10px;
+}
+#app-view.workspace-mode.workspace-family-open .family-card strong {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+#app-view.workspace-mode.workspace-family-open .family-card span {
+  font-size: 11px;
+}
+#app-view.workspace-mode.workspace-family-open .create-family {
+  display: none;
+}
+#app-view.workspace-mode .welcome-row {
+  align-items: center;
+  margin: 8px 0 8px;
+}
+#app-view.workspace-mode .welcome-row .eyebrow,
+#app-view.workspace-mode .welcome-row .muted {
+  display: none;
+}
+#app-view.workspace-mode .welcome-row h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+#app-view.workspace-mode .welcome-row .secondary {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+#app-view.workspace-mode .workspace-shortcuts {
+  position: sticky;
+  top: 54px;
+  z-index: 30;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+#app-view.workspace-mode .workspace-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+#app-view.workspace-mode .workspace-shortcut {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+#app-view.workspace-mode > .panel:not(.family-panel) {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  #app-view.workspace-mode {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  #app-view.workspace-mode .welcome-row {
+    margin: 5px 0 7px;
+  }
+  #app-view.workspace-mode .workspace-family-bar {
+    top: 3px;
+    min-height: 38px;
+    margin: 3px 0 7px;
+    padding: 5px 8px 5px 11px;
+  }
+  #app-view.workspace-mode .workspace-family-name {
+    font-size: 12px;
+  }
+  #app-view.workspace-mode .workspace-shortcuts {
+    top: 48px;
+    margin-bottom: 7px;
+    padding: 5px 6px;
+  }
+  #app-view.workspace-mode .workspace-shortcuts-label {
+    display: none;
+  }
+  #app-view.workspace-mode .workspace-shortcut {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  #app-view.workspace-mode > .panel:not(.family-panel) {
+    padding: 15px 12px;
+    margin: 7px 0 18px;
+    border-radius: 14px;
+  }
+  #app-view.workspace-mode .accounts-heading {
+    gap: 8px 10px;
+    margin: -4px -4px 12px;
+    padding: 11px 12px 9px;
+    border-radius: 14px;
+  }
+  #app-view.workspace-mode .accounts-heading h2 {
+    font-size: 19px;
+  }
+  #app-view.workspace-mode .accounts-heading p.muted {
+    font-size: 11px;
+    line-height: 1.5;
   }
 }
