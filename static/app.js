@@ -191,7 +191,7 @@ function rememberRecentTransactionDefaults(accountId, type, categoryId, descript
     if (categoryId && (type === "income" || type === "expense")) {
       saved.categories[type] = Number(categoryId);
     }
-    const descriptionText = String(description || "").trim().replace(/\\s+/g, " ").slice(0, 80);
+    const descriptionText = String(description || "").trim().replace(/[\s]+/g, " ").slice(0, 80);
     if (descriptionText && (type === "income" || type === "expense")) {
       const previous = Array.isArray(saved.descriptions[type]) ? saved.descriptions[type] : [];
       const key = descriptionText.toLowerCase();
