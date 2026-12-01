@@ -673,7 +673,8 @@ function focusUpdatedTransaction(transactionId) {
     .find(item => item.dataset.transactionId === String(normalizedId));
   if (!card) return false;
 
-  card.scrollIntoView({behavior:"smooth",block:"center"});
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  card.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"});
   card.classList.add("transaction-card-recently-updated");
   const badges = card.querySelector(".transaction-card-badges");
   const marker = document.createElement("span");
