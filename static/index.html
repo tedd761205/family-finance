@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261201-5">
-  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-2">
+  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-3">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -497,6 +497,7 @@
             <button class="secondary small" id="clear-transaction-filters" type="button" disabled>清除全部篩選</button>
           </div>
         </details>
+        <div id="transaction-active-filters" class="transaction-active-filters hidden" aria-live="polite"></div>
         <div class="transaction-list-toolbar">
           <div class="accounts-summary"><strong id="transactions-count">0 筆紀錄</strong><span class="muted tiny">金額摘要依幣別分開計算；作廢紀錄不納入。</span></div>
           <label class="transaction-sort-control">排序
@@ -951,7 +952,7 @@
       window.setTimeout(() => panel.classList.remove("hidden"), 1800);
     })();
   </script>
-  <script src="/static/app.js?v=20261201-4" defer></script>
+  <script src="/static/app.js?v=20261201-5" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
