@@ -116,8 +116,9 @@ test("reads a 53-character legacy POS left header as partial data without claimi
   assert.equal(result.totalItemCount, 2);
   assert.deepEqual(result.items, [
     { name: "3.蒜香嫩雞胸鍋", quantity: 2, unitPrice: 200 },
-    { name: "牛奶鍋", quantity: 1, unitPrice: 210 }
+    { name: "14.南瓜牛奶鍋", quantity: 1, unitPrice: 210 }
   ]);
+  assert.equal(result.supplementalNotes, "");
   assert.equal(result.itemsTotal, 610);
   assert.equal(result.itemsTotalMatches, true);
   assert.equal(result.qrFormatComplete, false);
@@ -135,6 +136,26 @@ test("parseReceiptData detects a partial left QR without a side label and merges
   assert.equal(result.amount, "610");
   assert.equal(result.date, "2026-09-28");
   assert.equal(result.items.length, 2);
+  assert.equal(result.itemsTotalMatches, true);
+});
+
+test("preserves ordinary supplemental text instead of merging it into the next QR product", () => {
+  const fixedHeader = [
+    "EF12345678",
+    "1151126",
+    "1234",
+    "00000000",
+    "000000C8",
+    "00000000",
+    "12345678",
+    "AAAAAAAAAAAAAAAAAAAAAAAA"
+  ].join("");
+  const left = fixedHeader + ":**********:2:2:1::第一品:1:100:促銷文字";
+  const right = "**第二品:1:100";
+  const result = parser.parseTaiwanInvoiceQr(left, right);
+
+  assert.deepEqual(result.items.map((item) => item.name), ["第一品", "第二品"]);
+  assert.equal(result.supplementalNotes, "促銷文字");
   assert.equal(result.itemsTotalMatches, true);
 });
 
