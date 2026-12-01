@@ -27,7 +27,7 @@ def test_transaction_search_and_pagination_controls_are_served():
     assert "TRANSACTION_PAGE_SIZE = 50" in script.text
     assert 'params.set("search",search)' in script.text
     assert "function applyTransactionQuickRange(range)" in script.text
-    assert 'loadTransactions({append:true})' in script.text
+    assert 'addEventListener("click",loadMoreTransactions)' in script.text
     assert ".transaction-searchbar" in stylesheet.text
     assert "@media (max-width: 600px)" in stylesheet.text
 
