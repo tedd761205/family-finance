@@ -1,5 +1,8 @@
 
+import json
 import os
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -140,6 +143,103 @@ def app_config():
         ).strip().lower() in {"1", "true", "yes", "on"},
     }
 
+
+
+# --------------------------------------------------
+# Public merchant-name lookup (Taiwan business registry)
+# --------------------------------------------------
+
+def _query_gcis_registry(dataset_id: str, filter_field: str, tax_id: str):
+    """Query the Ministry of Economic Affairs' public business registry API."""
+    query = urlencode(
+        {
+            "$format": "json",
+            "$filter": f"{filter_field} eq {tax_id}",
+            "$skip": 0,
+            "$top": 1,
+        }
+    )
+    request = Request(
+        f"https://data.gcis.nat.gov.tw/od/data/api/{dataset_id}?{query}",
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "FamilyFinance/1.0 (public business registry lookup)",
+        },
+    )
+    with urlopen(request, timeout=3.0) as response:
+        payload = json.loads(response.read().decode("utf-8-sig"))
+
+    if isinstance(payload, list):
+        return [item for item in payload if isinstance(item, dict)]
+    if isinstance(payload, dict):
+        for key in ("data", "Data", "results", "Results"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return [item for item in value if isinstance(item, dict)]
+        return [payload]
+    return []
+
+
+def _lookup_public_merchant(tax_id: str):
+    # App 3 supplies the registered company name; the commercial registry
+    # endpoint covers sole proprietorships and other registered businesses.
+    sources = (
+        (
+            "236EE382-4942-41A9-BD03-CA0709025E7C",
+            "Business_Accounting_NO",
+            "Company_Name",
+            "Company_Status_Desc",
+            "公司登記",
+        ),
+        (
+            "426D5542-5F05-43EB-83F9-F1300F14E1F1",
+            "President_No",
+            "Business_Name",
+            "Business_Current_Status_Desc",
+            "商業登記",
+        ),
+    )
+    successful_queries = 0
+    for dataset_id, filter_field, name_field, status_field, registry_type in sources:
+        try:
+            records = _query_gcis_registry(dataset_id, filter_field, tax_id)
+            successful_queries += 1
+        except Exception:
+            # Government public-data services may occasionally be unavailable.
+            # A lookup failure must never prevent the user from reviewing an invoice.
+            continue
+        for record in records:
+            name = str(record.get(name_field) or "").strip()
+            if name:
+                return {
+                    "found": True,
+                    "tax_id": tax_id,
+                    "name": name[:100],
+                    "registry_type": registry_type,
+                    "status": str(record.get(status_field) or "").strip() or None,
+                    "source": "經濟部商工行政資料開放平台",
+                }
+
+    return {
+        "found": False,
+        "unavailable": successful_queries == 0,
+        "tax_id": tax_id,
+        "name": None,
+        "message": (
+            "官方登記資料服務暫時無法連線。"
+            if successful_queries == 0
+            else "查無可用的公司或商業登記名稱。"
+        ),
+    }
+
+
+@app.get("/api/public/merchant-lookup/{tax_id}")
+def public_merchant_lookup(tax_id: str):
+    """Resolve a seller tax ID to a public registered company/business name."""
+    normalized = str(tax_id or "").strip()
+    if len(normalized) != 8 or not normalized.isdigit() or normalized == "00000000":
+        raise HTTPException(status_code=422, detail="賣方統一編號必須為 8 碼數字。")
+    return _lookup_public_merchant(normalized)
 
 # --------------------------------------------------
 # Health Check
