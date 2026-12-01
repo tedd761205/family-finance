@@ -461,7 +461,7 @@ def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo(
     assert "captureInvoiceCameraFrame" not in handler
     assert "handleFile(" not in handler
     assert "未擷取照片，也未執行照片 OCR" in script
-    assert "function handleInvoiceQrPair(codes)" in script
+    assert "function handleInvoiceQrPair(codes, options = {})" in script
 
 
 def test_invoice_merchant_name_is_looked_up_by_seller_tax_id_and_remains_editable():
