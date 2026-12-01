@@ -603,7 +603,7 @@ function renderTransactions() {
     }
     bottom.append(badges);
 
-    const managed=item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null;
+    const managed=item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null||item.is_einvoice_managed===true;
     if(!item.is_voided&&!managed) {
       const actions=document.createElement("div");
       actions.className="transaction-card-actions";
@@ -627,7 +627,9 @@ function renderTransactions() {
     } else if(managed&&!item.is_voided) {
       const hint=document.createElement("p");
       hint.className="transaction-managed-hint";
-      hint.textContent="此筆紀錄由轉帳／繳款功能管理，請至對應功能修改或作廢。";
+      hint.textContent=item.is_einvoice_managed===true
+        ? "此筆紀錄由電子發票付款管理，請至「電子發票」功能的入帳／付款紀錄操作。"
+        : "此筆紀錄由轉帳／繳款功能管理，請至對應功能修改或作廢。";
       bottom.append(hint);
     }
     card.append(bottom);
@@ -894,6 +896,7 @@ function resetTransactionForm() {
   $("transaction-form").reset();
   $("transaction-edit-review")?.classList.add("hidden");
   $("transaction-edit-review-rows")?.replaceChildren();
+  clearNotice("transaction-form-notice");
   $("transaction-form-title").textContent="新增收支";
   $("transaction-submit").textContent="新增紀錄";
   $("transaction-type").disabled=false;
@@ -911,7 +914,7 @@ function resetTransactionForm() {
 function startDuplicateTransaction(item) {
   if(!item||item.is_voided||
     (item.transaction_type!=="income"&&item.transaction_type!=="expense")) return;
-  const managed=item.transfer_id!=null||item.credit_card_payment_id!=null||item.bill_payment_id!=null;
+  const managed=item.transfer_id!=null||item.credit_card_payment_id!=null||item.bill_payment_id!=null||item.is_einvoice_managed===true;
   if(managed) return;
   if(!confirmDiscardTransactionForm("放棄目前內容並複製這筆紀錄")) return;
 
@@ -1040,6 +1043,7 @@ function renderTransactionEditReview() {
 
 function startEditTransaction(item) {
   editingTransactionId=item.id;
+  clearNotice("transaction-form-notice");
   $("transaction-form-title").textContent="修改收支";
   $("transaction-submit").textContent="儲存修改";
   $("transaction-type").value=item.transaction_type;
@@ -1147,6 +1151,7 @@ $("transaction-form").addEventListener("submit",async(event)=>{
   const button=$("transaction-submit");
   button.disabled=true;
   clearNotice("transaction-notice");
+  clearNotice("transaction-form-notice");
   try {
     const account=transactionAccounts.find(row=>row.id===Number($("transaction-account").value));
     if(!account)throw new Error("請選擇有效帳戶。");
@@ -1190,7 +1195,12 @@ $("transaction-form").addEventListener("submit",async(event)=>{
     await loadAccounts();
     notice("transaction-notice",refreshed?(wasEditing?"收支紀錄已更新。":"收支紀錄已新增。"):"資料已儲存，但收支清單重新載入失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
-    notice("transaction-notice",error.message,"error");
+    const failedWhileEditing=Boolean(editingTransactionId);
+    const message=(failedWhileEditing?"修改未成功，原紀錄沒有變更。":"新增未成功。")+" "+error.message;
+    $("transaction-form-panel").classList.remove("hidden");
+    notice("transaction-form-notice",message,"error");
+    notice("transaction-notice",message,"error");
+    $("transaction-form-notice").scrollIntoView({behavior:"smooth",block:"center"});
   } finally {
     button.disabled=false;
   }
