@@ -46,6 +46,7 @@ MERCHANT_LOOKUP_MAX_RESPONSE_BYTES = 512_000
 
 logger = logging.getLogger(__name__)
 _merchant_name_cache: dict[str, tuple[float, str | None]] = {}
+_merchant_address_cache: dict[str, tuple[float, str | None]] = {}
 _merchant_name_cache_lock = Lock()
 
 
@@ -103,6 +104,10 @@ def _lookup_public_merchant_name(tax_id: str) -> str | None:
         or _clean_registry_name(data.get("商業名稱"))
         or _clean_registry_name(data.get("分公司名稱"))
     )
+    merchant_address = (
+        _clean_registry_name(finance_data.get("營業地址"))
+        or _clean_registry_name(data.get("營業地址"))
+    )
 
     ttl = (
         MERCHANT_CACHE_TTL_SECONDS
@@ -117,11 +122,27 @@ def _lookup_public_merchant_name(tax_id: str) -> str | None:
             ]
             for key in expired:
                 _merchant_name_cache.pop(key, None)
+                _merchant_address_cache.pop(key, None)
         if len(_merchant_name_cache) >= MERCHANT_CACHE_MAX_ENTRIES:
-            _merchant_name_cache.pop(next(iter(_merchant_name_cache)))
-        _merchant_name_cache[tax_id] = (time.monotonic() + ttl, merchant_name)
+            oldest_key = next(iter(_merchant_name_cache))
+            _merchant_name_cache.pop(oldest_key, None)
+            _merchant_address_cache.pop(oldest_key, None)
+        expires_at = time.monotonic() + ttl
+        _merchant_name_cache[tax_id] = (expires_at, merchant_name)
+        _merchant_address_cache[tax_id] = (expires_at, merchant_address)
 
     return merchant_name
+
+
+def _cached_public_merchant_address(tax_id: str) -> str | None:
+    with _merchant_name_cache_lock:
+        cached = _merchant_address_cache.get(tax_id)
+        if not cached:
+            return None
+        if cached[0] <= time.monotonic():
+            _merchant_address_cache.pop(tax_id, None)
+            return None
+        return cached[1]
 
 
 def _persistence_enabled() -> bool:
@@ -926,12 +947,19 @@ def lookup_invoice_merchant_name(
         merchant_name = _lookup_public_merchant_name(tax_id)
     except Exception:
         logger.warning("Public merchant-name lookup failed for tax ID %s", tax_id, exc_info=True)
-        return {"found": False, "tax_id": tax_id, "merchant": None, "source": None}
+        return {
+            "found": False,
+            "tax_id": tax_id,
+            "merchant": None,
+            "merchant_address": None,
+            "source": None,
+        }
 
     return {
         "found": bool(merchant_name),
         "tax_id": tax_id,
         "merchant": merchant_name,
+        "merchant_address": _cached_public_merchant_address(tax_id),
         "source": "public_registry_g0v" if merchant_name else None,
     }
 

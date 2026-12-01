@@ -68,6 +68,9 @@
   const buyerTaxIdInput = $("local-receipt-buyer-tax-id");
   const itemsInput = $("local-receipt-items");
   const reviewHint = $("local-receipt-review-hint");
+  const invoiceDetailView = $("local-receipt-invoice-detail");
+  const invoiceEditDetails = $("local-receipt-invoice-edit");
+  const invoiceEditSummary = $("local-receipt-invoice-edit-summary");
   const reviewSourceHints = {
     merchant: $("local-receipt-merchant-source"),
     amount: $("local-receipt-amount-source"),
@@ -82,6 +85,7 @@
   let activeFile = null;
   let previewUrl = null;
   let parsedFields = null;
+  let merchantAddress = "";
   let isProcessing = false;
   let invoiceCameraStream = null;
   let invoiceCameraDeviceId = "";
@@ -545,8 +549,10 @@
       if (reviewSourceHints.merchant?.dataset.source === "manual") return;
 
       merchantInput.value = String(result.merchant).slice(0, 120);
+      merchantAddress = String(result.merchant_address || "").slice(0, 160);
       setReviewSource("merchant", "registry");
-      setStatus("已依賣方統編帶入公開登記的營業人名稱，請核對後再帶入記帳。");
+      updateReviewReadiness();
+      setStatus("已依賣方統編帶入公開登記的商家名稱及地址，請核對後再帶入記帳。");
     } catch (_error) {
       // A registry outage or timeout must not block QR review or manual entry.
     }
@@ -1172,6 +1178,7 @@
         reviewHint.textContent += " 商品小計與 QR 發票總額一致。";
       }
     }
+    renderInvoiceDetail(parsedFields);
     return ready;
   }
 
@@ -1204,7 +1211,10 @@
   }
 
   function bindManualReviewSource(input, field) {
-    input?.addEventListener("input", () => setReviewSource(field, "manual"));
+    input?.addEventListener("input", () => {
+      setReviewSource(field, "manual");
+      if (field === "merchant") merchantAddress = "";
+    });
   }
 
   bindManualReviewSource(merchantInput, "merchant");
@@ -1212,9 +1222,133 @@
   bindManualReviewSource(dateInput, "date");
   bindManualReviewSource(invoiceNumberInput, "invoiceNumber");
 
+  function formatInvoiceMoney(value) {
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return "NT$ —";
+    return "NT$ " + amount.toLocaleString("zh-TW", {
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function invoicePeriodFromDate(value) {
+    const match = String(value || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (!match) return "期別尚未取得";
+    const year = Number(match[1]) - 1911;
+    const month = Number(match[2]);
+    if (!Number.isFinite(year) || month < 1 || month > 12) return "期別尚未取得";
+    const firstMonth = Math.floor((month - 1) / 2) * 2 + 1;
+    return String(year) + "年" + String(firstMonth).padStart(2, "0") +
+      "-" + String(firstMonth + 1).padStart(2, "0") + "月";
+  }
+
+  function renderInvoiceDetail(fields) {
+    if (!invoiceDetailView) return;
+    const isElectronicInvoice = Boolean(fields && fields.hasElectronicQr);
+    invoiceDetailView.classList.toggle("hidden", !isElectronicInvoice);
+    if (!isElectronicInvoice) return;
+
+    const merchant = String(merchantInput?.value || "").trim();
+    const taxId = String(sellerTaxIdInput?.value || "").trim();
+    const invoiceNumber = String(invoiceNumberInput?.value || "").trim();
+    const invoiceDate = String(dateInput?.value || "").trim();
+    const amount = String(amountInput?.value || "").trim();
+    const displayMerchant = $("local-receipt-display-merchant");
+    const displayAddress = $("local-receipt-display-address");
+    const displayTaxId = $("local-receipt-display-tax-id");
+    const displayNumber = $("local-receipt-display-invoice-number");
+    const displayPeriod = $("local-receipt-display-period");
+    const displayDate = $("local-receipt-display-date");
+    const displayRandomCode = $("local-receipt-display-random-code");
+    const displayItems = $("local-receipt-display-items");
+    const displayItemCount = $("local-receipt-display-item-count");
+    const displayTotal = $("local-receipt-display-total");
+    const displayItemsCheck = $("local-receipt-display-items-check");
+    const displayNotes = $("local-receipt-display-notes");
+    const displayNotesText = $("local-receipt-display-notes-text");
+    const detailStatus = $("local-receipt-detail-status");
+
+    if (displayMerchant) displayMerchant.textContent = merchant || "商家名稱尚未取得";
+    if (displayAddress) displayAddress.textContent = merchantAddress || "登記地址尚未取得";
+    if (displayTaxId) displayTaxId.textContent = taxId ? "統一編號 " + taxId : "統一編號尚未取得";
+    if (displayNumber) displayNumber.textContent = invoiceNumber || "發票號碼尚未取得";
+    if (displayPeriod) displayPeriod.textContent = invoicePeriodFromDate(invoiceDate);
+    if (displayDate) {
+      displayDate.textContent = invoiceDate
+        ? "發票日期 " + invoiceDate.replace(/-/g, "/")
+        : "發票日期尚未取得";
+    }
+    if (displayRandomCode) displayRandomCode.textContent = fields.randomCode || "—";
+    if (displayTotal) displayTotal.textContent = formatInvoiceMoney(amount);
+
+    const items = Array.isArray(fields.items) ? fields.items : [];
+    if (displayItemCount) displayItemCount.textContent = items.length + " 項";
+    if (displayItems) {
+      displayItems.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "invoice-detail-empty";
+        empty.textContent = "這張發票沒有讀取到商品明細，仍可依總金額核對後帶入。";
+        displayItems.appendChild(empty);
+      } else {
+        for (const item of items) {
+          const quantity = Number(item.quantity);
+          const unitPrice = Number(item.unitPrice);
+          const lineTotal = Number.isFinite(quantity) && Number.isFinite(unitPrice)
+            ? quantity * unitPrice
+            : NaN;
+          const row = document.createElement("div");
+          row.className = "invoice-detail-item";
+          const copy = document.createElement("div");
+          copy.className = "invoice-detail-item-copy";
+          const name = document.createElement("strong");
+          name.textContent = String(item.name || "未命名商品");
+          const meta = document.createElement("span");
+          const quantityText = Number.isFinite(quantity) ? quantity : "—";
+          meta.textContent = "數量 ×" + quantityText + "　單價 " +
+            formatInvoiceMoney(item.unitPrice).replace(/^NT\$\s*/, "");
+          copy.append(name, meta);
+          const total = document.createElement("strong");
+          total.className = "invoice-detail-item-total";
+          total.textContent = formatInvoiceMoney(lineTotal).replace(/^NT\$\s*/, "$");
+          row.append(copy, total);
+          displayItems.appendChild(row);
+        }
+      }
+    }
+
+    if (displayItemsCheck) {
+      displayItemsCheck.classList.add("hidden");
+      displayItemsCheck.classList.remove("is-warning");
+      if (fields.itemsTotalMatches === true) {
+        displayItemsCheck.textContent = "✓ 商品明細小計與發票總額一致";
+        displayItemsCheck.classList.remove("hidden");
+      } else if (fields.itemsTotalMatches === false) {
+        displayItemsCheck.textContent = "請核對：商品明細小計與發票總額不同";
+        displayItemsCheck.classList.add("is-warning");
+        displayItemsCheck.classList.remove("hidden");
+      } else if (fields.qrWarnings?.length) {
+        displayItemsCheck.textContent = fields.qrWarnings.join("；");
+        displayItemsCheck.classList.add("is-warning");
+        displayItemsCheck.classList.remove("hidden");
+      }
+    }
+    const notes = String(fields.supplementalNotes || "").trim();
+    if (displayNotes) displayNotes.classList.toggle("hidden", !notes);
+    if (displayNotesText) displayNotesText.textContent = notes;
+    const validAmount = amount !== "" && Number.isFinite(Number(amount)) && Number(amount) > 0;
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(invoiceDate);
+    const ready = validAmount && validDate;
+    if (detailStatus) {
+      detailStatus.textContent = ready ? "可帶入記帳" : "尚待補齊資料";
+      detailStatus.classList.toggle("is-warning", !ready);
+    }
+  }
+
   function renderReview(fields) {
     if (!reviewPanel || !fields) return;
     merchantInput.value = fields.merchant || "";
+    merchantAddress = String(fields.merchantAddress || "");
     amountInput.value = fields.amount || "";
     dateInput.value = fields.date || "";
     invoiceNumberInput.value = fields.invoiceNumber || "";
@@ -1241,6 +1375,14 @@
     }
     receiptTypeSelect.value = "auto";
     reviewPanel.classList.remove("hidden");
+    if (invoiceEditDetails) {
+      invoiceEditDetails.open = !Boolean(fields.hasElectronicQr);
+    }
+    if (invoiceEditSummary) {
+      invoiceEditSummary.textContent = fields.hasElectronicQr
+        ? "編輯發票資料（需要修改時再展開）"
+        : "辨識結果，請核對後再帶入";
+    }
     updateReviewReadiness();
     if (!merchantInput.value.trim() && fields.hasElectronicQr) {
       setReviewSource("merchant", "none");
@@ -1355,6 +1497,7 @@
     if (window.clearReceiptCaptureReturn) window.clearReceiptCaptureReturn();
     activeFile = null;
     parsedFields = null;
+    merchantAddress = "";
     cameraInput.value = "";
     fileInput.value = "";
     textArea.value = "";

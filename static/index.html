@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261201-2">
+  <link rel="stylesheet" href="/static/styles.css?v=20261201-3">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -365,32 +365,89 @@
               <p class="tiny muted">若某一側顯示「尚未讀取」，代表這次掃描沒有取得該側內容；不會用另一側資料代替。</p>
             </details>
             <section id="local-receipt-review" class="local-receipt-review hidden" aria-label="辨識結果核對">
-              <div class="local-receipt-review-heading">
-                <strong>辨識結果，請核對後再帶入</strong>
-                <span class="tiny muted">欄位皆可修改</span>
+              <div id="local-receipt-invoice-detail" class="invoice-detail-view hidden" aria-label="發票明細">
+                <div class="invoice-detail-appbar">
+                  <strong>發票明細</strong>
+                  <span id="local-receipt-detail-status" class="invoice-detail-status" role="status" aria-live="polite">資料核對中</span>
+                </div>
+                <section class="invoice-detail-merchant" aria-label="商家資訊">
+                  <div class="invoice-detail-store-icon" aria-hidden="true">店</div>
+                  <div class="invoice-detail-store-copy">
+                    <strong id="local-receipt-display-merchant">商家名稱尚未取得</strong>
+                    <p id="local-receipt-display-address">登記地址尚未取得</p>
+                    <p id="local-receipt-display-tax-id" class="invoice-detail-tax-id">統一編號尚未取得</p>
+                  </div>
+                </section>
+                <section class="invoice-detail-meta" aria-label="發票資訊">
+                  <div class="invoice-detail-number-row">
+                    <strong id="local-receipt-display-invoice-number">發票號碼尚未取得</strong>
+                    <span id="local-receipt-display-period">期別尚未取得</span>
+                  </div>
+                  <p id="local-receipt-display-date">發票日期尚未取得</p>
+                  <div class="invoice-detail-meta-chips">
+                    <span class="invoice-detail-paper-chip">紙本</span>
+                    <span>隨機碼 <strong id="local-receipt-display-random-code">—</strong></span>
+                  </div>
+                </section>
+                <section class="invoice-detail-items" aria-label="商品明細">
+                  <div class="invoice-detail-items-heading">
+                    <strong>商品明細</strong>
+                    <span id="local-receipt-display-item-count">0 項</span>
+                  </div>
+                  <div id="local-receipt-display-items" class="invoice-detail-items-list"></div>
+                </section>
+                <section class="invoice-detail-total-row" aria-label="發票總額">
+                  <span>合計</span>
+                  <strong id="local-receipt-display-total">NT$ 0</strong>
+                </section>
+                <p id="local-receipt-display-items-check" class="invoice-detail-items-check hidden"></p>
+                <div id="local-receipt-display-notes" class="invoice-detail-notes hidden">
+                  <span>備註</span>
+                  <p id="local-receipt-display-notes-text"></p>
+                </div>
               </div>
-              <p id="local-receipt-review-hint" class="local-receipt-review-hint" role="status" aria-live="polite">請先確認總金額與消費日期，再帶入記帳表單。</p>
-              <div class="local-receipt-review-grid">
-                <label class="field local-receipt-merchant-field">商家名稱<input id="local-receipt-merchant" type="text" maxlength="100" placeholder="請確認或輸入商家名稱"><span id="local-receipt-merchant-source" class="tiny muted local-receipt-field-source">QR Code 不含商家名稱，請核對或自行填寫</span><span class="tiny muted">可依賣方統編至<a href="https://www.etax.nat.gov.tw/etwmain/online-service/publicity-inquiry/taxation-registration" target="_blank" rel="noopener noreferrer">財政部稅籍登記資料公示查詢</a>核對。</span></label>
-                <label class="field local-receipt-amount-field">總金額（必填）<input id="local-receipt-amount" type="number" min="0" step="0.01" placeholder="請確認金額"><span id="local-receipt-amount-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
-                <label class="field local-receipt-date-field">消費日期（必填）<input id="local-receipt-date" type="date"><span id="local-receipt-date-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
-              </div>
-              <details class="local-receipt-review-extra">
-                <summary>其他發票資料（發票號碼、統編）</summary>
-                <div class="local-receipt-review-extra-grid">
-                  <label class="field">發票號碼<input id="local-receipt-invoice-number" type="text" maxlength="20" placeholder="選填"><span id="local-receipt-invoice-number-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
-                  <label class="field">賣方統一編號<input id="local-receipt-seller-tax-id" type="text" inputmode="numeric" maxlength="10" placeholder="選填"></label>
-                  <label class="field">買方統一編號<input id="local-receipt-buyer-tax-id" type="text" inputmode="numeric" maxlength="10" placeholder="選填"></label>
+              <details id="local-receipt-invoice-edit" class="local-receipt-invoice-edit">
+                <summary id="local-receipt-invoice-edit-summary">編輯發票資料（需要修改時再展開）</summary>
+                <div class="local-receipt-invoice-edit-body">
+                  <div class="local-receipt-review-heading">
+                    <strong>辨識結果，請核對後再帶入</strong>
+                    <span class="tiny muted">欄位皆可修改</span>
+                  </div>
+                  <p id="local-receipt-review-hint" class="local-receipt-review-hint" role="status" aria-live="polite">請先確認總金額與消費日期，再帶入記帳表單。</p>
+                  <div class="local-receipt-review-grid">
+                    <label class="field local-receipt-merchant-field">商家名稱<input id="local-receipt-merchant" type="text" maxlength="100" placeholder="請確認或輸入商家名稱"><span id="local-receipt-merchant-source" class="tiny muted local-receipt-field-source">QR Code 不含商家名稱，請核對或自行填寫</span><span class="tiny muted">可依賣方統編至<a href="https://www.etax.nat.gov.tw/etwmain/online-service/publicity-inquiry/taxation-registration" target="_blank" rel="noopener noreferrer">財政部稅籍登記資料公示查詢</a>核對。</span></label>
+                    <label class="field local-receipt-amount-field">總金額（必填）<input id="local-receipt-amount" type="number" min="0" step="0.01" placeholder="請確認金額"><span id="local-receipt-amount-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
+                    <label class="field local-receipt-date-field">消費日期（必填）<input id="local-receipt-date" type="date"><span id="local-receipt-date-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
+                  </div>
+                  <details class="local-receipt-review-extra">
+                    <summary>其他發票資料（發票號碼、統編）</summary>
+                    <div class="local-receipt-review-extra-grid">
+                      <label class="field">發票號碼<input id="local-receipt-invoice-number" type="text" maxlength="20" placeholder="選填"><span id="local-receipt-invoice-number-source" class="tiny muted local-receipt-field-source">尚待辨識</span></label>
+                      <label class="field">賣方統一編號<input id="local-receipt-seller-tax-id" type="text" inputmode="numeric" maxlength="10" placeholder="選填"></label>
+                      <label class="field">買方統一編號<input id="local-receipt-buyer-tax-id" type="text" inputmode="numeric" maxlength="10" placeholder="選填"></label>
+                    </div>
+                  </details>
+                  <details class="local-receipt-items-details">
+                    <summary id="local-receipt-items-summary">商品明細預覽</summary>
+                    <label class="field">辨識到的商品明細（帶入後可逐項修改）
+                      <textarea id="local-receipt-items" rows="3" readonly placeholder="若發票 QR Code 有提供商品資料，會列在這裡"></textarea>
+                    </label>
+                  </details>
+                  <label class="field local-receipt-type-field">憑證種類
+                    <select id="local-receipt-type">
+                      <option value="auto">自動判斷</option>
+                      <option value="electronic_invoice">電子發票證明聯（QR Code）</option>
+                      <option value="two_part_invoice">二聯式統一發票</option>
+                      <option value="three_part_invoice">三聯式統一發票</option>
+                      <option value="receipt">一般收據</option>
+                      <option value="handwritten">手寫憑證</option>
+                    </select>
+                    <span class="tiny muted">系統會先自動判斷；判斷不準確時，可以在這裡自行更改。</span>
+                  </label>
                 </div>
               </details>
-              <details class="local-receipt-items-details">
-                <summary id="local-receipt-items-summary">商品明細預覽</summary>
-                <label class="field">辨識到的商品明細（帶入後可逐項修改）
-                  <textarea id="local-receipt-items" rows="3" readonly placeholder="若發票 QR Code 有提供商品資料，會列在這裡"></textarea>
-                </label>
-              </details>
             </section>
-            <details class="local-receipt-raw">
+                        <details class="local-receipt-raw">
               <summary>檢視原始辨識文字與 QR Code 內容</summary>
               <label class="field">原始辨識內容
                 <textarea id="local-receipt-text" rows="7" readonly placeholder="辨識完成後會顯示文字"></textarea>
@@ -855,8 +912,8 @@
   </script>
   <script src="/static/app.js?v=20261201-1" defer></script>
   <script src="/static/reconciliation.js" defer></script>
-  <script src="/static/local-receipt-parser.js?v=20261201-1" defer></script>
-  <script src="/static/local-receipt-ocr.js?v=20261201-4" defer></script>
+  <script src="/static/local-receipt-parser.js?v=20261201-2" defer></script>
+  <script src="/static/local-receipt-ocr.js?v=20261201-5" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261130-7" defer></script>
 </body>
 </html>

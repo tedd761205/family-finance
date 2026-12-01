@@ -2587,3 +2587,71 @@ body.invoice-camera-open{overflow:hidden}
   .local-receipt-review-grid{grid-template-columns:1fr}
   .local-receipt-review-grid .local-receipt-merchant-field{grid-column:auto}
 }
+
+
+/* Carrier-app inspired invoice detail view: visual receipt first, editable fields on demand. */
+.invoice-detail-view{overflow:hidden;margin:0 0 12px;border:1px solid #e4e5e2;border-radius:18px;background:#fff;color:#303a34;box-shadow:0 5px 18px rgba(38,54,43,.055)}
+.invoice-detail-appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid #f0f1ee;background:#fff}
+.invoice-detail-appbar>strong{font-size:18px;font-weight:850;letter-spacing:.02em}
+.invoice-detail-status{flex:0 0 auto;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#37674c;font-size:11px;font-weight:750}
+.invoice-detail-status.is-warning{background:#fff3df;color:#8a5a17}
+.invoice-detail-merchant{display:flex;align-items:flex-start;gap:13px;padding:19px 17px 15px}
+.invoice-detail-store-icon{display:grid;flex:0 0 42px;width:42px;height:42px;place-items:center;border:1px solid #e8ece8;border-radius:50%;background:#f7faf7;color:#4c765d;font-size:15px;font-weight:850}
+.invoice-detail-store-copy{min-width:0;flex:1}
+.invoice-detail-store-copy>strong{display:block;margin:1px 0 5px;color:#2c3831;font-size:18px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.invoice-detail-store-copy>p{margin:3px 0;color:#78827b;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.invoice-detail-store-copy>.invoice-detail-tax-id{color:#68736c;font-size:12px;font-variant-numeric:tabular-nums}
+.invoice-detail-meta{position:relative;margin:4px 12px 11px;padding:15px 14px;border-radius:13px;background:#f4f5f4}
+.invoice-detail-number-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.invoice-detail-number-row>strong{color:#2996b6;font-size:19px;font-weight:850;letter-spacing:.01em}
+.invoice-detail-number-row>span{color:#343e38;font-size:15px;font-weight:750}
+.invoice-detail-meta>p{margin:7px 0 9px;color:#505c54;font-size:14px;font-variant-numeric:tabular-nums}
+.invoice-detail-meta-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#737d76;font-size:12px}
+.invoice-detail-paper-chip{display:inline-flex;align-items:center;min-height:25px;padding:4px 11px;border-radius:18px;background:#e9a13f;color:#fff;font-size:12px;font-weight:800}
+.invoice-detail-meta-chips>span:not(.invoice-detail-paper-chip){padding:4px 8px;border-radius:8px;background:#fff;color:#657168}
+.invoice-detail-meta-chips strong{color:#3c4c41;font-variant-numeric:tabular-nums}
+.invoice-detail-items{padding:5px 17px 0}
+.invoice-detail-items-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.invoice-detail-items-heading>strong{color:#536159;font-size:13px;font-weight:800}
+.invoice-detail-items-heading>span{color:#89928b;font-size:11px}
+.invoice-detail-items-list{display:grid}
+.invoice-detail-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ecefeb}
+.invoice-detail-item-copy{min-width:0;flex:1}
+.invoice-detail-item-copy>strong{display:block;color:#505b54;font-size:15px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.invoice-detail-item-copy>span{display:block;margin-top:5px;color:#a0a7a1;font-size:12px;line-height:1.45}
+.invoice-detail-item-total{flex:0 0 auto;padding-top:2px;color:#6a746d;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.invoice-detail-empty{padding:16px 0;color:#7c877f;font-size:13px}
+.invoice-detail-total-row{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:20px 17px 17px;color:#303b34}
+.invoice-detail-total-row>span{font-size:15px;font-weight:650}
+.invoice-detail-total-row>strong{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums}
+.invoice-detail-items-check{margin:0 13px 10px;padding:8px 10px;border-radius:9px;background:#edf5ef;color:#477054;font-size:12px;line-height:1.5}
+.invoice-detail-items-check.is-warning{background:#fff4e3;color:#8a5e20}
+.invoice-detail-notes{margin:0 13px 13px;padding:12px;border:1px solid #ecefeb;border-radius:10px;background:#fbfcfb}
+.invoice-detail-notes>span{display:block;color:#79847c;font-size:11px;font-weight:750}
+.invoice-detail-notes>p{margin:5px 0 0;color:#4f5d53;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.local-receipt-invoice-edit{margin:11px 0 0;border:1px solid #dce7df;border-radius:13px;background:#fff}
+.local-receipt-invoice-edit>summary{display:flex;min-height:46px;align-items:center;padding:10px 13px;color:#315b46;font-size:13px;font-weight:800;cursor:pointer}
+.local-receipt-invoice-edit[open]>summary{border-bottom:1px solid #e6eee8}
+.local-receipt-invoice-edit-body{padding:13px}
+.local-receipt-invoice-edit-body>.local-receipt-review-heading{margin-bottom:8px}
+.local-receipt-invoice-edit-body .local-receipt-review-grid{grid-template-columns:1fr}
+.local-receipt-invoice-edit-body .local-receipt-review-grid .local-receipt-merchant-field{grid-column:1/-1}
+.local-receipt-invoice-edit-body .local-receipt-type-field{margin-top:10px}
+@media(max-width:760px){
+  .invoice-detail-view{margin-bottom:9px;border-radius:15px}
+  .invoice-detail-appbar{padding:12px 14px}
+  .invoice-detail-appbar>strong{font-size:17px}
+  .invoice-detail-merchant{padding:16px 14px 12px;gap:10px}
+  .invoice-detail-store-copy>strong{font-size:17px}
+  .invoice-detail-meta{margin:3px 9px 8px;padding:12px}
+  .invoice-detail-number-row>strong{font-size:18px}
+  .invoice-detail-items{padding:4px 14px 0}
+  .invoice-detail-item{padding:12px 0}
+  .invoice-detail-item-copy>strong{font-size:14px}
+  .invoice-detail-item-total{font-size:14px}
+  .invoice-detail-total-row{padding:16px 14px}
+  .invoice-detail-total-row>strong{font-size:22px}
+  .invoice-detail-items-check,.invoice-detail-notes{margin-left:9px;margin-right:9px}
+  .local-receipt-invoice-edit>summary{min-height:48px}
+  .local-receipt-invoice-edit-body{padding:11px}
+}
