@@ -72,16 +72,24 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'id="transaction-search-clear"' in page.text
     assert 'data-transaction-range="current-month"' in page.text
     assert 'data-transaction-range="previous-month"' in page.text
+    assert 'data-transaction-range="last-7-days"' in page.text
     assert 'data-transaction-range="last-30-days"' in page.text
+    assert 'data-transaction-type-filter=""' in page.text
+    assert 'data-transaction-type-filter="income"' in page.text
+    assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
-    assert '/static/transaction-list.css?v=20261201-7' in page.text
-    assert '/static/app.js?v=20261201-11' in page.text
+    assert '/static/transaction-list.css?v=20261201-8' in page.text
+    assert '/static/app.js?v=20261201-12' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
     assert "TRANSACTION_PAGE_SIZE = 50" in script.text
     assert 'params.set("search",search)' in script.text
     assert "function applyTransactionQuickRange(range)" in script.text
+    assert 'range === "last-7-days"' in script.text
+    assert "function applyTransactionQuickType(type)" in script.text
+    assert "function setTransactionQuickTypeSelection(type)" in script.text
+    assert 'addEventListener("click",()=>applyTransactionQuickType(button.dataset.transactionTypeFilter))' in script.text
     assert "function renderTransactionActiveFilters()" in script.text
     assert "renderTransactionActiveFilters();" in script.text
     assert 'id="transaction-active-filters"' in page.text
@@ -95,6 +103,8 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert ".transaction-card-actions button" in stylesheet.text
     assert 'addEventListener("click",loadMoreTransactions)' in script.text
     assert ".transaction-searchbar" in stylesheet.text
+    assert ".transaction-quick-types" in stylesheet.text
+    assert ".transaction-quick-type[aria-pressed=\"true\"]" in stylesheet.text
     assert "@media (max-width: 600px)" in stylesheet.text
 
 

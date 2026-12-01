@@ -353,6 +353,20 @@ function setTransactionQuickRangeSelection(range) {
   });
 }
 
+function setTransactionQuickTypeSelection(type) {
+  document.querySelectorAll("[data-transaction-type-filter]").forEach((button) => {
+    const active = button.dataset.transactionTypeFilter === type;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function applyTransactionQuickType(type) {
+  $("transaction-filter-type").value = type;
+  setTransactionQuickTypeSelection(type);
+  loadTransactions();
+}
+
 function clearTransactionFilters() {
   $("transaction-search").value = "";
   $("transaction-filter-type").value = "";
@@ -379,6 +393,8 @@ function applyTransactionQuickRange(range) {
   } else if (range === "previous-month") {
     start = new Date(end.getFullYear(), end.getMonth()-1, 1);
     rangeEnd = new Date(end.getFullYear(), end.getMonth(), 0);
+  } else if (range === "last-7-days") {
+    start.setDate(start.getDate()-6);
   } else if (range === "last-30-days") {
     start.setDate(start.getDate()-29);
   } else {
@@ -455,6 +471,7 @@ function renderTransactionSummary() {
 function renderTransactionActiveFilters() {
   const container = $("transaction-active-filters");
   if (!container) return;
+  setTransactionQuickTypeSelection($("transaction-filter-type").value);
   container.replaceChildren();
 
   const filters = [];
@@ -1158,6 +1175,9 @@ $("transaction-sort").addEventListener("change",()=>loadTransactions());
 $("load-more-transactions").addEventListener("click",loadMoreTransactions);
 document.querySelectorAll("[data-transaction-range]").forEach((button)=>{
   button.addEventListener("click",()=>applyTransactionQuickRange(button.dataset.transactionRange));
+});
+document.querySelectorAll("[data-transaction-type-filter]").forEach((button)=>{
+  button.addEventListener("click",()=>applyTransactionQuickType(button.dataset.transactionTypeFilter));
 });
 $("transaction-filter-type").addEventListener("change",()=>loadTransactions());
 $("transaction-filter-account").addEventListener("change",()=>loadTransactions());

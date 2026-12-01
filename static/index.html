@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261201-6">
-  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-7">
+  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-8">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -480,9 +480,16 @@
           <button class="primary small" id="transaction-search-submit" type="button">搜尋</button>
           <button class="secondary small" id="transaction-search-clear" type="button">清除文字</button>
         </div>
+        <div class="transaction-quick-types" role="group" aria-label="快速篩選收支類型">
+          <span class="transaction-quick-types-label">類型</span>
+          <button class="transaction-quick-range transaction-quick-type" type="button" data-transaction-type-filter="" aria-pressed="true">全部</button>
+          <button class="transaction-quick-range transaction-quick-type" type="button" data-transaction-type-filter="income" aria-pressed="false">收入</button>
+          <button class="transaction-quick-range transaction-quick-type" type="button" data-transaction-type-filter="expense" aria-pressed="false">支出</button>
+        </div>
         <div class="transaction-quick-ranges" role="group" aria-label="常用日期範圍">
           <button class="transaction-quick-range" type="button" data-transaction-range="current-month" aria-pressed="false">本月</button>
           <button class="transaction-quick-range" type="button" data-transaction-range="previous-month" aria-pressed="false">上月</button>
+          <button class="transaction-quick-range" type="button" data-transaction-range="last-7-days" aria-pressed="false">近 7 天</button>
           <button class="transaction-quick-range" type="button" data-transaction-range="last-30-days" aria-pressed="false">近 30 天</button>
         </div>
         <details class="transaction-filter-details">
@@ -958,7 +965,7 @@
       window.setTimeout(() => panel.classList.remove("hidden"), 1800);
     })();
   </script>
-  <script src="/static/app.js?v=20261201-11" defer></script>
+  <script src="/static/app.js?v=20261201-12" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
