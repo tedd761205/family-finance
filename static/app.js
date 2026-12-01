@@ -4224,6 +4224,7 @@ function setCompactWorkspaceMode(enabled){
     button.addEventListener("click",()=>{
       workspaceViews.forEach(view=>view.classList.add("hidden"));
       setCompactWorkspaceMode(false);
+      document.getElementById("family-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
       shortcuts.querySelectorAll(".workspace-shortcut").forEach(item=>{
         item.classList.remove("active");item.removeAttribute("aria-current");
       });
