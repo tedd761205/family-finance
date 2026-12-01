@@ -1192,7 +1192,7 @@
   async function lookupMerchantNameByTaxId(taxId) {
     const normalized = String(taxId || "").trim();
     const requestId = ++merchantLookupSequence;
-    if (!/^\\d{8}$/.test(normalized) || normalized === "00000000") {
+    if (!/^\d{8}$/.test(normalized) || normalized === "00000000") {
       setReviewSource("merchant", "none");
       return;
     }
