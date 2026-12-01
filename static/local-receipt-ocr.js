@@ -127,7 +127,8 @@
     invoiceScanButton.disabled = busy || Boolean(invoiceCameraStream);
     invoiceStopButton.disabled = busy || !invoiceCameraStream;
     if (invoiceCaptureButton) invoiceCaptureButton.disabled = busy || !invoiceCameraStream;
-    fillButton.disabled = busy || !hasReviewData();
+    fillButton.disabled = busy || !hasReviewData() ||
+      Boolean(parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed);
     clearButton.disabled = busy;
   }
 
@@ -1810,7 +1811,8 @@
     } finally {
       setBusy(false);
       if (parsedFields) {
-        fillButton.disabled = !hasReviewData();
+        fillButton.disabled = !hasReviewData() ||
+          Boolean(parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed);
         // Close the camera overlay first, then bring the actual review card into view.
         window.setTimeout(() => {
           const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
