@@ -550,28 +550,61 @@ function renderTransactions() {
     card.className="transaction-card"+(item.is_voided?" transaction-voided":"");
     const top=document.createElement("div");
     top.className="transaction-card-top";
+
     const main=document.createElement("div");
+    main.className="transaction-card-main";
+    const heading=document.createElement("div");
+    heading.className="transaction-card-heading";
+    const typeBadge=document.createElement("span");
+    typeBadge.className="transaction-type-badge "+(
+      item.transaction_type==="income"?"is-income":
+      item.transaction_type==="expense"?"is-expense":"is-opening"
+    );
+    typeBadge.textContent=transactionTypeLabel(item.transaction_type);
     const title=document.createElement("strong");
+    title.className="transaction-card-title";
     title.textContent=item.description||transactionTypeLabel(item.transaction_type);
-    const meta=document.createElement("p");
-    meta.className="muted tiny";
-    meta.textContent=[transactionTypeLabel(item.transaction_type),transactionDateInput(item.transaction_date),account?account.name:"帳戶 #"+item.account_id,category?category.name:"未分類"].join(" · ");
-    main.append(title,meta);
+    heading.append(typeBadge,title);
+
+    const meta=document.createElement("div");
+    meta.className="transaction-card-meta";
+    const date=document.createElement("span");
+    date.className="transaction-card-meta-item";
+    date.textContent=transactionDateInput(item.transaction_date);
+    const accountName=document.createElement("span");
+    accountName.className="transaction-card-meta-item";
+    accountName.textContent=account?account.name:"帳戶 #"+item.account_id;
+    meta.append(date,accountName);
+    main.append(heading,meta);
+
     const amount=document.createElement("strong");
-    amount.className="transaction-amount "+(item.transaction_type==="income"?"income":"expense");
+    const amountTone=item.transaction_type==="income"?"income":
+      item.transaction_type==="expense"?"expense":"opening_balance";
+    amount.className="transaction-amount "+amountTone;
     amount.textContent=(item.transaction_type==="expense"?"−":item.transaction_type==="income"?"+":"")+money(item.amount,item.currency_code);
     top.append(main,amount);
     card.append(top);
+
+    const bottom=document.createElement("div");
+    bottom.className="transaction-card-bottom";
+    const badges=document.createElement("div");
+    badges.className="transaction-card-badges";
+    const categoryBadge=document.createElement("span");
+    categoryBadge.className="transaction-category-badge";
+    categoryBadge.textContent="分類 · "+(category?category.name:"未分類");
+    badges.append(categoryBadge);
     if(item.is_voided) {
       const status=document.createElement("span");
       status.className="transaction-status";
       status.textContent="已作廢";
-      card.append(status);
+      badges.append(status);
     }
+    bottom.append(badges);
+
     const managed=item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null;
     if(!item.is_voided&&!managed) {
       const actions=document.createElement("div");
-      actions.className="account-actions";
+      actions.className="transaction-card-actions";
       const edit=document.createElement("button");
       edit.type="button";edit.className="secondary small";edit.textContent="修改";
       edit.addEventListener("click",()=>startEditTransaction(item));
@@ -579,13 +612,14 @@ function renderTransactions() {
       voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
       voidButton.addEventListener("click",()=>voidTransaction(item));
       actions.append(edit,voidButton);
-      card.append(actions);
+      bottom.append(actions);
     } else if(managed&&!item.is_voided) {
       const hint=document.createElement("p");
-      hint.className="tiny muted";
-      hint.textContent="此筆紀錄由轉帳／繳款功能管理，請至對應功能修改或作廢。";
-      card.append(hint);
+      hint.className="transaction-managed-hint";
+      hint.textContent="由轉帳／繳款功能管理";
+      bottom.append(hint);
     }
+    card.append(bottom);
     list.append(card);
   }
 }
