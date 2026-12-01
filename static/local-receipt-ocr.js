@@ -79,7 +79,6 @@
 
   let workerPromise = null;
   let worker = null;
-  let merchantLookupSequence = 0;
   let activeFile = null;
   let previewUrl = null;
   let parsedFields = null;
@@ -1167,8 +1166,6 @@
       qr: "來源：發票 QR Code",
       ocr: "來源：照片文字辨識候選，請核對",
       barcode: "來源：條碼辨識",
-      registry: "來源：政府登記資料，請核對門市名稱",
-      lookup: "正在依賣方統編查詢商家登記名稱…",
       none: "尚未辨識，請自行填寫",
       manual: "來源：手動修改"
     })[source] || "尚待核對";
@@ -1182,10 +1179,7 @@
   }
 
   function bindManualReviewSource(input, field) {
-    input?.addEventListener("input", () => {
-      if (field === "merchant") merchantLookupSequence += 1;
-      setReviewSource(field, "manual");
-    });
+    input?.addEventListener("input", () => setReviewSource(field, "manual"));
   }
 
   bindManualReviewSource(merchantInput, "merchant");
@@ -1193,48 +1187,8 @@
   bindManualReviewSource(dateInput, "date");
   bindManualReviewSource(invoiceNumberInput, "invoiceNumber");
 
-  async function lookupMerchantNameByTaxId(taxId) {
-    const normalized = String(taxId || "").trim();
-    const requestId = ++merchantLookupSequence;
-    if (!/^\d{8}$/.test(normalized) || normalized === "00000000") {
-      setReviewSource("merchant", "none");
-      return;
-    }
-
-    setReviewSource("merchant", "lookup");
-    try {
-      const response = await fetch("/api/public/merchant-lookup/" + encodeURIComponent(normalized), {
-        headers: { Accept: "application/json" }
-      });
-      if (!response.ok) throw new Error("merchant lookup unavailable");
-      const result = await response.json();
-      if (requestId !== merchantLookupSequence || merchantInput.value.trim()) return;
-
-      if (result && result.found && result.name) {
-        merchantInput.value = String(result.name).slice(0, 100);
-        setReviewSource("merchant", "registry");
-        if (reviewHint) {
-          reviewHint.textContent = "已依賣方統編查到登記名稱「" + merchantInput.value +
-            "」；登記名稱可能與實際門市招牌不同，請核對後再帶入。";
-        }
-      } else {
-        setReviewSource("merchant", "none");
-        if (reviewHint) {
-          reviewHint.textContent = "QR Code 不含商家名稱，統編也未查到可用名稱；請自行填寫。查詢結果不影響其他欄位與記帳。";
-        }
-      }
-    } catch (_error) {
-      if (requestId !== merchantLookupSequence || merchantInput.value.trim()) return;
-      setReviewSource("merchant", "none");
-      if (reviewHint) {
-        reviewHint.textContent = "QR Code 不含商家名稱，目前無法連線查詢登記資料；請自行填寫。查詢失敗不影響其他欄位。";
-      }
-    }
-  }
-
   function renderReview(fields) {
     if (!reviewPanel || !fields) return;
-    merchantLookupSequence += 1;
     merchantInput.value = fields.merchant || "";
     amountInput.value = fields.amount || "";
     dateInput.value = fields.date || "";
@@ -1253,9 +1207,7 @@
     receiptTypeSelect.value = "auto";
     reviewPanel.classList.remove("hidden");
     updateReviewReadiness();
-    if (!merchantInput.value.trim() && fields.sellerTaxId) {
-      void lookupMerchantNameByTaxId(fields.sellerTaxId);
-    } else if (!merchantInput.value.trim() && fields.hasElectronicQr) {
+    if (!merchantInput.value.trim() && fields.hasElectronicQr) {
       setReviewSource("merchant", "none");
     }
   }
@@ -1352,7 +1304,6 @@
   }
 
   function clearPhoto() {
-    merchantLookupSequence += 1;
     stopInvoiceScanner();
     stopLiveReceiptCamera();
     if (window.clearReceiptCaptureReturn) window.clearReceiptCaptureReturn();
