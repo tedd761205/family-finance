@@ -75,7 +75,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-range="last-30-days"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-5' in page.text
-    assert '/static/app.js?v=20261201-7' in page.text
+    assert '/static/app.js?v=20261201-8' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -148,3 +148,28 @@ def test_transaction_sort_and_currency_summary_use_all_matching_non_voided_rows(
     assert 'params.set("sort",sort)' in javascript
     assert 'addEventListener("change",()=>loadTransactions())' in javascript
     assert "money(value, item.currency_code)" in javascript
+
+
+
+def test_transaction_void_confirmation_shows_record_details_and_prevents_repeat_submission():
+    with TestClient(app) as client:
+        script = client.get("/static/app.js").text
+
+    assert 'voidButton.textContent="作廢…"' in script
+    assert 'voidTransaction(item,voidButton)' in script
+    start = script.index("async function voidTransaction(item, button=null)")
+    end = script.index("// G-02-04", start)
+    void_function = script[start:end]
+
+    assert "if(button?.disabled)return;" in void_function
+    assert '"類型："+transactionTypeLabel(item.transaction_type)' in void_function
+    assert '"日期："+transactionDateInput(item.transaction_date)' in void_function
+    assert '"說明："+(item.description||"（未填寫）")' in void_function
+    assert '"金額："+money(item.amount,item.currency_code)' in void_function
+    assert '"帳戶："+(account?account.name:"帳戶 #"+item.account_id)' in void_function
+    assert "不再計入有效帳戶餘額與收支摘要" in void_function
+    assert "歷史資料與稽核紀錄仍會保留" in void_function
+    assert "按「確定」才會作廢；按「取消」不會變更資料。" in void_function
+    assert "button.disabled=true;" in void_function
+    assert 'button.textContent="處理中…";' in void_function
+    assert "finally {" in void_function
