@@ -202,7 +202,8 @@ def test_saved_transaction_row_is_focused_and_highlighted_for_verification():
 
     assert 'card.dataset.transactionId=String(item.id);' in javascript
     assert "function focusUpdatedTransaction(transactionId)" in javascript
-    assert 'card.scrollIntoView({behavior:"smooth",block:"center"});' in javascript
+    assert 'card.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"});' in javascript
+    assert 'window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true' in javascript
     assert 'marker.textContent = "剛剛更新";' in javascript
     assert 'card.classList.add("transaction-card-recently-updated");' in javascript
     assert "目前清單未顯示此筆紀錄" in javascript
