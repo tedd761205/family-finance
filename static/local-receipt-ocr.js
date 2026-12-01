@@ -1232,7 +1232,7 @@
   }
 
   function invoicePeriodFromDate(value) {
-    const match = String(value || "").match(/^(\\d{4})-(\\d{2})-\\d{2}$/);
+    const match = String(value || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
     if (!match) return "期別尚未取得";
     const year = Number(match[1]) - 1911;
     const month = Number(match[2]);
@@ -1306,11 +1306,11 @@
           const meta = document.createElement("span");
           const quantityText = Number.isFinite(quantity) ? quantity : "—";
           meta.textContent = "數量 ×" + quantityText + "　單價 " +
-            formatInvoiceMoney(item.unitPrice).replace(/^NT\\$\\s*/, "");
+            formatInvoiceMoney(item.unitPrice).replace(/^NT\$\s*/, "");
           copy.append(name, meta);
           const total = document.createElement("strong");
           total.className = "invoice-detail-item-total";
-          total.textContent = formatInvoiceMoney(lineTotal).replace(/^NT\\$\\s*/, "$");
+          total.textContent = formatInvoiceMoney(lineTotal).replace(/^NT\$\s*/, "$");
           row.append(copy, total);
           displayItems.appendChild(row);
         }
@@ -1337,7 +1337,7 @@
     if (displayNotes) displayNotes.classList.toggle("hidden", !notes);
     if (displayNotesText) displayNotesText.textContent = notes;
     const validAmount = amount !== "" && Number.isFinite(Number(amount)) && Number(amount) > 0;
-    const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(invoiceDate);
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(invoiceDate);
     const ready = validAmount && validDate;
     if (detailStatus) {
       detailStatus.textContent = ready ? "可帶入記帳" : "尚待補齊資料";
