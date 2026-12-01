@@ -246,6 +246,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "function setCompactWorkspaceMode(enabled)" in script.text
     assert "setCompactWorkspaceMode(true);" in script.text
     assert "setCompactWorkspaceMode(false);" in script.text
+    assert 'document.getElementById("family-panel")?.scrollIntoView' in script.text
     assert 'classList.toggle("workspace-family-open")' in script.text
     assert "setCompactWorkspaceMode(false);showAuth();" in script.text
     assert "#app-view.workspace-mode .workspace-family-bar {\n  display: flex !important;" in stylesheet.text
