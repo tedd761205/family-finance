@@ -76,6 +76,12 @@ async function loadApp(){
     notice("notice-app","已登入，但家庭清單載入失敗："+error.message,"error");
   }
 }
+function updateWorkspaceFamilyLabel(families){
+  const current=(families||[]).find(family=>family.family_id===selectedFamilyId);
+  const label=$("workspace-family-name");
+  if(label)label.textContent=current?"目前家庭："+current.family_name:"尚未選擇家庭";
+}
+
 async function loadFamilies(){
   const result=await api("/families/mine");
   const families=result.families||[];
@@ -86,6 +92,7 @@ async function loadFamilies(){
   if(!families.some(family=>family.family_id===selectedFamilyId)){
     selectedFamilyId=families[0]?.family_id??null;
   }
+  updateWorkspaceFamilyLabel(families);
   for(const family of families){
     const card=document.createElement("button");
     card.type="button";
@@ -107,6 +114,7 @@ async function loadFamilies(){
         }
       }
       selectedFamilyId=family.family_id;
+      updateWorkspaceFamilyLabel(families);
       for(const node of list.children)node.classList.remove("selected");
       card.classList.add("selected");
       notice("notice-app","已切換至「"+family.family_name+"」。","success");
@@ -4076,6 +4084,16 @@ async function refreshFamilyNavigationPermissions(){
   if (!navigation || !morePanel) return;
 
   let navigationTriggeredCard = false;
+  const appView = document.getElementById("app-view");
+  const familyToggle = document.getElementById("workspace-family-toggle");
+  const familyPanel = document.getElementById("family-panel");
+
+  familyToggle?.addEventListener("click", () => {
+    const expanded = appView?.classList.toggle("workspace-family-open") === true;
+    familyToggle.setAttribute("aria-expanded", String(expanded));
+    if (expanded) familyPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   const searchInput = document.getElementById("more-tools-search");
   const categoryPicker = document.getElementById("more-category-picker");
 
@@ -4118,10 +4136,16 @@ async function refreshFamilyNavigationPermissions(){
       button.setAttribute("aria-expanded", opening ? "true" : "false");
       setActive("more");
       if (opening) {
+        appView?.classList.add("workspace-mode");
+        appView?.classList.remove("workspace-family-open");
+        familyToggle?.setAttribute("aria-expanded", "false");
         activeMoreCategory = null;
         if (searchInput) searchInput.value = "";
         applyMoreToolsFilter();
         morePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!document.querySelector("#app-view > .panel[id$='-view']:not(.hidden)")) {
+        appView?.classList.remove("workspace-mode", "workspace-family-open");
+        familyToggle?.setAttribute("aria-expanded", "false");
       }
       return;
     }
@@ -4175,6 +4199,9 @@ async function refreshFamilyNavigationPermissions(){
     if(!opener)return;
     const viewId=viewByButton[opener.id];
     if(!viewId)return;
+    document.getElementById("app-view")?.classList.add("workspace-mode");
+    document.getElementById("app-view")?.classList.remove("workspace-family-open");
+    document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
     showOnly(viewId);
     shortcuts.querySelectorAll(".workspace-shortcut").forEach(button=>{
       const active=button.dataset.target===opener.id;
@@ -4190,6 +4217,8 @@ async function refreshFamilyNavigationPermissions(){
   document.querySelectorAll(".app-nav-button[data-nav-action='overview']").forEach(button=>{
     button.addEventListener("click",()=>{
       workspaceViews.forEach(view=>view.classList.add("hidden"));
+      document.getElementById("app-view")?.classList.remove("workspace-mode","workspace-family-open");
+      document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
       shortcuts.querySelectorAll(".workspace-shortcut").forEach(item=>{
         item.classList.remove("active");item.removeAttribute("aria-current");
       });
