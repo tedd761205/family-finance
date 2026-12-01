@@ -617,8 +617,9 @@ function renderTransactions() {
         actions.append(copy);
       }
       const voidButton=document.createElement("button");
-      voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
-      voidButton.addEventListener("click",()=>voidTransaction(item));
+      voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢…";
+      voidButton.setAttribute("aria-label","作廢此筆"+transactionTypeLabel(item.transaction_type)+"紀錄，需再次確認");
+      voidButton.addEventListener("click",()=>voidTransaction(item,voidButton));
       actions.append(voidButton);
       bottom.append(actions);
     } else if(managed&&!item.is_voided) {
@@ -1072,8 +1073,28 @@ $("transaction-form").addEventListener("submit",async(event)=>{
   }
 });
 
-async function voidTransaction(item) {
-  if(!window.confirm("確定要作廢這筆"+transactionTypeLabel(item.transaction_type)+"紀錄？作廢後不會刪除歷史資料。"))return;
+async function voidTransaction(item, button=null) {
+  if(button?.disabled)return;
+  const account=transactionAccounts.find(row=>row.id===item.account_id);
+  const confirmation=[
+    "請再次確認是否作廢以下紀錄：",
+    "類型："+transactionTypeLabel(item.transaction_type),
+    "日期："+transactionDateInput(item.transaction_date),
+    "說明："+(item.description||"（未填寫）"),
+    "金額："+money(item.amount,item.currency_code),
+    "帳戶："+(account?account.name:"帳戶 #"+item.account_id),
+    "",
+    "作廢後，這筆紀錄將不再計入有效帳戶餘額與收支摘要。",
+    "歷史資料與稽核紀錄仍會保留；此操作無法直接復原。",
+    "",
+    "按「確定」才會作廢；按「取消」不會變更資料。"
+  ].join("\n");
+  if(!window.confirm(confirmation))return;
+
+  if(button) {
+    button.disabled=true;
+    button.textContent="處理中…";
+  }
   try {
     await api("/transactions/"+item.id+"?family_id="+selectedFamilyId,{method:"DELETE"});
     const refreshed=await loadTransactions();
@@ -1081,6 +1102,11 @@ async function voidTransaction(item) {
     notice("transaction-notice",refreshed?"收支紀錄已作廢，歷史資料仍會保留。":"已完成作廢，但收支清單重新載入失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
     notice("transaction-notice",error.message,"error");
+  } finally {
+    if(button) {
+      button.disabled=false;
+      button.textContent="作廢…";
+    }
   }
 }
 
