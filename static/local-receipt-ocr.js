@@ -71,6 +71,12 @@
   const invoiceDetailView = $("local-receipt-invoice-detail");
   const invoiceEditDetails = $("local-receipt-invoice-edit");
   const invoiceEditSummary = $("local-receipt-invoice-edit-summary");
+  const invoiceItemEditToggle = $("local-receipt-item-edit-toggle");
+  const invoiceItemEditor = $("local-receipt-item-editor");
+  const invoiceItemEditorList = $("local-receipt-item-editor-list");
+  const invoiceItemEditorError = $("local-receipt-item-editor-error");
+  const invoiceItemEditorTotal = $("local-receipt-item-editor-total");
+  const invoiceItemAddButton = $("local-receipt-item-add");
   const reviewSourceHints = {
     merchant: $("local-receipt-merchant-source"),
     amount: $("local-receipt-amount-source"),
@@ -1153,6 +1159,122 @@
     return validAmount && validDate;
   }
 
+  function invoiceItemEditorIsOpen() {
+    return Boolean(invoiceItemEditor && !invoiceItemEditor.classList.contains("hidden"));
+  }
+
+  function invoiceItemEditorValues() {
+    const rows = Array.from(invoiceItemEditorList?.children || []);
+    const items = [];
+    for (const row of rows) {
+      const name = String(row.querySelector('[data-field="name"]')?.value || "").trim();
+      const quantityText = String(row.querySelector('[data-field="quantity"]')?.value || "").trim();
+      const priceText = String(row.querySelector('[data-field="unitPrice"]')?.value || "").trim();
+      const quantity = Number(quantityText);
+      const unitPrice = Number(priceText);
+      if (!name || !quantityText || !Number.isFinite(quantity) || quantity <= 0 ||
+          !priceText || !Number.isFinite(unitPrice) || unitPrice < 0) {
+        return { valid: false, items: [], total: 0 };
+      }
+      items.push({ name: name.slice(0, 120), quantity, unitPrice });
+    }
+    const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    return { valid: true, items, total: Math.round(total * 100) / 100 };
+  }
+
+  function appendInvoiceItemEditorRow(item = {}) {
+    if (!invoiceItemEditorList) return;
+    const row = document.createElement("div");
+    row.className = "invoice-detail-item-edit-row";
+    const definitions = [
+      { key: "name", label: "商品名稱", value: item.name || "", type: "text", maxLength: 120, className: "name" },
+      { key: "quantity", label: "數量", value: item.quantity ?? 1, type: "number", min: "0.0001", step: "0.0001", className: "quantity" },
+      { key: "unitPrice", label: "單價", value: item.unitPrice ?? "", type: "number", min: "0", step: "0.0001", className: "price" }
+    ];
+    for (const definition of definitions) {
+      const label = document.createElement("label");
+      label.className = "invoice-detail-item-edit-field invoice-detail-item-edit-field-" + definition.className;
+      const caption = document.createElement("span");
+      caption.textContent = definition.label;
+      const input = document.createElement("input");
+      input.type = definition.type;
+      input.dataset.field = definition.key;
+      input.value = String(definition.value);
+      if (definition.maxLength) input.maxLength = definition.maxLength;
+      if (definition.min !== undefined) input.min = definition.min;
+      if (definition.step !== undefined) input.step = definition.step;
+      input.setAttribute("aria-label", definition.label);
+      label.append(caption, input);
+      row.appendChild(label);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "invoice-detail-item-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "移除這項商品");
+    row.appendChild(remove);
+    invoiceItemEditorList.appendChild(row);
+  }
+
+  function renderInvoiceItemEditor(items) {
+    if (!invoiceItemEditorList) return;
+    invoiceItemEditorList.replaceChildren();
+    (Array.isArray(items) ? items : []).forEach(appendInvoiceItemEditorRow);
+    if (invoiceItemEditorTotal) {
+      const total = (Array.isArray(items) ? items : []).reduce(
+        (sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0), 0
+      );
+      invoiceItemEditorTotal.textContent = "商品小計 " + formatInvoiceMoney(total);
+    }
+    if (invoiceItemEditorError) invoiceItemEditorError.classList.add("hidden");
+  }
+
+  function syncInvoiceItemEdits() {
+    if (!parsedFields || !invoiceItemEditorIsOpen()) return true;
+    const result = invoiceItemEditorValues();
+    if (!result.valid) {
+      if (invoiceItemEditorError) {
+        invoiceItemEditorError.textContent = "請填妥每一列的商品名稱、有效數量及單價，或移除空白商品列。";
+        invoiceItemEditorError.classList.remove("hidden");
+      }
+      return false;
+    }
+
+    parsedFields.items = result.items;
+    parsedFields.itemsManuallyEdited = true;
+    parsedFields.itemsTotal = result.total;
+    parsedFields.itemsComplete = parsedFields.itemCount == null ||
+      result.items.length === Number(parsedFields.itemCount);
+    const invoiceAmountText = String(amountInput?.value || "").trim();
+    const invoiceAmount = Number(invoiceAmountText);
+    parsedFields.itemsTotalMatches = parsedFields.itemsComplete && invoiceAmountText !== "" &&
+      Number.isFinite(invoiceAmount)
+      ? Math.abs(Math.round(result.total * 100) - Math.round(invoiceAmount * 100)) < 1
+      : null;
+
+    const originalWarnings = Array.isArray(parsedFields.originalQrWarnings)
+      ? parsedFields.originalQrWarnings
+      : (Array.isArray(parsedFields.qrWarnings) ? parsedFields.qrWarnings : []);
+    const warnings = originalWarnings.filter((warning) =>
+      !String(warning).includes("商品明細筆數") &&
+      !String(warning).includes("商品小計與 QR 發票總額不一致")
+    );
+    if (!parsedFields.itemsComplete) warnings.push("讀取到的商品明細筆數與 QR 宣告筆數不同");
+    if (parsedFields.itemsTotalMatches === false) warnings.push("商品小計與 QR 發票總額不一致，請人工核對");
+    parsedFields.qrWarnings = warnings;
+    if (itemsInput) {
+      itemsInput.value = result.items.map((item) =>
+        item.name + " × " + item.quantity + "，單價 " + item.unitPrice
+      ).join("\n");
+    }
+    if (invoiceItemEditorTotal) {
+      invoiceItemEditorTotal.textContent = "商品小計 " + formatInvoiceMoney(result.total);
+    }
+    if (invoiceItemEditorError) invoiceItemEditorError.classList.add("hidden");
+    renderInvoiceDetail(parsedFields);
+    return true;
+  }
+
   function updateReviewReadiness() {
     const amountText = amountInput?.value.trim() || "";
     const amount = Number(amountText);
@@ -1160,7 +1282,8 @@
     const validAmount = amountText !== "" && Number.isFinite(amount) && amount > 0;
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
     const ready = hasReviewData();
-    fillButton.disabled = isProcessing || !ready;
+    const itemEditValid = !invoiceItemEditorIsOpen() || invoiceItemEditorValues().valid;
+    fillButton.disabled = isProcessing || !ready || !itemEditValid;
     if (reviewHint) {
       if (!validAmount && !validDate) {
         reviewHint.textContent = "尚缺總金額與消費日期，請先補上這兩項。只讀到發票號碼不代表資料已完整。";
@@ -1173,6 +1296,9 @@
       }
       if (parsedFields?.qrWarnings?.length) {
         reviewHint.textContent += " QR 提醒：" + parsedFields.qrWarnings.join("；") + "。";
+      }
+      if (!itemEditValid) {
+        reviewHint.textContent += " 商品明細尚有未填妥欄位，請修正或移除空白列。";
       }
       if (parsedFields?.itemsTotalMatches === true) {
         reviewHint.textContent += " 商品小計與 QR 發票總額一致。";
@@ -1283,6 +1409,9 @@
 
     const items = Array.isArray(fields.items) ? fields.items : [];
     if (displayItemCount) displayItemCount.textContent = items.length + " 項";
+    if (invoiceItemEditToggle) {
+      invoiceItemEditToggle.textContent = fields.itemsManuallyEdited ? "已修正商品" : "修正商品";
+    }
     if (displayItems) {
       displayItems.replaceChildren();
       if (!items.length) {
@@ -1364,6 +1493,14 @@
     if (!reviewPanel || !fields) return;
     merchantInput.value = fields.merchant || "";
     merchantAddress = String(fields.merchantAddress || "");
+    fields.originalQrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings.slice() : [];
+    fields.itemsManuallyEdited = false;
+    if (invoiceItemEditor) invoiceItemEditor.classList.add("hidden");
+    if (invoiceItemEditToggle) {
+      invoiceItemEditToggle.textContent = "修正商品";
+      invoiceItemEditToggle.setAttribute("aria-expanded", "false");
+    }
+    if (invoiceItemEditorList) invoiceItemEditorList.replaceChildren();
     amountInput.value = fields.amount || "";
     dateInput.value = fields.date || "";
     invoiceNumberInput.value = fields.invoiceNumber || "";
@@ -1646,6 +1783,11 @@
 
     // Receipt import always creates a new expense. Never let it overwrite an
     // existing transaction that is currently being edited.
+    if (invoiceItemEditorIsOpen() && !syncInvoiceItemEdits()) {
+      setStatus("商品明細尚有未完成的修正，請填妥或移除空白商品列後再帶入。", true);
+      return;
+    }
+
     const editingExistingTransaction =
       $("transaction-form-title")?.textContent.includes("修改") ||
       $("transaction-submit")?.textContent.includes("儲存修改");
@@ -2056,6 +2198,43 @@
   });
   clearButton.addEventListener("click", clearPhoto);
   fillButton.addEventListener("click", fillTransactionForm);
+  invoiceItemEditToggle?.addEventListener("click", () => {
+    if (!parsedFields || !invoiceItemEditor || !invoiceItemEditToggle) return;
+    const opening = invoiceItemEditor.classList.contains("hidden");
+    if (opening) {
+      renderInvoiceItemEditor(parsedFields.items || []);
+      invoiceItemEditor.classList.remove("hidden");
+      invoiceItemEditToggle.textContent = "完成修正";
+      invoiceItemEditToggle.setAttribute("aria-expanded", "true");
+      updateReviewReadiness();
+    } else {
+      if (!syncInvoiceItemEdits()) {
+        setStatus("請先完成商品名稱、數量及單價，或移除尚未填寫的商品列。", true);
+        return;
+      }
+      invoiceItemEditor.classList.add("hidden");
+      invoiceItemEditToggle.textContent = parsedFields.itemsManuallyEdited ? "已修正商品" : "修正商品";
+      invoiceItemEditToggle.setAttribute("aria-expanded", "false");
+      updateReviewReadiness();
+    }
+  });
+  invoiceItemAddButton?.addEventListener("click", () => {
+    appendInvoiceItemEditorRow({ quantity: 1 });
+    updateReviewReadiness();
+    const lastInput = invoiceItemEditorList?.lastElementChild?.querySelector('[data-field="name"]');
+    lastInput?.focus();
+  });
+  invoiceItemEditorList?.addEventListener("input", () => {
+    syncInvoiceItemEdits();
+    updateReviewReadiness();
+  });
+  invoiceItemEditorList?.addEventListener("click", (event) => {
+    const removeButton = event.target.closest(".invoice-detail-item-remove");
+    if (!removeButton) return;
+    removeButton.closest(".invoice-detail-item-edit-row")?.remove();
+    syncInvoiceItemEdits();
+    updateReviewReadiness();
+  });
   receiptTypeSelect?.addEventListener("change", () => {
     if (parsedFields) renderCandidates(parsedFields, []);
     if (parsedFields) {
