@@ -92,8 +92,16 @@ def test_transaction_api_exposes_bounded_keyword_search_in_own_family_scope():
     search_parameter = next(item for item in parameters if item["name"] == "search")
     assert search_parameter["in"] == "query"
     assert search_parameter["required"] is False
-    search_field = inspect.signature(get_transactions).parameters["search"].default
-    assert search_field.max_length == 100
+    def contains_max_length(schema):
+        if isinstance(schema, dict):
+            return schema.get("maxLength") == 100 or any(
+                contains_max_length(value) for value in schema.values()
+            )
+        if isinstance(schema, list):
+            return any(contains_max_length(value) for value in schema)
+        return False
+
+    assert contains_max_length(search_parameter["schema"])
 
     source = inspect.getsource(get_transactions)
     assert "Transaction.description.ilike(search_pattern)" in source
