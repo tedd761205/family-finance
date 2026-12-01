@@ -77,7 +77,10 @@ def test_transaction_actions_do_not_reference_bill_payment_button():
         javascript = client.get("/static/app.js").text
 
     transactions = javascript.split("function renderTransactions()", 1)[1].split("async function loadTransactions()", 1)[0]
-    assert "actions.append(edit,voidButton)" in transactions
+    assert "actions.append(edit)" in transactions
+    assert 'copy.textContent="複製"' in transactions
+    assert "actions.append(copy)" in transactions
+    assert "actions.append(voidButton)" in transactions
     assert "actions.append(payments,edit,voidButton)" not in transactions
 
 
