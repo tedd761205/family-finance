@@ -34,7 +34,7 @@ def test_local_receipt_ocr_runs_in_browser_without_cloud_ocr_or_attachment_uploa
     assert "GOOGLE_CLOUD_VISION_API_KEY" not in script
     assert "FormData" not in script
     assert "XMLHttpRequest" not in script
-    assert 'fetch("/api/public/merchant-lookup/"' in script
+    assert "fetch(" not in script
 
 
 def test_local_receipt_ocr_only_suggests_fields_and_requires_manual_transaction_submit():
@@ -464,45 +464,18 @@ def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo(
     assert "function handleInvoiceQrPair(codes, options = {})" in script
 
 
-def test_invoice_merchant_name_is_looked_up_by_seller_tax_id_and_remains_editable():
+
+
+def test_invoice_merchant_name_is_manual_and_official_tax_lookup_is_linked():
     with TestClient(app) as client:
         script = client.get("/static/local-receipt-ocr.js").text
-        page = client.get("/")
+        page = client.get("/").text
+        parser = client.get("/static/local-receipt-parser.js").text
 
-    assert "lookupMerchantNameByTaxId(fields.sellerTaxId)" in script
-    assert "/api/public/merchant-lookup/" in script
+    assert "sellerTaxId" in parser
+    assert 'id="local-receipt-seller-tax-id"' in page
+    assert "QR Code 不含商家名稱，請核對或自行填寫" in page
+    assert "https://www.etax.nat.gov.tw/etwmain/online-service/publicity-inquiry/taxation-registration" in page
     assert 'bindManualReviewSource(merchantInput, "merchant")' in script
-    assert "來源：政府登記資料，請核對門市名稱" in script
-    assert "查詢失敗不影響其他欄位" in script
-    assert "電子發票會依賣方統編查詢；結果可修改" in page.text
-
-
-def test_public_merchant_lookup_rejects_invalid_tax_ids():
-    with TestClient(app) as client:
-        response = client.get("/api/public/merchant-lookup/not-a-tax-id")
-
-    assert response.status_code == 422
-
-
-def test_public_merchant_lookup_uses_the_registered_company_name(monkeypatch):
-    import json
-    from io import BytesIO
-    import main
-
-    def fake_urlopen(request, timeout=3.0):
-        assert "data.gcis.nat.gov.tw/od/data/api/" in request.full_url
-        assert "Business_Accounting_NO" in request.full_url
-        assert timeout == 3.0
-        return BytesIO(json.dumps([{
-            "Company_Name": "測試商家股份有限公司",
-            "Company_Status_Desc": "核准設立"
-        }]).encode("utf-8"))
-
-    monkeypatch.setattr(main, "urlopen", fake_urlopen)
-    with TestClient(app) as client:
-        response = client.get("/api/public/merchant-lookup/20828393")
-
-    assert response.status_code == 200
-    assert response.json()["found"] is True
-    assert response.json()["name"] == "測試商家股份有限公司"
-    assert response.json()["source"] == "經濟部商工行政資料開放平台"
+    assert "lookupMerchantNameByTaxId" not in script
+    assert "handleInvoiceQrPair(codes)" in script
