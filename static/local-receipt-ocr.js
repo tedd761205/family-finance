@@ -530,6 +530,28 @@
     });
   }
 
+  async function lookupMerchantNameFromTaxId(taxId) {
+    const normalizedTaxId = String(taxId || "").trim();
+    const bridge = window.FamilyFinanceBridge;
+    if (!/^\d{8}$/.test(normalizedTaxId) || !bridge || typeof bridge.api !== "function") return;
+    if (merchantInput.value.trim()) return;
+
+    try {
+      const result = await bridge.api(
+        "/einvoices/merchant-lookup?tax_id=" + encodeURIComponent(normalizedTaxId)
+      );
+      // Never replace a name that the user typed while the lookup was in flight.
+      if (!result || !result.found || !result.merchant || merchantInput.value.trim()) return;
+      if (reviewSourceHints.merchant?.dataset.source === "manual") return;
+
+      merchantInput.value = String(result.merchant).slice(0, 120);
+      setReviewSource("merchant", "registry");
+      setStatus("已依賣方統編帶入公開登記的營業人名稱，請核對後再帶入記帳。");
+    } catch (_error) {
+      // A registry outage or timeout must not block QR review or manual entry.
+    }
+  }
+
   function handleInvoiceQrPair(codes, options = {}) {
     const parsed = window.FamilyReceiptParser.parseReceiptData("", codes);
     if (!parsed || !parsed.hasElectronicQr) {
@@ -560,6 +582,9 @@
     renderReview(parsed);
     renderCandidates(parsed, codes);
     setBusy(false);
+    if (!merchantInput.value.trim() && parsed.sellerTaxId) {
+      void lookupMerchantNameFromTaxId(parsed.sellerTaxId);
+    }
 
     const detailMessage = parsed.itemsTotalMatches === true
       ? " 商品明細小計與發票總額一致。"
@@ -1166,6 +1191,7 @@
       ocr: "來源：照片文字辨識候選，請核對",
       barcode: "來源：條碼辨識",
       none: "尚未辨識，請自行填寫",
+      registry: "來源：公開營業登記資料（g0v 彙整）",
       manual: "來源：手動修改"
     })[source] || "尚待核對";
   }
