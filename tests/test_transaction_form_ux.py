@@ -27,7 +27,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261127-3" in page.text
+    assert "/static/app.js?v=20261201-1" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -71,7 +71,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261127-3" in page.text
+    assert "/static/app.js?v=20261201-1" in page.text
 
 
 
@@ -111,7 +111,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261130-11" in page.text
+    assert "/static/styles.css?v=20261201-1" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -244,3 +244,19 @@ def test_prominent_kawaii_mascots_keep_mobile_workspace_controls_readable():
     assert "padding-left: 69px" in styles
     assert 'id="transaction-amount"' in page.text
     assert 'id="transaction-date"' in page.text
+
+
+def test_mobile_google_login_is_visible_before_email_fields():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/app.js").text
+        styles = client.get("/static/styles.css").text
+
+    assert page.status_code == 200
+    assert "/static/app.js?v=20261201-1" in page.text
+    assert "/static/styles.css?v=20261201-1" in page.text
+    assert "#auth-view > .auth-panel{" in styles
+    assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
+    assert "#auth-view #auth-form{order:4}" in styles
+    assert "const renderGoogleButton=()=>" in script
+    assert "googleButtonResizeObserver=new ResizeObserver(renderGoogleButton)" in script
