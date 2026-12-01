@@ -295,7 +295,8 @@ def test_transaction_duplicate_shortcut_prefills_a_safe_new_record_without_reusi
     duplicate = script[start:end]
 
     assert 'item.transaction_type!=="income"&&item.transaction_type!=="expense"' in duplicate
-    assert "item.is_voided||managed" in duplicate
+    assert "item.is_voided" in duplicate
+    assert "if(managed) return;" in duplicate
     assert '$(\"transaction-date\").value=localDateString();' in duplicate
     assert '$(\"transaction-amount\").value=String(item.amount);' in duplicate
     assert '$(\"transaction-description\").value=item.description||"";' in duplicate
