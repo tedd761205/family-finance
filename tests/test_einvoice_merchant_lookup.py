@@ -10,6 +10,7 @@ from main import app
 def test_invoice_merchant_lookup_prefers_finance_ministry_branch_name_and_caches(monkeypatch):
     einvoice_module = importlib.import_module("app.routers.einvoice")
     monkeypatch.setattr(einvoice_module, "_merchant_name_cache", {})
+    monkeypatch.setattr(einvoice_module, "_merchant_address_cache", {})
 
     calls = []
 
@@ -26,6 +27,7 @@ def test_invoice_merchant_lookup_prefers_finance_ministry_branch_name_and_caches
                     "公司名稱": "好市多股份有限公司",
                     "財政部": {
                         "營業人名稱": "好市多股份有限公司北投分公司",
+                        "營業地址": "台北市北投區立德路117號",
                         "總機構統一編號": "96972798",
                     },
                 }
@@ -53,6 +55,7 @@ def test_invoice_merchant_lookup_prefers_finance_ministry_branch_name_and_caches
         "found": True,
         "tax_id": "24794037",
         "merchant": "好市多股份有限公司北投分公司",
+        "merchant_address": "台北市北投區立德路117號",
         "source": "public_registry_g0v",
     }
     assert first.status_code == 200
@@ -65,6 +68,7 @@ def test_invoice_merchant_lookup_prefers_finance_ministry_branch_name_and_caches
 def test_invoice_merchant_lookup_falls_back_without_blocking_when_registry_is_unavailable(monkeypatch):
     einvoice_module = importlib.import_module("app.routers.einvoice")
     monkeypatch.setattr(einvoice_module, "_merchant_name_cache", {})
+    monkeypatch.setattr(einvoice_module, "_merchant_address_cache", {})
 
     def failed_urlopen(_request, timeout):
         raise OSError("upstream unavailable")
@@ -84,6 +88,7 @@ def test_invoice_merchant_lookup_falls_back_without_blocking_when_registry_is_un
         "found": False,
         "tax_id": "24794037",
         "merchant": None,
+        "merchant_address": None,
         "source": None,
     }
 
