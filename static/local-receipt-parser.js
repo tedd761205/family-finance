@@ -334,12 +334,13 @@
 
   function extractReceiptItems(text) {
     const ignoredLine = /(?:小計|合計|總計|應付|實付|實收|找零|折扣|優惠|稅額|發票|收據號碼|統一編號|統編|日期|時間|電話|地址|店員|收銀|交易序號|會員|條碼|barcode|subtotal|total|amount due|cash|change)/i;
+    const paymentLine = /^(?:現金|信用卡|刷卡|電子支付|悠遊卡|一卡通|付款方式|支付方式|LINE\s*PAY|APPLE\s*PAY|GOOGLE\s*PAY)(?:\s|[:：$＄\d]|$)/i;
     const rows = [];
     const seen = new Set();
 
     for (const rawLine of String(text || "").split(/\r?\n/)) {
       const line = rawLine.replace(/[\u00a0\t]+/g, " ").replace(/\s+/g, " ").trim();
-      if (line.length < 4 || line.length > 140 || ignoredLine.test(line)) continue;
+      if (line.length < 4 || line.length > 140 || ignoredLine.test(line) || paymentLine.test(line)) continue;
 
       const numbers = Array.from(line.matchAll(/(?:NTD|TWD|NT\s*\$|[$＄])?\s*(\d[\d,]*(?:\.\d{1,2})?)/gi));
       if (!numbers.length || numbers.length > 8) continue;
