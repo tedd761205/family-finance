@@ -74,7 +74,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-range="previous-month"' in page.text
     assert 'data-transaction-range="last-30-days"' in page.text
     assert 'id="load-more-transactions"' in page.text
-    assert '/static/transaction-list.css?v=20261201-5' in page.text
+    assert '/static/transaction-list.css?v=20261201-6' in page.text
     assert '/static/app.js?v=20261201-9' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
