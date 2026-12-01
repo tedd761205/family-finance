@@ -102,7 +102,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert ".transaction-card-bottom" in stylesheet.text
     assert ".transaction-card-actions button" in stylesheet.text
     assert ".transaction-card-meta .transaction-card-badges" in stylesheet.text
-    assert "grid-template-columns: repeat(auto-fit, minmax(0, 1fr))" in stylesheet.text
+    assert "flex: 1 1 0;" in stylesheet.text
     assert "meta.append(badges);" in script.text
     assert "if(bottom.childElementCount)card.append(bottom);" in script.text
     assert 'addEventListener("click",loadMoreTransactions)' in script.text
