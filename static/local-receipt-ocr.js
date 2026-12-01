@@ -1319,10 +1319,11 @@
     if (fields.hasElectronicQr) {
       // The review form already shows invoice amount, date and merchant. Keep only
       // the useful QR/item summary here instead of repeating every parsed field.
+      const itemCount = Array.isArray(fields.items) ? fields.items.length : 0;
       pieces.push("電子發票 QR Code 已解析");
-      if (fields.items && fields.items.length) pieces.push("商品明細 " + fields.items.length + " 項");
+      if (itemCount) pieces.push("商品明細 " + itemCount + " 項");
       if (fields.itemsTotalMatches === true) pieces.push("商品小計與總額一致");
-      if (fields.items.length && fields.itemsTotalMatches === false) pieces.push("商品小計與總額不同，請核對");
+      if (itemCount && fields.itemsTotalMatches === false) pieces.push("商品小計與總額不同，請核對");
       if (fields.qrFormatComplete === false) pieces.push("QR 驗證資訊缺漏（已採備援解析）");
     } else {
       pieces.push("憑證種類：" + typeName);
