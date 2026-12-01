@@ -550,6 +550,7 @@ function renderTransactions() {
     const category=transactionCategories.find(row=>row.id===item.category_id);
     const card=document.createElement("article");
     card.className="transaction-card"+(item.is_voided?" transaction-voided":"");
+    card.dataset.transactionId=String(item.id);
     const top=document.createElement("div");
     top.className="transaction-card-top";
 
@@ -663,6 +664,28 @@ async function loadTransactions() {
   } finally {
     $("transactions-loading").classList.add("hidden");
   }
+}
+
+function focusUpdatedTransaction(transactionId) {
+  const normalizedId = Number(transactionId);
+  if (!Number.isSafeInteger(normalizedId) || normalizedId <= 0) return false;
+  const card = Array.from($("transactions-list").children)
+    .find(item => item.dataset.transactionId === String(normalizedId));
+  if (!card) return false;
+
+  card.scrollIntoView({behavior:"smooth",block:"center"});
+  card.classList.add("transaction-card-recently-updated");
+  const badges = card.querySelector(".transaction-card-badges");
+  const marker = document.createElement("span");
+  marker.className = "transaction-updated-badge";
+  marker.textContent = "剛剛更新";
+  badges?.append(marker);
+
+  window.setTimeout(() => {
+    card.classList.remove("transaction-card-recently-updated");
+    marker.remove();
+  }, 4200);
+  return true;
 }
 
 async function loadMoreTransactions() {
@@ -1158,6 +1181,7 @@ $("transaction-form").addEventListener("submit",async(event)=>{
     const type=$("transaction-type").value;
     const categoryId=$("transaction-category").value;
     const wasEditing=Boolean(editingTransactionId);
+    const savedTransactionId=wasEditing?Number(editingTransactionId):null;
     const payload={
       transaction_type:type,
       amount:$("transaction-amount").value,
@@ -1193,7 +1217,20 @@ $("transaction-form").addEventListener("submit",async(event)=>{
     resetTransactionForm();
     const refreshed=await loadTransactions();
     await loadAccounts();
-    notice("transaction-notice",refreshed?(wasEditing?"收支紀錄已更新。":"收支紀錄已新增。"):"資料已儲存，但收支清單重新載入失敗，請重新整理。",refreshed?"success":"error");
+    let successMessage;
+    if (refreshed && wasEditing) {
+      successMessage = "收支紀錄 #" + savedTransactionId + " 已成功更新。";
+      if (!focusUpdatedTransaction(savedTransactionId)) {
+        successMessage += " 但目前清單未顯示此筆紀錄，可能受篩選條件或載入筆數影響；可清除篩選或載入更多紀錄查看。";
+      }
+    } else if (refreshed) {
+      successMessage = "收支紀錄已新增。";
+    } else if (wasEditing) {
+      successMessage = "收支紀錄 #" + savedTransactionId + " 已成功更新，但清單重新載入失敗，請重新整理。";
+    } else {
+      successMessage = "資料已儲存，但收支清單重新載入失敗，請重新整理。";
+    }
+    notice("transaction-notice",successMessage,refreshed?"success":"error");
   } catch(error) {
     const failedWhileEditing=Boolean(editingTransactionId);
     const message=(failedWhileEditing?"修改未成功，原紀錄沒有變更。":"新增未成功。")+" "+error.message;
