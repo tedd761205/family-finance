@@ -538,4 +538,4 @@ def test_partial_qr_warning_is_not_hidden_by_matching_item_total():
     assert "for (const warning of qrWarnings)" in script.text
     assert "QR 備援讀取・請核對" in script.text
     assert "fields.qrFormatComplete === false" in script.text
-    assert "商品筆數與 QR 宣告筆數不同" in script.text
+    assert "讀取到的商品筆數與 QR 宣告筆數不同" in script.text
