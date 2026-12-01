@@ -516,6 +516,7 @@
         <div id="transactions-empty" class="empty-state hidden"><div class="empty-icon">＋</div><h3 id="transaction-empty-title">尚無收支紀錄</h3><p id="transaction-empty-description" class="muted">新增第一筆收入或支出，開始記錄家庭財務。</p></div>
         <div id="transaction-form-panel" class="subpanel hidden">
           <h3 id="transaction-form-title">新增收支</h3>
+          <div id="transaction-form-notice" class="notice" role="status" aria-live="polite"></div>
           <div id="transaction-edit-review" class="transaction-edit-review hidden" aria-live="polite">
             <strong class="transaction-edit-review-heading">修改前後比較</strong>
             <div id="transaction-edit-review-rows" class="transaction-edit-review-rows"></div>
@@ -957,7 +958,7 @@
       window.setTimeout(() => panel.classList.remove("hidden"), 1800);
     })();
   </script>
-  <script src="/static/app.js?v=20261201-9" defer></script>
+  <script src="/static/app.js?v=20261201-10" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
