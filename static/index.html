@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261201-5">
+  <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-1">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -472,18 +473,34 @@
             <p class="tiny muted">照片及辨識都在目前裝置進行，不會上傳或保存原圖，也不會自動建立支出。帶入後仍須選擇帳戶、分類並按「新增紀錄」才會正式入帳。</p>
           </div>
         </section>
-        <div class="transaction-filters">
-          <label class="field">類型<select id="transaction-filter-type"><option value="">全部類型</option><option value="income">收入</option><option value="expense">支出</option><option value="opening_balance">期初餘額</option></select></label>
-          <label class="field">帳戶<select id="transaction-filter-account"><option value="">全部帳戶</option></select></label>
-          <label class="field">開始日期<input id="transaction-filter-start" type="date"></label>
-          <label class="field">結束日期<input id="transaction-filter-end" type="date"></label>
-          <label class="field transaction-void-filter"><span>顯示已作廢</span><input id="transaction-include-voided" type="checkbox"></label>
-          <button class="secondary small" id="apply-transaction-filters" type="button">套用篩選</button>
-          <button class="secondary small" id="clear-transaction-filters" type="button" disabled>清除篩選</button>
+        <div class="transaction-searchbar">
+          <label class="field transaction-search-field">搜尋收支
+            <input id="transaction-search" type="search" maxlength="100" autocomplete="off" placeholder="說明、單號、備註、帳戶或分類">
+          </label>
+          <button class="primary small" id="transaction-search-submit" type="button">搜尋</button>
+          <button class="secondary small" id="transaction-search-clear" type="button">清除文字</button>
         </div>
+        <div class="transaction-quick-ranges" role="group" aria-label="常用日期範圍">
+          <button class="transaction-quick-range" type="button" data-transaction-range="current-month" aria-pressed="false">本月</button>
+          <button class="transaction-quick-range" type="button" data-transaction-range="previous-month" aria-pressed="false">上月</button>
+          <button class="transaction-quick-range" type="button" data-transaction-range="last-30-days" aria-pressed="false">近 30 天</button>
+        </div>
+        <details class="transaction-filter-details">
+          <summary>更多篩選：類型、帳戶、日期、已作廢</summary>
+          <div class="transaction-filters">
+            <label class="field">類型<select id="transaction-filter-type"><option value="">全部類型</option><option value="income">收入</option><option value="expense">支出</option><option value="opening_balance">期初餘額</option></select></label>
+            <label class="field">帳戶<select id="transaction-filter-account"><option value="">全部帳戶</option></select></label>
+            <label class="field">開始日期<input id="transaction-filter-start" type="date"></label>
+            <label class="field">結束日期<input id="transaction-filter-end" type="date"></label>
+            <label class="field transaction-void-filter"><span>顯示已作廢</span><input id="transaction-include-voided" type="checkbox"></label>
+            <button class="secondary small" id="apply-transaction-filters" type="button">套用篩選</button>
+            <button class="secondary small" id="clear-transaction-filters" type="button" disabled>清除全部篩選</button>
+          </div>
+        </details>
         <div class="accounts-summary"><strong id="transactions-count">0 筆紀錄</strong><span class="muted tiny">金額以各帳戶幣別顯示，不跨幣別加總。</span></div>
         <p id="transactions-loading" class="muted hidden">正在載入收支紀錄…</p>
         <div id="transactions-list" class="transactions-list"></div>
+        <button class="secondary transaction-load-more hidden" id="load-more-transactions" type="button">載入更多紀錄</button>
         <div id="transactions-empty" class="empty-state hidden"><div class="empty-icon">＋</div><h3 id="transaction-empty-title">尚無收支紀錄</h3><p id="transaction-empty-description" class="muted">新增第一筆收入或支出，開始記錄家庭財務。</p></div>
         <div id="transaction-form-panel" class="subpanel hidden">
           <h3 id="transaction-form-title">新增收支</h3>
@@ -923,7 +940,7 @@
       window.setTimeout(() => panel.classList.remove("hidden"), 1800);
     })();
   </script>
-  <script src="/static/app.js?v=20261201-2" defer></script>
+  <script src="/static/app.js?v=20261201-3" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>

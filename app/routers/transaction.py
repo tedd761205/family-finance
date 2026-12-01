@@ -10,7 +10,7 @@ from fastapi import (
     Query,
     status,
 )
-from sqlalchemy import inspect
+from sqlalchemy import and_, inspect, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -583,6 +583,7 @@ def get_transactions(
         default=None,
         pattern="^(income|expense|opening_balance)$",
     ),
+    search: str | None = Query(default=None, max_length=100),
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     include_voided: bool = False,
@@ -635,6 +636,38 @@ def get_transactions(
     if transaction_type is not None:
         query = query.filter(
             Transaction.transaction_type == transaction_type,
+        )
+
+    search_text = (search or "").strip()
+    if search_text:
+        search_pattern = f"%{search_text}%"
+        query = (
+            query.join(
+                Account,
+                and_(
+                    Account.id == Transaction.account_id,
+                    Account.family_id == Transaction.family_id,
+                ),
+            )
+            .outerjoin(
+                Category,
+                and_(
+                    Category.id == Transaction.category_id,
+                    or_(
+                        Category.family_id == family_id,
+                        Category.family_id.is_(None),
+                    ),
+                ),
+            )
+            .filter(
+                or_(
+                    Transaction.description.ilike(search_pattern),
+                    Transaction.external_reference.ilike(search_pattern),
+                    Transaction.note.ilike(search_pattern),
+                    Account.name.ilike(search_pattern),
+                    Category.name.ilike(search_pattern),
+                )
+            )
         )
 
     if start_date is not None:
