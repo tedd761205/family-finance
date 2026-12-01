@@ -900,9 +900,10 @@ function resetTransactionForm() {
 }
 
 function startDuplicateTransaction(item) {
-  const managed=item?.transfer_id!==null||item?.credit_card_payment_id!==null||item?.bill_payment_id!==null;
-  if(!item||item.is_voided||managed||
+  if(!item||item.is_voided||
     (item.transaction_type!=="income"&&item.transaction_type!=="expense")) return;
+  const managed=item.transfer_id!=null||item.credit_card_payment_id!=null||item.bill_payment_id!=null;
+  if(managed) return;
   if(!confirmDiscardTransactionForm("放棄目前內容並複製這筆紀錄")) return;
 
   const account=transactionAccounts.find(row=>row.id===item.account_id&&row.is_active!==false);
