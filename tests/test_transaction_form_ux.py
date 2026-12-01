@@ -13,9 +13,31 @@ def test_recent_transaction_defaults_are_saved_only_after_create_and_scoped_by_f
     assert '"family_finance_recent_transaction_defaults_v1:"' in script
     assert "sessionStorage.getItem(TRANSACTION_DEFAULTS_KEY_PREFIX + selectedFamilyId)" in script
     assert "sessionStorage.setItem(" in script
-    assert "rememberRecentTransactionDefaults(account.id, type, categoryId)" in script
+    assert "rememberRecentTransactionDefaults(account.id, type, categoryId, payload.description)" in script
     assert "transactionAccounts.some" in script
     assert 'item.is_active !== false' in script
+
+
+def test_recent_transaction_descriptions_offer_family_and_type_scoped_shortcuts():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/app.js")
+        styles = client.get("/static/styles.css")
+
+    assert page.status_code == 200
+    assert script.status_code == 200
+    assert styles.status_code == 200
+    assert 'id="transaction-description-suggestions"' in page.text
+    assert "TRANSACTION_DESCRIPTION_HISTORY_LIMIT = 5" in script.text
+    assert "saved.descriptions[type] = [descriptionText, ...recent].slice(0, TRANSACTION_DESCRIPTION_HISTORY_LIMIT);" in script.text
+    assert "rememberRecentTransactionDefaults(account.id, type, categoryId, payload.description)" in script.text
+    assert "function renderRecentTransactionDescriptionShortcuts()" in script.text
+    assert "saved.descriptions[type]" in script.text
+    assert "if (editingTransactionId || !descriptions.length)" in script.text
+    assert 'button.className = "transaction-description-chip"' in script.text
+    assert 'input.dispatchEvent(new Event("input", { bubbles: true }))' in script.text
+    assert ".transaction-description-chip" in styles.text
+    assert "min-height: 40px" in styles.text
 
 
 def test_recent_transaction_category_default_is_separate_for_income_and_expense():
@@ -27,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261201-1" in page.text
+    assert "/static/app.js?v=20261201-2" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -71,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261201-1" in page.text
+    assert "/static/app.js?v=20261201-2" in page.text
 
 
 
@@ -111,7 +133,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-4" in page.text
+    assert "/static/styles.css?v=20261201-5" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -253,8 +275,8 @@ def test_mobile_google_login_is_visible_before_email_fields():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261201-1" in page.text
-    assert "/static/styles.css?v=20261201-4" in page.text
+    assert "/static/app.js?v=20261201-2" in page.text
+    assert "/static/styles.css?v=20261201-5" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
     assert "#auth-view #auth-form{order:4}" in styles

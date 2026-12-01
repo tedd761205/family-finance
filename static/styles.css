@@ -2682,3 +2682,54 @@ body.invoice-camera-open{overflow:hidden}
  .invoice-detail-item-editor{padding:9px}
  .invoice-detail-item-editor-footer{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Recent transaction description shortcuts */
+.transaction-description-suggestions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: -5px 0 12px;
+}
+.transaction-description-suggestions-label {
+  color: #718078;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.transaction-description-chip {
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid #d8e6dd;
+  border-radius: 999px;
+  background: #f3f8f4;
+  color: #356b55;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.transaction-description-chip:hover {
+  border-color: #8ab39d;
+  background: #e9f3ec;
+}
+.transaction-description-chip:focus-visible {
+  outline: 2px solid #478a72;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .transaction-description-suggestions {
+    gap: 6px;
+    margin: -4px 0 10px;
+  }
+  .transaction-description-chip {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+}
