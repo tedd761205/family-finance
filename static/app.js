@@ -164,6 +164,7 @@ let transactionAccounts = [];
 let transactionCategories = [];
 
 const TRANSACTION_DEFAULTS_KEY_PREFIX = "family_finance_recent_transaction_defaults_v1:";
+const TRANSACTION_DESCRIPTION_HISTORY_LIMIT = 5;
 
 function readRecentTransactionDefaults() {
   if (!selectedFamilyId) return {};
@@ -176,16 +177,28 @@ function readRecentTransactionDefaults() {
   }
 }
 
-function rememberRecentTransactionDefaults(accountId, type, categoryId) {
+function rememberRecentTransactionDefaults(accountId, type, categoryId, description = "") {
   if (!selectedFamilyId) return;
   try {
     const saved = readRecentTransactionDefaults();
     saved.categories = saved.categories && typeof saved.categories === "object"
       ? saved.categories
       : {};
+    saved.descriptions = saved.descriptions && typeof saved.descriptions === "object"
+      ? saved.descriptions
+      : {};
     if (accountId) saved.accountId = Number(accountId);
     if (categoryId && (type === "income" || type === "expense")) {
       saved.categories[type] = Number(categoryId);
+    }
+    const descriptionText = String(description || "").trim().replace(/\\s+/g, " ").slice(0, 80);
+    if (descriptionText && (type === "income" || type === "expense")) {
+      const previous = Array.isArray(saved.descriptions[type]) ? saved.descriptions[type] : [];
+      const key = descriptionText.toLowerCase();
+      const recent = previous.filter((item) =>
+        typeof item === "string" && item.trim() && item.trim().toLowerCase() !== key
+      );
+      saved.descriptions[type] = [descriptionText, ...recent].slice(0, TRANSACTION_DESCRIPTION_HISTORY_LIMIT);
     }
     sessionStorage.setItem(
       TRANSACTION_DEFAULTS_KEY_PREFIX + selectedFamilyId,
@@ -194,6 +207,42 @@ function rememberRecentTransactionDefaults(accountId, type, categoryId) {
   } catch (_error) {
     // Remembering defaults is optional; storage restrictions must not block accounting.
   }
+}
+
+function renderRecentTransactionDescriptionShortcuts() {
+  const panel = $("transaction-description-suggestions");
+  if (!panel) return;
+  panel.replaceChildren();
+  const type = $("transaction-type").value;
+  const saved = readRecentTransactionDefaults();
+  const descriptions = saved.descriptions && Array.isArray(saved.descriptions[type])
+    ? saved.descriptions[type].filter((item) => typeof item === "string" && item.trim())
+    : [];
+  if (editingTransactionId || !descriptions.length) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const label = document.createElement("span");
+  label.className = "transaction-description-suggestions-label";
+  label.textContent = "最近使用";
+  panel.appendChild(label);
+  for (const description of descriptions.slice(0, TRANSACTION_DESCRIPTION_HISTORY_LIMIT)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "transaction-description-chip";
+    button.textContent = description;
+    button.setAttribute("aria-label", "套用最近說明：" + description);
+    button.title = "填入交易說明（會取代目前文字）";
+    button.addEventListener("click", () => {
+      const input = $("transaction-description");
+      input.value = description;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
+    panel.appendChild(button);
+  }
+  panel.classList.remove("hidden");
 }
 
 function applyRecentTransactionDefaults() {
@@ -604,6 +653,7 @@ function resetTransactionForm() {
   $("transaction-form-panel").classList.add("hidden");
   populateTransactionCategories($("transaction-type").value);
   applyRecentTransactionDefaults();
+  renderRecentTransactionDescriptionShortcuts();
 }
 
 function startEditTransaction(item) {
@@ -622,6 +672,7 @@ function startEditTransaction(item) {
   setPurchaseItems(item.purchase_items||[], { autoAmount: false });
   setPurchaseItemsVisibility();
   populateTransactionCategories(item.transaction_type,item.category_id);
+  renderRecentTransactionDescriptionShortcuts();
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -646,6 +697,7 @@ $("transaction-cancel").addEventListener("click",()=>{
 $("transaction-type").addEventListener("change",()=>{
   populateTransactionCategories($("transaction-type").value);
   applyRecentTransactionDefaults();
+  renderRecentTransactionDescriptionShortcuts();
   setPurchaseItemsVisibility();
 });
 $("purchase-item-add").addEventListener("click",()=>{
@@ -704,7 +756,7 @@ $("transaction-form").addEventListener("submit",async(event)=>{
       await api("/transactions?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
       // Persist only after a successful create; preferences are isolated by family
       // and transaction type and never change the saved accounting record.
-      rememberRecentTransactionDefaults(account.id, type, categoryId);
+      rememberRecentTransactionDefaults(account.id, type, categoryId, payload.description);
     }
     resetTransactionForm();
     const refreshed=await loadTransactions();
