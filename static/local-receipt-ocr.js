@@ -593,9 +593,9 @@
       ? "已從手動擷取的畫面直接解析電子發票 QR Code，沒有執行照片 OCR。"
       : "電子發票 QR Code 已直接解析完成，沒有拍照，也沒有執行照片 OCR。") + detailMessage);
     window.setTimeout(() => {
-      const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
-        ? qrDiagnosticsPanel
-        : (reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace);
+      const target = reviewPanel && !reviewPanel.classList.contains("hidden")
+        ? reviewPanel
+        : (qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden") ? qrDiagnosticsPanel : workspace);
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 180);
   }
@@ -1225,6 +1225,16 @@
     );
     if (fields.supplementalNotes) itemLines.push("補充說明：" + fields.supplementalNotes);
     itemsInput.value = itemLines.join("\n");
+    const itemSummary = $("local-receipt-items-summary");
+    const itemCount = Array.isArray(fields.items) ? fields.items.length : 0;
+    if (itemSummary) {
+      itemSummary.textContent = itemCount
+        ? "商品明細預覽（" + itemCount + " 項）" +
+          (fields.itemsTotalMatches === true ? "・小計與總額一致" : (fields.itemsTotalMatches === false ? "・請核對小計" : ""))
+        : "商品明細預覽（未讀取）";
+    }
+    const receiptTypeField = receiptTypeSelect?.closest(".local-receipt-type-field");
+    if (receiptTypeField) receiptTypeField.classList.toggle("hidden", Boolean(fields.hasElectronicQr));
     const sources = fields.fieldSources || {};
     for (const field of Object.keys(reviewSourceHints)) {
       setReviewSource(field, sources[field] || (fields[field] ? "ocr" : "none"));
@@ -1306,18 +1316,28 @@
     candidates.replaceChildren();
     const pieces = [];
     const typeName = receiptTypeLabel();
-    pieces.push("憑證種類：" + typeName);
-    if (fields.merchant) pieces.push("商家：" + fields.merchant);
-    if (fields.date) pieces.push("日期：" + fields.date);
-    if (fields.amount) pieces.push("總金額：NT$ " + fields.amount);
-    if (fields.invoiceNumber) pieces.push("發票號碼：" + fields.invoiceNumber);
-    if (fields.sellerTaxId) pieces.push("賣方統編：" + fields.sellerTaxId);
-    if (fields.buyerTaxId) pieces.push("買方統編：" + fields.buyerTaxId);
-    if (fields.items && fields.items.length) pieces.push("商品明細：" + fields.items.length + " 項");
-    if (fields.itemsTotalMatches === true) pieces.push("商品小計 NT$ " + fields.itemsTotal + "（與發票總額一致）");
-    if (fields.supplementalNotes) pieces.push("商品補充說明：" + fields.supplementalNotes);
-    if (fields.qrFormatComplete === false) pieces.push("QR 加密驗證資訊缺漏（已採備援解析）");
-    if (codeResults.length) pieces.push("本機解碼 " + codeResults.length + " 個 QR Code／條碼");
+    if (fields.hasElectronicQr) {
+      // The review form already shows invoice amount, date and merchant. Keep only
+      // the useful QR/item summary here instead of repeating every parsed field.
+      pieces.push("電子發票 QR Code 已解析");
+      if (fields.items && fields.items.length) pieces.push("商品明細 " + fields.items.length + " 項");
+      if (fields.itemsTotalMatches === true) pieces.push("商品小計與總額一致");
+      if (fields.items.length && fields.itemsTotalMatches === false) pieces.push("商品小計與總額不同，請核對");
+      if (fields.qrFormatComplete === false) pieces.push("QR 驗證資訊缺漏（已採備援解析）");
+    } else {
+      pieces.push("憑證種類：" + typeName);
+      if (fields.merchant) pieces.push("商家：" + fields.merchant);
+      if (fields.date) pieces.push("日期：" + fields.date);
+      if (fields.amount) pieces.push("總金額：NT$ " + fields.amount);
+      if (fields.invoiceNumber) pieces.push("發票號碼：" + fields.invoiceNumber);
+      if (fields.sellerTaxId) pieces.push("賣方統編：" + fields.sellerTaxId);
+      if (fields.buyerTaxId) pieces.push("買方統編：" + fields.buyerTaxId);
+      if (fields.items && fields.items.length) pieces.push("商品明細：" + fields.items.length + " 項");
+      if (fields.itemsTotalMatches === true) pieces.push("商品小計 NT$ " + fields.itemsTotal + "（與發票總額一致）");
+      if (fields.supplementalNotes) pieces.push("商品補充說明：" + fields.supplementalNotes);
+      if (fields.qrFormatComplete === false) pieces.push("QR 加密驗證資訊缺漏（已採備援解析）");
+      if (codeResults.length) pieces.push("本機解碼 " + codeResults.length + " 個 QR Code／條碼");
+    }
     for (const value of pieces) {
       const item = document.createElement("span");
       item.className = "local-receipt-candidate";
