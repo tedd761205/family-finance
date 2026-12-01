@@ -447,7 +447,7 @@ def test_partial_invoice_qr_is_accepted_with_an_explicit_integrity_warning():
     assert "資料可讀・驗證資訊缺漏" in script
     assert "qrFormatComplete === false" in script
     assert "商品小計與發票總額一致" in script
-    assert "20261130-24" in page
+    assert "/static/local-receipt-ocr.js?v=20261201-2" in page
 
 
 def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo():
