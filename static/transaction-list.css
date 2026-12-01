@@ -243,3 +243,128 @@
     padding: 10px 12px;
   }
 }
+
+
+/* Applied transaction filters: removable chips keep the current query visible. */
+.transaction-active-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border: 1px solid #dce8e0;
+  border-radius: 11px;
+  background: #f7faf7;
+}
+.transaction-active-filters-heading {
+  flex: 0 0 auto;
+  color: #426054;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.transaction-active-filter-chips {
+  display: flex;
+  flex: 1 1 180px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.transaction-active-filter-chip {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+  border: 1px solid #d5e4d9;
+  border-radius: 999px;
+  background: #fff;
+  color: #315d49;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.transaction-active-filter-chip:hover {
+  border-color: #8ab39d;
+  background: #edf5ef;
+}
+.transaction-active-filter-chip:focus-visible,
+.transaction-active-filters-clear:focus-visible {
+  outline: 2px solid #478a72;
+  outline-offset: 2px;
+}
+.transaction-active-filters-clear {
+  min-height: 32px;
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+/* Keep currency totals glanceable without stacking every currency on phones. */
+@media (max-width: 600px) {
+  .transaction-list-toolbar {
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .transaction-list-toolbar .accounts-summary {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .transaction-list-toolbar .accounts-summary strong {
+    display: block;
+    font-size: 13px;
+  }
+  .transaction-list-toolbar .accounts-summary span {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .transaction-sort-control {
+    width: auto;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .transaction-sort-control select {
+    width: 142px;
+    max-width: 142px;
+    min-height: 42px;
+    padding: 7px 25px 7px 8px;
+    font-size: 12px;
+  }
+  .transaction-summary {
+    display: flex;
+    gap: 8px;
+    margin: 8px -2px 13px;
+    padding: 0 2px 7px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .transaction-summary-card {
+    flex: 0 0 min(78vw, 260px);
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 380px) {
+  .transaction-sort-control select {
+    width: 128px;
+    max-width: 128px;
+  }
+  .transaction-active-filters {
+    gap: 6px;
+    padding: 8px;
+  }
+  .transaction-active-filter-chips {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .transaction-active-filters-clear {
+    margin-left: auto;
+  }
+}
