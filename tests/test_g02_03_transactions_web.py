@@ -74,8 +74,8 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-range="previous-month"' in page.text
     assert 'data-transaction-range="last-30-days"' in page.text
     assert 'id="load-more-transactions"' in page.text
-    assert '/static/transaction-list.css?v=20261201-6' in page.text
-    assert '/static/app.js?v=20261201-10' in page.text
+    assert '/static/transaction-list.css?v=20261201-7' in page.text
+    assert '/static/app.js?v=20261201-11' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -193,3 +193,19 @@ def test_einvoice_managed_transactions_are_flagged_for_the_general_ledger_ui():
     assert "item.is_einvoice_managed===true" in javascript
     assert "此筆紀錄由電子發票付款管理" in javascript
     assert "請至「電子發票」功能的入帳／付款紀錄操作" in javascript
+
+
+def test_saved_transaction_row_is_focused_and_highlighted_for_verification():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+        stylesheet = client.get("/static/transaction-list.css").text
+
+    assert 'card.dataset.transactionId=String(item.id);' in javascript
+    assert "function focusUpdatedTransaction(transactionId)" in javascript
+    assert 'card.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"});' in javascript
+    assert 'window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true' in javascript
+    assert 'marker.textContent = "剛剛更新";' in javascript
+    assert 'card.classList.add("transaction-card-recently-updated");' in javascript
+    assert "目前清單未顯示此筆紀錄" in javascript
+    assert ".transaction-card-recently-updated" in stylesheet
+    assert ".transaction-updated-badge" in stylesheet

@@ -49,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261201-10" in page.text
+    assert "/static/app.js?v=20261201-11" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261201-10" in page.text
+    assert "/static/app.js?v=20261201-11" in page.text
 
 
 
@@ -275,7 +275,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261201-10" in page.text
+    assert "/static/app.js?v=20261201-11" in page.text
     assert "/static/styles.css?v=20261201-5" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
@@ -359,3 +359,13 @@ def test_transaction_save_failure_keeps_edit_form_open_and_explains_no_change():
     assert '$("transaction-form-panel").classList.remove("hidden");' in script
     assert 'notice("transaction-form-notice",message,"error");' in script
     assert '$("transaction-form-notice").scrollIntoView({behavior:"smooth",block:"center"});' in script
+
+
+def test_transaction_update_confirmation_returns_user_to_the_updated_row():
+    with TestClient(app) as client:
+        script = client.get("/static/app.js").text
+
+    assert 'const savedTransactionId=wasEditing?Number(editingTransactionId):null;' in script
+    assert 'successMessage = "收支紀錄 #" + savedTransactionId + " 已成功更新。";' in script
+    assert "focusUpdatedTransaction(savedTransactionId)" in script
+    assert "可清除篩選或載入更多紀錄查看" in script
