@@ -160,8 +160,10 @@ init();
 // --------------------------------------------------
 let editingTransactionId = null;
 let transactionRows = [];
+let transactionTotal = 0;
 let transactionAccounts = [];
 let transactionCategories = [];
+const TRANSACTION_PAGE_SIZE = 50;
 
 const TRANSACTION_DEFAULTS_KEY_PREFIX = "family_finance_recent_transaction_defaults_v1:";
 const TRANSACTION_DESCRIPTION_HISTORY_LIMIT = 5;
@@ -331,6 +333,7 @@ async function loadTransactionSupportData() {
 
 function transactionFiltersActive() {
   return Boolean(
+    $("transaction-search").value.trim() ||
     $("transaction-filter-type").value ||
     $("transaction-filter-account").value ||
     $("transaction-filter-start").value ||
@@ -339,21 +342,64 @@ function transactionFiltersActive() {
   );
 }
 
+function setTransactionQuickRangeSelection(range) {
+  document.querySelectorAll("[data-transaction-range]").forEach((button) => {
+    const active = button.dataset.transactionRange === range;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function clearTransactionFilters() {
+  $("transaction-search").value = "";
   $("transaction-filter-type").value = "";
   $("transaction-filter-account").value = "";
   $("transaction-filter-start").value = "";
   $("transaction-filter-end").value = "";
   $("transaction-include-voided").checked = false;
+  setTransactionQuickRangeSelection("");
   loadTransactions();
 }
 
-function transactionQuery() {
-  const params=new URLSearchParams({family_id:String(selectedFamilyId),limit:"200"});
+function transactionFilterDate(date) {
+  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+}
+
+function applyTransactionQuickRange(range) {
+  const today = new Date();
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let start = new Date(end);
+  let rangeEnd = end;
+
+  if (range === "current-month") {
+    start = new Date(end.getFullYear(), end.getMonth(), 1);
+  } else if (range === "previous-month") {
+    start = new Date(end.getFullYear(), end.getMonth()-1, 1);
+    rangeEnd = new Date(end.getFullYear(), end.getMonth(), 0);
+  } else if (range === "last-30-days") {
+    start.setDate(start.getDate()-29);
+  } else {
+    return;
+  }
+
+  $("transaction-filter-start").value = transactionFilterDate(start);
+  $("transaction-filter-end").value = transactionFilterDate(rangeEnd);
+  setTransactionQuickRangeSelection(range);
+  loadTransactions();
+}
+
+function transactionQuery(skip=0) {
+  const params=new URLSearchParams({
+    family_id:String(selectedFamilyId),
+    limit:String(TRANSACTION_PAGE_SIZE),
+    skip:String(skip)
+  });
+  const search=$("transaction-search").value.trim();
   const type=$("transaction-filter-type").value;
   const accountId=$("transaction-filter-account").value;
   const start=$("transaction-filter-start").value;
   const end=$("transaction-filter-end").value;
+  if(search)params.set("search",search);
   if(type)params.set("transaction_type",type);
   if(accountId)params.set("account_id",accountId);
   if(start)params.set("start_date",transactionDateTime(start));
@@ -367,14 +413,24 @@ function renderTransactions() {
   list.replaceChildren();
   $("transactions-count").textContent=transactionRows.length+" 筆紀錄";
   const hasFilters = transactionFiltersActive();
+  const total = Math.max(transactionRows.length, Number(transactionTotal) || 0);
+  $("transactions-count").textContent = total > transactionRows.length
+    ? "顯示 "+transactionRows.length+" / 共 "+total+" 筆紀錄"
+    : total+" 筆紀錄";
   $("transactions-empty").classList.toggle("hidden",transactionRows.length!==0);
   $("transaction-empty-title").textContent = hasFilters
     ? "找不到符合條件的紀錄"
     : "尚無收支紀錄";
   $("transaction-empty-description").textContent = hasFilters
-    ? "目前日期、類型或帳戶條件沒有相符資料。請調整條件，或按「清除篩選」查看全部紀錄。"
+    ? "目前關鍵字或篩選條件沒有相符資料。請調整條件，或按「清除篩選」查看全部紀錄。"
     : "新增第一筆收入或支出，開始記錄家庭財務。";
   $("clear-transaction-filters").disabled = !hasFilters;
+  const remaining = Math.max(0,total-transactionRows.length);
+  const loadMore = $("load-more-transactions");
+  loadMore.classList.toggle("hidden",remaining===0);
+  loadMore.textContent = remaining>0
+    ? "載入更多紀錄（剩餘 "+remaining+" 筆）"
+    : "已載入全部紀錄";
   for(const item of transactionRows) {
     const account=transactionAccounts.find(row=>row.id===item.account_id);
     const category=transactionCategories.find(row=>row.id===item.category_id);
@@ -422,8 +478,10 @@ function renderTransactions() {
   }
 }
 
-async function loadTransactions() {
+async function loadTransactions(options={}) {
   if(!selectedFamilyId)return false;
+  const append = options?.append === true;
+  const offset = append ? transactionRows.length : 0;
   $("clear-transaction-filters").disabled = !transactionFiltersActive();
   if (!validateDateRange(
     "transaction-filter-start",
@@ -433,9 +491,14 @@ async function loadTransactions() {
   )) return false;
   clearNotice("transaction-notice");
   $("transactions-loading").classList.remove("hidden");
+  if (append) $("load-more-transactions").disabled = true;
   try {
-    const result=await api("/transactions?"+transactionQuery());
-    transactionRows=result.transactions||[];
+    const result=await api("/transactions?"+transactionQuery(offset));
+    const incomingRows=result.transactions||[];
+    transactionRows=append ? [...transactionRows,...incomingRows] : incomingRows;
+    transactionTotal=Number.isFinite(Number(result.total))
+      ? Math.max(0,Number(result.total))
+      : transactionRows.length;
     renderTransactions();
     return true;
   } catch(error) {
@@ -443,6 +506,7 @@ async function loadTransactions() {
     return false;
   } finally {
     $("transactions-loading").classList.add("hidden");
+    if (append) $("load-more-transactions").disabled = false;
   }
 }
 
@@ -721,11 +785,35 @@ $("purchase-items-apply-total").addEventListener("click",()=>{
   purchaseAmountAuto=false;
 }); 
 $("transaction-amount").addEventListener("input",()=>{purchaseAmountAuto=false;});
-$("apply-transaction-filters").addEventListener("click",loadTransactions);
+$("apply-transaction-filters").addEventListener("click",()=>loadTransactions());
 $("clear-transaction-filters").addEventListener("click",clearTransactionFilters);
-$("transaction-filter-type").addEventListener("change",loadTransactions);
-$("transaction-filter-account").addEventListener("change",loadTransactions);
-$("transaction-include-voided").addEventListener("change",loadTransactions);
+$("transaction-search-submit").addEventListener("click",()=>loadTransactions());
+$("transaction-search").addEventListener("keydown",(event)=>{
+  if(event.key==="Enter") {
+    event.preventDefault();
+    loadTransactions();
+  }
+});
+$("transaction-search-clear").addEventListener("click",()=>{
+  $("transaction-search").value="";
+  loadTransactions();
+  $("transaction-search").focus();
+});
+$("load-more-transactions").addEventListener("click",()=>loadTransactions({append:true}));
+document.querySelectorAll("[data-transaction-range]").forEach((button)=>{
+  button.addEventListener("click",()=>applyTransactionQuickRange(button.dataset.transactionRange));
+});
+$("transaction-filter-type").addEventListener("change",()=>loadTransactions());
+$("transaction-filter-account").addEventListener("change",()=>loadTransactions());
+$("transaction-include-voided").addEventListener("change",()=>loadTransactions());
+$("transaction-filter-start").addEventListener("change",()=>{
+  setTransactionQuickRangeSelection("");
+  loadTransactions();
+});
+$("transaction-filter-end").addEventListener("change",()=>{
+  setTransactionQuickRangeSelection("");
+  loadTransactions();
+});
 $("transaction-form").addEventListener("submit",async(event)=>{
   event.preventDefault();
   const button=$("transaction-submit");
