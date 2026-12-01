@@ -2810,7 +2810,6 @@ body.invoice-camera-open{overflow:hidden}
   position: sticky;
   top: 6px;
   z-index: 35;
-  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
