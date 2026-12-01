@@ -332,6 +332,67 @@
     return /^[A-Z]{2}\d{8}\d{7}\d{4}[0-9A-F]{16}/i.test(String(value || ""));
   }
 
+  function extractReceiptItems(text) {
+    const ignoredLine = /(?:小計|合計|總計|應付|實付|實收|找零|折扣|優惠|稅額|發票|收據號碼|統一編號|統編|日期|時間|電話|地址|店員|收銀|交易序號|會員|條碼|barcode|subtotal|total|amount due|cash|change)/i;
+    const rows = [];
+    const seen = new Set();
+
+    for (const rawLine of String(text || "").split(/\r?\n/)) {
+      const line = rawLine.replace(/[\u00a0\t]+/g, " ").replace(/\s+/g, " ").trim();
+      if (line.length < 4 || line.length > 140 || ignoredLine.test(line)) continue;
+
+      const numbers = Array.from(line.matchAll(/(?:NTD|TWD|NT\s*\$|[$＄])?\s*(\d[\d,]*(?:\.\d{1,2})?)/gi));
+      if (!numbers.length || numbers.length > 8) continue;
+      const last = numbers.slice(-3);
+      const separators = [];
+      for (let index = 0; index < last.length - 1; index += 1) {
+        separators.push(line.slice(
+          last[index].index + last[index][0].length,
+          last[index + 1].index
+        ));
+      }
+      if (separators.some((value) => !/^[\s×xX*=:：$＄件個份瓶包張組入]*$/.test(value))) continue;
+      const trailing = line.slice(last[last.length - 1].index + last[last.length - 1][0].length);
+      if (!/^[\s.,;。；)）]*$/.test(trailing)) continue;
+
+      let name = line.slice(0, last[0].index)
+        .replace(/[\s×xX*=:：$＄]+$/g, "")
+        .replace(/^\s*\d{1,3}\s*[.、)）]\s*/, "")
+        .trim();
+      if (name.length < 2 || name.length > 80 ||
+          !/[\u3400-\u9fffA-Za-z]/.test(name) ||
+          /^(?:品名|商品名稱|商品|項目|數量|單價|金額|小計|合計|總計)$/i.test(name)) continue;
+
+      const values = last.map((match) => Number(match[1].replace(/,/g, "")));
+      let quantity = 1;
+      let unitPrice = values[values.length - 1];
+      if (values.length >= 3) {
+        quantity = values[values.length - 3];
+        unitPrice = values[values.length - 2];
+        const lineTotal = values[values.length - 1];
+        if (Math.abs(quantity * unitPrice - lineTotal) > Math.max(1, lineTotal * 0.03)) continue;
+      } else if (values.length === 2) {
+        quantity = values[0];
+        const lineTotal = values[1];
+        if (quantity > 0) unitPrice = lineTotal / quantity;
+      }
+
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1000 ||
+          !Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice > 10000000) continue;
+      const item = {
+        name: name.slice(0, 120),
+        quantity,
+        unitPrice: Math.round(unitPrice * 100) / 100
+      };
+      const key = [item.name, item.quantity, item.unitPrice].join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push(item);
+      if (rows.length >= 40) break;
+    }
+    return rows;
+  }
+
   function parseReceiptData(text, codeResults) {
     const sourceText = String(text || "");
     const codes = Array.isArray(codeResults) ? codeResults : [];
@@ -357,6 +418,11 @@
     const buyerTaxId = qr && qr.buyerTaxId
       ? qr.buyerTaxId
       : extractLabeledValue(sourceText, ["買方統編", "買方統一編號", "買方"], "\\d{8}");
+    const ocrItems = qr ? [] : extractReceiptItems(sourceText);
+    const items = qr ? qr.items : ocrItems;
+    const itemsTotal = qr
+      ? qr.itemsTotal
+      : Math.round(items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) * 100) / 100;
 
     const fields = {
       type: detectReceiptType(sourceText, Boolean(qr)),
@@ -367,7 +433,10 @@
       randomCode: qr && qr.randomCode ? qr.randomCode : null,
       sellerTaxId: sellerTaxId || null,
       buyerTaxId: buyerTaxId || null,
-      items: qr ? qr.items : [],
+      items,
+      itemSource: qr ? "qr" : (ocrItems.length ? "ocr" : "none"),
+      itemsRequireReview: !qr && ocrItems.length > 0,
+      itemsReviewed: Boolean(qr),
       itemsComplete: qr ? qr.itemsComplete : null,
       source: qr ? qr.source : "ocr",
       hasElectronicQr: Boolean(qr),
@@ -375,15 +444,16 @@
       qrWarnings: qr ? qr.qrWarnings : [],
       itemCount: qr ? qr.itemCount : null,
       totalItemCount: qr ? qr.totalItemCount : null,
-      itemsTotal: qr ? qr.itemsTotal : null,
+      itemsTotal,
       itemsTotalMatches: qr ? qr.itemsTotalMatches : null,
       codeCount: codes.length,
-      // Per-field provenance distinguishes QR values from OCR candidates.
+      // OCR product rows are suggestions; they must be manually reviewed before import.
       fieldSources: {
         merchant: extractMerchant(sourceText) ? "ocr" : "none",
         date: qr && qr.date ? "qr" : (extractTextDate(sourceText) ? "ocr" : "none"),
         amount: qr && qr.totalAmount ? "qr" : (extractTextAmount(sourceText) ? "ocr" : "none"),
-        invoiceNumber: invoiceNumberSource
+        invoiceNumber: invoiceNumberSource,
+        items: qr ? "qr" : (ocrItems.length ? "ocr" : "none")
       }
     };
     fields.typeLabel = TYPE_LABELS[fields.type] || TYPE_LABELS.unknown;
