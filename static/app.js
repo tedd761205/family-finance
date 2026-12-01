@@ -4199,8 +4199,27 @@ function setCompactWorkspaceMode(enabled){
     "open-bank-reconciliation":"bank-reconciliation-view","open-family-members":"family-members-view",
     "open-family-roles":"family-roles-view","open-audit-logs":"audit-logs-view"
   };
-  const workspaceViews=Object.values(viewByButton).map(id=>document.getElementById(id)).filter(Boolean);
+  // Include every top-level workspace panel, including future modules added after this map.
+  const workspaceViews=[...document.querySelectorAll("#app-view > .panel[id$='-view']")];
+  function hasVisibleWorkspace(){return workspaceViews.some(view=>!view.classList.contains("hidden"));}
+  function syncCompactWorkspaceMode(){
+    const appView=document.getElementById("app-view");
+    if(!appView||appView.classList.contains("hidden"))return;
+    const moreOpen=!document.getElementById("more-tools-panel")?.classList.contains("hidden");
+    setCompactWorkspaceMode(hasVisibleWorkspace()||moreOpen);
+  }
+  // Keep the compact state synchronized even when a module is opened or closed
+  // through a secondary navigation path rather than one of the main shortcuts.
+  if("MutationObserver" in window){
+    const workspaceModeObserver=new MutationObserver(syncCompactWorkspaceMode);
+    workspaceViews.forEach(view=>workspaceModeObserver.observe(view,{attributes:true,attributeFilter:["class"]}));
+    const morePanelForObserver=document.getElementById("more-tools-panel");
+    if(morePanelForObserver)workspaceModeObserver.observe(morePanelForObserver,{attributes:true,attributeFilter:["class"]});
+    const appViewForObserver=document.getElementById("app-view");
+    if(appViewForObserver)workspaceModeObserver.observe(appViewForObserver,{attributes:true,attributeFilter:["class"]});
+  }
   function showOnly(viewId){workspaceViews.forEach(view=>view.classList.toggle("hidden",view.id!==viewId));}
+  syncCompactWorkspaceMode();
   document.addEventListener("click",event=>{
     const opener=event.target.closest("button[id^='open-']");
     if(!opener)return;
