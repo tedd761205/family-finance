@@ -80,10 +80,6 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
     assert '/static/app.js?v=20261201-15' in page.text
-    assert 'document.querySelectorAll("#app-view > .panel[id$=\'-view\']")' in script.text
-    assert "new MutationObserver(syncCompactWorkspaceMode)" in script.text
-    assert "workspaceModeObserver.observe(appViewForObserver" in script.text
-    assert 'if(!appView||appView.classList.contains("hidden"))return;' in script.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -242,12 +238,16 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
     assert '/static/styles.css?v=20261201-7' in page.text
-    assert '/static/app.js?v=20261201-14' in page.text
+    assert '/static/app.js?v=20261201-15' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
     assert "#app-view:not(.workspace-mode) .more-tools-panel.hidden" in stylesheet.text
     assert "function setCompactWorkspaceMode(enabled)" in script.text
+    assert 'document.querySelectorAll("#app-view > .panel[id$=\'-view\']")' in script.text
+    assert "new MutationObserver(syncCompactWorkspaceMode)" in script.text
+    assert "workspaceModeObserver.observe(appViewForObserver" in script.text
+    assert 'if(!appView||appView.classList.contains("hidden"))return;' in script.text
     assert "setCompactWorkspaceMode(true);" in script.text
     assert "setCompactWorkspaceMode(false);" in script.text
     assert 'document.getElementById("family-panel")?.scrollIntoView' in script.text
