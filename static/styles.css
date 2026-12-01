@@ -2733,3 +2733,66 @@ body.invoice-camera-open{overflow:hidden}
     padding: 8px 12px;
   }
 }
+
+
+/* Mobile transaction entry: pair common fields while preserving comfortable touch targets. */
+@media (min-width: 381px) and (max-width: 760px) {
+  #transaction-form .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 0;
+  }
+  #transaction-form .transaction-field-category,
+  #transaction-form .transaction-field-description,
+  #transaction-form .transaction-description-suggestions,
+  #transaction-form .transaction-field-reference {
+    grid-column: 1 / -1;
+  }
+  #transaction-form .field {
+    min-width: 0;
+    margin-bottom: 10px;
+  }
+  #transaction-form .field input,
+  #transaction-form .field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 11px;
+    font-size: 16px;
+  }
+  #transaction-form .field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 74px;
+    font-size: 16px;
+  }
+  #transaction-form .transaction-description-suggestions {
+    margin-top: -2px;
+  }
+  #transaction-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+    gap: 10px;
+  }
+  #transaction-form .form-actions button {
+    min-height: 48px;
+  }
+}
+
+/* Very narrow phones keep the original single-column flow, with larger controls. */
+@media (max-width: 380px) {
+  #transaction-form .field input,
+  #transaction-form .field select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  #transaction-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+    gap: 9px;
+  }
+  #transaction-form .form-actions button {
+    min-height: 48px;
+  }
+}

@@ -133,7 +133,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-5" in page.text
+    assert "/static/styles.css?v=20261201-6" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -276,7 +276,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
 
     assert page.status_code == 200
     assert "/static/app.js?v=20261201-11" in page.text
-    assert "/static/styles.css?v=20261201-5" in page.text
+    assert "/static/styles.css?v=20261201-6" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
     assert "#auth-view #auth-form{order:4}" in styles
@@ -369,3 +369,29 @@ def test_transaction_update_confirmation_returns_user_to_the_updated_row():
     assert 'successMessage = "收支紀錄 #" + savedTransactionId + " 已成功更新。";' in script
     assert "focusUpdatedTransaction(savedTransactionId)" in script
     assert "可清除篩選或載入更多紀錄查看" in script
+
+
+def test_mobile_transaction_form_pairs_common_fields_and_keeps_touch_targets_comfortable():
+    with TestClient(app) as client:
+        page = client.get("/")
+        styles = client.get("/static/styles.css").text
+
+    assert page.status_code == 200
+    assert "/static/styles.css?v=20261201-6" in page.text
+    assert 'class="field transaction-field-type"' in page.text
+    assert 'class="field transaction-field-account"' in page.text
+    assert 'class="field transaction-field-amount"' in page.text
+    assert 'class="field transaction-field-date"' in page.text
+    assert 'class="field transaction-field-category"' in page.text
+    assert 'class="field transaction-field-description"' in page.text
+    assert 'class="field transaction-field-reference"' in page.text
+    assert "@media (min-width: 381px) and (max-width: 760px)" in styles
+    assert "#transaction-form .account-form-grid" in styles
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in styles
+    assert "#transaction-form .transaction-field-category" in styles
+    assert "#transaction-form .transaction-field-description" in styles
+    assert "#transaction-form .transaction-field-reference" in styles
+    assert "min-height: 46px" in styles
+    assert "font-size: 16px" in styles
+    assert "@media (max-width: 380px)" in styles
+    assert "#transaction-form .form-actions button" in styles

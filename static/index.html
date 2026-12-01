@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261201-5">
+  <link rel="stylesheet" href="/static/styles.css?v=20261201-6">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-7">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -524,14 +524,14 @@
           </div>
           <form id="transaction-form">
             <div class="account-form-grid">
-              <label class="field">收支類型<select id="transaction-type" required><option value="expense">支出</option><option value="income">收入</option></select></label>
-              <label class="field">帳戶<select id="transaction-account" required></select></label>
-              <label class="field">金額<input id="transaction-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入金額"></label>
-              <label class="field">日期<input id="transaction-date" type="date" required></label>
-              <label class="field">分類<select id="transaction-category"><option value="">未指定分類</option></select></label>
-              <label class="field">交易說明<input id="transaction-description" maxlength="255" placeholder="例如：超市採買、薪資"></label>
+              <label class="field transaction-field-type">收支類型<select id="transaction-type" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+              <label class="field transaction-field-account">帳戶<select id="transaction-account" required></select></label>
+              <label class="field transaction-field-amount">金額<input id="transaction-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入金額"></label>
+              <label class="field transaction-field-date">日期<input id="transaction-date" type="date" required></label>
+              <label class="field transaction-field-category">分類<select id="transaction-category"><option value="">未指定分類</option></select></label>
+              <label class="field transaction-field-description">交易說明<input id="transaction-description" maxlength="255" placeholder="例如：超市採買、薪資"></label>
               <div id="transaction-description-suggestions" class="transaction-description-suggestions hidden" aria-label="最近使用的交易說明"></div>
-              <label class="field">外部單號<input id="transaction-reference" maxlength="100" placeholder="選填"></label>
+              <label class="field transaction-field-reference">外部單號<input id="transaction-reference" maxlength="100" placeholder="選填"></label>
             </div>
             <section id="purchase-items-panel" class="purchase-items-panel hidden" aria-label="採買商品明細">
               <div class="purchase-items-heading">
