@@ -74,8 +74,11 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-range="previous-month"' in page.text
     assert 'data-transaction-range="last-30-days"' in page.text
     assert 'id="load-more-transactions"' in page.text
-    assert '/static/transaction-list.css?v=20261201-1' in page.text
-    assert '/static/app.js?v=20261201-3' in page.text
+    assert '/static/transaction-list.css?v=20261201-2' in page.text
+    assert '/static/app.js?v=20261201-4' in page.text
+    assert 'id="transaction-sort"' in page.text
+    assert 'id="transaction-summary"' in page.text
+    assert 'value="amount_desc"' in page.text
     assert "TRANSACTION_PAGE_SIZE = 50" in script.text
     assert 'params.set("search",search)' in script.text
     assert "function applyTransactionQuickRange(range)" in script.text
@@ -109,3 +112,28 @@ def test_transaction_api_exposes_bounded_keyword_search_in_own_family_scope():
     assert "Transaction.note.ilike(search_pattern)" in source
     assert "Account.name.ilike(search_pattern)" in source
     assert "Category.name.ilike(search_pattern)" in source
+
+
+
+def test_transaction_sort_and_currency_summary_use_all_matching_non_voided_rows():
+    with TestClient(app) as client:
+        schema = client.get("/openapi.json").json()
+        javascript = client.get("/static/app.js").text
+
+    parameters = schema["paths"]["/transactions"]["get"]["parameters"]
+    sort_parameter = next(item for item in parameters if item["name"] == "sort")
+    assert sort_parameter["in"] == "query"
+    assert sort_parameter["required"] is False
+
+    source = inspect.getsource(get_transactions)
+    assert 'sort == "date_asc"' in source
+    assert 'sort == "amount_desc"' in source
+    assert 'sort == "amount_asc"' in source
+    assert "Transaction.is_voided.is_(False)" in source
+    assert "func.sum(Transaction.amount)" in source
+    assert "Transaction.currency_code" in source
+    assert '"summary": summary' in source
+    assert "function renderTransactionSummary()" in javascript
+    assert 'params.set("sort",sort)' in javascript
+    assert 'addEventListener("change",()=>loadTransactions())' in javascript
+    assert "money(value, item.currency_code)" in javascript
