@@ -1,8 +1,9 @@
+import inspect
+
 from fastapi.testclient import TestClient
 
 from app.routers.transaction import get_transactions
 from main import app
-import inspect
 
 
 def test_transaction_search_and_pagination_controls_are_served():
