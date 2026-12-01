@@ -656,8 +656,3 @@
   font-weight: 750;
   line-height: 1.35;
 }
-@media (prefers-reduced-motion: reduce) {
-  .transaction-card-recently-updated {
-    scroll-behavior: auto;
-  }
-}
