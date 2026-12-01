@@ -49,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261201-9" in page.text
+    assert "/static/app.js?v=20261201-10" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261201-9" in page.text
+    assert "/static/app.js?v=20261201-10" in page.text
 
 
 
@@ -275,7 +275,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261201-9" in page.text
+    assert "/static/app.js?v=20261201-10" in page.text
     assert "/static/styles.css?v=20261201-5" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
@@ -345,3 +345,17 @@ def test_transaction_edit_confirmation_ignores_description_only_changes():
     assert "description" not in review
     assert "external_reference" not in review
     assert "transaction-account" not in review
+
+
+def test_transaction_save_failure_keeps_edit_form_open_and_explains_no_change():
+    with TestClient(app) as client:
+        page = client.get("/")
+        script = client.get("/static/app.js").text
+
+    assert 'id="transaction-form-notice"' in page.text
+    assert 'role="status" aria-live="polite"' in page.text
+    assert 'const failedWhileEditing=Boolean(editingTransactionId);' in script
+    assert '修改未成功，原紀錄沒有變更。' in script
+    assert '$("transaction-form-panel").classList.remove("hidden");' in script
+    assert 'notice("transaction-form-notice",message,"error");' in script
+    assert '$("transaction-form-notice").scrollIntoView({behavior:"smooth",block:"center"});' in script

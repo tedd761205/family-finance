@@ -571,6 +571,33 @@ def create_transaction(
 # 查詢交易列表
 # ============================================================
 
+def get_einvoice_managed_transaction_ids(
+    db: Session,
+    family_id: int,
+    transaction_ids: list[int],
+) -> set[int]:
+    """一次查出頁面交易中由電子發票付款流程管理的交易 ID。"""
+
+    normalized_ids = list({int(value) for value in transaction_ids})
+    if not normalized_ids:
+        return set()
+
+    if not inspect(db.get_bind()).has_table("einvoice_payments"):
+        return set()
+
+    from app.models.einvoice_posting import EInvoicePayment
+
+    rows = (
+        db.query(EInvoicePayment.transaction_id)
+        .filter(
+            EInvoicePayment.family_id == family_id,
+            EInvoicePayment.transaction_id.in_(normalized_ids),
+        )
+        .all()
+    )
+    return {int(row[0]) for row in rows}
+
+
 @router.get(
     "",
     summary="查詢交易列表",
@@ -772,6 +799,16 @@ def get_transactions(
         for item in transactions:
             set_committed_value(item, "purchase_items", [])
 
+    # Mark invoice-payment rows in one bounded query so the general ledger UI
+    # never offers actions that the dedicated invoice workflow must reject.
+    einvoice_managed_ids = get_einvoice_managed_transaction_ids(
+        db=db,
+        family_id=family_id,
+        transaction_ids=[item.id for item in transactions],
+    )
+    for item in transactions:
+        item.is_einvoice_managed = item.id in einvoice_managed_ids
+
     return {
         "success": True,
         "total": total,
@@ -820,6 +857,12 @@ def get_transaction(
         db.refresh(transaction, attribute_names=["purchase_items"])
     else:
         set_committed_value(transaction, "purchase_items", [])
+
+    transaction.is_einvoice_managed = transaction.id in get_einvoice_managed_transaction_ids(
+        db=db,
+        family_id=family_id,
+        transaction_ids=[transaction.id],
+    )
 
     if scope == "own":
         check_transaction_owner(
