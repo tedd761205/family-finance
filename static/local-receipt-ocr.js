@@ -1412,7 +1412,9 @@
     const items = Array.isArray(fields.items) ? fields.items : [];
     if (displayItemCount) displayItemCount.textContent = items.length + " 項";
     if (invoiceItemEditToggle) {
-      invoiceItemEditToggle.textContent = fields.itemsManuallyEdited ? "已修正商品" : "修正商品";
+      invoiceItemEditToggle.textContent = invoiceItemEditorIsOpen()
+        ? "完成修正"
+        : (fields.itemsManuallyEdited ? "已修正商品" : "修正商品");
     }
     if (displayItems) {
       displayItems.replaceChildren();
