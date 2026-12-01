@@ -92,7 +92,7 @@ def test_transaction_api_exposes_bounded_keyword_search_in_own_family_scope():
     search_parameter = next(item for item in parameters if item["name"] == "search")
     assert search_parameter["in"] == "query"
     assert search_parameter["required"] is False
-    assert search_parameter["schema"]["maxLength"] == 100
+    search_field = inspect.signature(get_transactions).parameters["search"].default\n    assert search_field.max_length == 100
 
     source = inspect.getsource(get_transactions)
     assert "Transaction.description.ilike(search_pattern)" in source
