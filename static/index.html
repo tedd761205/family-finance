@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261201-3">
+  <link rel="stylesheet" href="/static/styles.css?v=20261201-4">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -392,9 +392,21 @@
                 <section class="invoice-detail-items" aria-label="商品明細">
                   <div class="invoice-detail-items-heading">
                     <strong>商品明細</strong>
-                    <span id="local-receipt-display-item-count">0 項</span>
+                    <div class="invoice-detail-items-actions">
+                      <span id="local-receipt-display-item-count">0 項</span>
+                      <button id="local-receipt-item-edit-toggle" class="invoice-detail-edit-button" type="button" aria-expanded="false" aria-controls="local-receipt-item-editor">修正商品</button>
+                    </div>
                   </div>
                   <div id="local-receipt-display-items" class="invoice-detail-items-list"></div>
+                  <div id="local-receipt-item-editor" class="invoice-detail-item-editor hidden">
+                    <p class="invoice-detail-item-editor-hint">可修正商品名稱、數量及單價；修改後會重新核對商品小計，發票總額不會自動變更。</p>
+                    <div id="local-receipt-item-editor-list" class="invoice-detail-item-editor-list"></div>
+                    <div class="invoice-detail-item-editor-footer">
+                      <button id="local-receipt-item-add" class="secondary small" type="button">＋ 新增商品</button>
+                      <strong id="local-receipt-item-editor-total">商品小計 NT$ 0</strong>
+                    </div>
+                    <p id="local-receipt-item-editor-error" class="invoice-detail-item-editor-error hidden" role="status" aria-live="polite"></p>
+                  </div>
                 </section>
                 <section class="invoice-detail-total-row" aria-label="發票總額">
                   <span>合計</span>
@@ -913,7 +925,7 @@
   <script src="/static/app.js?v=20261201-1" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-2" defer></script>
-  <script src="/static/local-receipt-ocr.js?v=20261201-6" defer></script>
+  <script src="/static/local-receipt-ocr.js?v=20261201-7" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261130-7" defer></script>
 </body>
 </html>

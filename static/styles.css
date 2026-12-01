@@ -2655,3 +2655,30 @@ body.invoice-camera-open{overflow:hidden}
   .local-receipt-invoice-edit>summary{min-height:48px}
   .local-receipt-invoice-edit-body{padding:11px}
 }
+
+
+/* Compact, optional inline product correction on the carrier-style invoice detail. */
+.invoice-detail-items-actions{display:flex;align-items:center;gap:9px}
+.invoice-detail-edit-button{min-height:30px;padding:4px 10px;border:1px solid #d7e4da;border-radius:8px;background:#f6faf6;color:#3b694d;font-size:12px;font-weight:750;cursor:pointer}
+.invoice-detail-edit-button[aria-expanded="true"]{background:#eaf3ec;border-color:#b9d1bf}
+.invoice-detail-item-editor{margin:10px 0 4px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8}
+.invoice-detail-item-editor-hint{margin:0 0 10px;color:#718076;font-size:12px;line-height:1.55}
+.invoice-detail-item-editor-list{display:grid;gap:9px}
+.invoice-detail-item-edit-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(70px,.75fr) minmax(84px,.9fr) 34px;gap:7px;align-items:end;padding:9px;border:1px solid #e1e9e3;border-radius:10px;background:#fff}
+.invoice-detail-item-edit-field{display:grid;gap:4px;min-width:0}
+.invoice-detail-item-edit-field>span{color:#748078;font-size:10px;font-weight:750}
+.invoice-detail-item-edit-field>input{width:100%;min-width:0;min-height:38px;padding:7px 8px;border:1px solid #dce5df;border-radius:8px;background:#fff;color:#2f3e34;font:inherit;font-size:13px}
+.invoice-detail-item-edit-field>input:focus{outline:2px solid #478a7240;border-color:#478a72}
+.invoice-detail-item-remove{width:34px;height:36px;min-height:36px;padding:0;border:1px solid #eedbd5;border-radius:8px;background:#fff8f6;color:#a24f3c;font-size:15px;cursor:pointer}
+.invoice-detail-item-editor-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.invoice-detail-item-editor-footer>strong{color:#456450;font-size:13px;font-variant-numeric:tabular-nums}
+.invoice-detail-item-editor-error{margin:9px 0 0;padding:8px 10px;border-radius:8px;background:#fff2e7;color:#92551e;font-size:12px;line-height:1.5}
+@media(max-width:480px){
+ .invoice-detail-item-edit-row{grid-template-columns:minmax(0,1fr) 34px;gap:8px}
+ .invoice-detail-item-edit-field-name{grid-column:1}
+ .invoice-detail-item-edit-field-quantity{grid-column:1}
+ .invoice-detail-item-edit-field-price{grid-column:1}
+ .invoice-detail-item-edit-row .invoice-detail-item-remove{grid-column:2;grid-row:1/4;align-self:center}
+ .invoice-detail-item-editor{padding:9px}
+ .invoice-detail-item-editor-footer{align-items:flex-start;flex-direction:column}
+}
