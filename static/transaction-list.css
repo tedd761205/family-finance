@@ -635,3 +635,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Focus the row that was just saved so users can verify the updated values. */
+.transaction-card-recently-updated {
+  border-color: #b8cfbd;
+  background: #f5faf5;
+  box-shadow: 0 0 0 3px rgba(73, 117, 82, .13);
+}
+.transaction-updated-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 8px;
+  border: 1px solid #c8dccb;
+  border-radius: 8px;
+  background: #edf6ee;
+  color: #386347;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .transaction-card-recently-updated {
+    scroll-behavior: auto;
+  }
+}
