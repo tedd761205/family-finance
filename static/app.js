@@ -608,6 +608,7 @@ function renderTransactions() {
       const edit=document.createElement("button");
       edit.type="button";edit.className="secondary small";edit.textContent="修改";
       edit.addEventListener("click",()=>startEditTransaction(item));
+      actions.append(edit);
       if(item.transaction_type==="income"||item.transaction_type==="expense") {
         const copy=document.createElement("button");
         copy.type="button";copy.className="secondary small transaction-copy-button";copy.textContent="複製";
@@ -618,7 +619,7 @@ function renderTransactions() {
       const voidButton=document.createElement("button");
       voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
       voidButton.addEventListener("click",()=>voidTransaction(item));
-      actions.append(edit,voidButton);
+      actions.append(voidButton);
       bottom.append(actions);
     } else if(managed&&!item.is_voided) {
       const hint=document.createElement("p");
