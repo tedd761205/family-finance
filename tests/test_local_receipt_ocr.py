@@ -91,7 +91,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
         styles = client.get("/static/styles.css")
 
     assert page.status_code == 200
-    assert '/static/local-receipt-ocr.js?v=20261130-24' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-2' in page.text
     assert 'id="local-receipt-invoice-scan"' in page.text
     assert 'id="local-receipt-invoice-video"' in page.text
     assert 'id="local-receipt-left-guide"' not in page.text
@@ -179,7 +179,7 @@ def test_paper_einvoice_uses_full_frame_multi_qr_detection_and_local_pair_valida
     assert "reviewPanel && !reviewPanel.classList.contains(\"hidden\")" in script.text
     assert 'inversionAttempts: "attemptBoth"' in script.text
     assert "parseTaiwanInvoiceQr(leftValue, rightValue)" in script.text
-    assert "handleFile(file, pair)" in script.text
+    assert "handleInvoiceQrPair(codes)" in script.text
 
 
 
@@ -288,7 +288,7 @@ def test_receipt_field_source_labels_have_consistent_mobile_readable_style():
         page = client.get("/")
         styles = client.get("/static/styles.css")
 
-    assert '/static/local-receipt-ocr.js?v=20261130-24' in page.text
+    assert '/static/local-receipt-ocr.js?v=20261201-2' in page.text
     assert ".local-receipt-field-source" in styles.text
     assert "overflow-wrap:anywhere" in styles.text
 
@@ -331,7 +331,7 @@ def test_paper_einvoice_live_scanner_has_timeouts_and_keeps_jsqr_fallback_availa
 
     assert page.status_code == 200
     assert script.status_code == 200
-    assert "/static/local-receipt-ocr.js?v=20261130-24" in page.text
+    assert "/static/local-receipt-ocr.js?v=20261201-2" in page.text
     assert "const SCRIPT_LOAD_TIMEOUT_MS = 7000;" in script.text
     assert "const DETECTOR_TIMEOUT_MS = 1800;" in script.text
     assert "function withTimeout(promise, timeoutMs, message)" in script.text
@@ -447,4 +447,35 @@ def test_partial_invoice_qr_is_accepted_with_an_explicit_integrity_warning():
     assert "資料可讀・驗證資訊缺漏" in script
     assert "qrFormatComplete === false" in script
     assert "商品小計與發票總額一致" in script
-    assert "20261130-24" in page
+    assert "/static/local-receipt-ocr.js?v=20261201-2" in page
+
+
+def test_einvoice_qr_completion_opens_review_without_creating_or_ocring_a_photo():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+
+    start = script.index("async function completeInvoiceQrScan()")
+    end = script.index("function acceptInvoiceQrPayload(", start)
+    handler = script[start:end]
+    assert "handleInvoiceQrPair(codes)" in handler
+    assert "captureInvoiceCameraFrame" not in handler
+    assert "handleFile(" not in handler
+    assert "未擷取照片，也未執行照片 OCR" in script
+    assert "function handleInvoiceQrPair(codes, options = {})" in script
+
+
+
+
+def test_invoice_merchant_name_is_manual_and_official_tax_lookup_is_linked():
+    with TestClient(app) as client:
+        script = client.get("/static/local-receipt-ocr.js").text
+        page = client.get("/").text
+        parser = client.get("/static/local-receipt-parser.js").text
+
+    assert "sellerTaxId" in parser
+    assert 'id="local-receipt-seller-tax-id"' in page
+    assert "QR Code 不含商家名稱，請核對或自行填寫" in page
+    assert "https://www.etax.nat.gov.tw/etwmain/online-service/publicity-inquiry/taxation-registration" in page
+    assert 'bindManualReviewSource(merchantInput, "merchant")' in script
+    assert "lookupMerchantNameByTaxId" not in script
+    assert "handleInvoiceQrPair(codes)" in script

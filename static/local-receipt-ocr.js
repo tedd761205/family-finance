@@ -530,6 +530,51 @@
     });
   }
 
+  function handleInvoiceQrPair(codes, options = {}) {
+    const parsed = window.FamilyReceiptParser.parseReceiptData("", codes);
+    if (!parsed || !parsed.hasElectronicQr) {
+      throw new Error("QR Code 格式無法解析，請重新掃描或使用照片辨識備援。");
+    }
+
+    activeFile = null;
+    parsedFields = parsed;
+    cameraInput.value = "";
+    fileInput.value = "";
+    textArea.value = [
+      options.capturedFrame
+        ? "已依你手動拍攝的單張畫面解碼 QR Code，未執行照片 OCR。"
+        : "本次直接使用左右 QR Code 解析，未擷取照片，也未執行照片 OCR。",
+      "",
+      ...codes.map((item, index) => "[ " + (item.side || (index === 0 ? "left" : "right")) + " ] " + item.value)
+    ].join("\n");
+    progressBar.style.width = "0%";
+    progressBar.parentElement?.classList.add("hidden");
+    preview.classList.add("hidden");
+    preview.removeAttribute("src");
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    workspace.classList.remove("hidden");
+    candidates.replaceChildren();
+    candidates.classList.add("hidden");
+    renderQrDiagnostics(codes);
+    renderReview(parsed);
+    renderCandidates(parsed, codes);
+    setBusy(false);
+
+    const detailMessage = parsed.itemsTotalMatches === true
+      ? " 商品明細小計與發票總額一致。"
+      : (parsed.items.length ? " 請核對商品明細與總額。" : " 這次沒有讀到商品明細，仍可核對發票基本資料。");
+    setStatus((options.capturedFrame
+      ? "已從手動擷取的畫面直接解析電子發票 QR Code，沒有執行照片 OCR。"
+      : "電子發票 QR Code 已直接解析完成，沒有拍照，也沒有執行照片 OCR。") + detailMessage);
+    window.setTimeout(() => {
+      const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
+        ? qrDiagnosticsPanel
+        : (reviewPanel && !reviewPanel.classList.contains("hidden") ? reviewPanel : workspace);
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 180);
+  }
+
   async function completeInvoiceQrScan() {
     if (invoiceQrCompletionStarted) return;
     invoiceQrCompletionStarted = true;
@@ -541,8 +586,8 @@
     const rightValue = invoiceRightQrValue;
     if (!leftValue || isProcessing) return;
 
-    // The left/basic QR is sufficient for invoice number, date, random code,
-    // amount and tax IDs. The right/detail QR is optional enrichment only.
+    // The left/basic QR is sufficient for invoice number, date, amount and tax IDs.
+    // The right/detail QR only enriches product lines; neither QR requires a photo.
     const parsedPair = window.FamilyReceiptParser.parseTaiwanInvoiceQr(leftValue, rightValue);
     if (!parsedPair) {
       setInvoiceScanStatus("已讀取發票基本 QR，但資料格式無法解析。請重新掃描，或改用拍照辨識。", true);
@@ -556,19 +601,18 @@
       window.clearInterval(invoiceScanTimer);
       invoiceScanTimer = null;
     }
-    setInvoiceScanStatus(rightValue ? "已讀取發票基本資料與商品明細，正在擷取畫面…" : "已讀取發票基本資料，正在擷取畫面…");
     invoiceScanBusy = true;
+    setInvoiceScanStatus(rightValue ? "左右 QR 已讀取，正在直接整理核對資料…" : "基本資料 QR 已讀取，正在直接整理核對資料…");
     try {
-      const file = await captureInvoiceCameraFrame();
       const codes = [
         { format: "QR Code", value: leftValue, side: "left" },
         ...(rightValue ? [{ format: "QR Code", value: rightValue, side: "right" }] : [])
       ];
       stopInvoiceScanner();
-      await handleFile(file, codes);
+      handleInvoiceQrPair(codes);
     } catch (error) {
       stopInvoiceScanner(false);
-      setInvoiceScanStatus(error && error.message ? error.message : "擷取發票失敗，請重新掃描。", true);
+      setInvoiceScanStatus(error && error.message ? error.message : "解析發票 QR Code 失敗，請重新掃描。", true);
       invoiceScanButton.disabled = false;
     }
   }
@@ -670,7 +714,7 @@
             ...(rightValue ? [{ format: "QR Code", value: rightValue, side: "right" }] : [])
           ];
           stopInvoiceScanner();
-          await handleFile(file, pair);
+          handleInvoiceQrPair(pair, { capturedFrame: true });
           return;
         }
       }
@@ -1162,6 +1206,9 @@
     receiptTypeSelect.value = "auto";
     reviewPanel.classList.remove("hidden");
     updateReviewReadiness();
+    if (!merchantInput.value.trim() && fields.hasElectronicQr) {
+      setReviewSource("merchant", "none");
+    }
   }
 
   function renderQrDiagnostics(codeResults) {
@@ -1277,7 +1324,7 @@
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
     preview.removeAttribute("src");
-    setStatus("照片已清除。尚未上傳或儲存任何發票照片。");
+    setStatus("辨識資料已清除。尚未上傳或儲存任何照片或發票。");
   }
 
   async function handleFile(file, predecodedCodes = null) {
@@ -1300,6 +1347,8 @@
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
+    preview.classList.remove("hidden");
+    progressBar.parentElement?.classList.remove("hidden");
     textArea.value = "";
     progressBar.style.width = "0%";
     workspace.classList.remove("hidden");
