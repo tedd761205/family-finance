@@ -10,7 +10,7 @@ from fastapi import (
     Query,
     status,
 )
-from sqlalchemy import and_, inspect, or_
+from sqlalchemy import and_, func, inspect, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -584,6 +584,10 @@ def get_transactions(
         pattern="^(income|expense|opening_balance)$",
     ),
     search: str | None = Query(default=None, max_length=100),
+    sort: str = Query(
+        default="date_desc",
+        pattern="^(date_desc|date_asc|amount_desc|amount_asc)$",
+    ),
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     include_voided: bool = False,
@@ -606,10 +610,7 @@ def get_transactions(
     )
 
     has_purchase_items_schema = purchase_items_schema_available(db)
-    query = db.query(Transaction)
-    if has_purchase_items_schema:
-        query = query.options(selectinload(Transaction.purchase_items))
-    query = query.filter(
+    query = db.query(Transaction).filter(
         Transaction.family_id == family_id,
     )
 
@@ -692,12 +693,76 @@ def get_transactions(
 
     total = query.count()
 
-    transactions = (
+    # Summary is calculated over every matching, non-voided transaction.
+    # Even when the user chooses to display voided rows, those rows never
+    # inflate financial totals. Each currency remains a separate bucket.
+    summary_rows = (
         query
-        .order_by(
+        .filter(Transaction.is_voided.is_(False))
+        .with_entities(
+            Transaction.currency_code,
+            Transaction.transaction_type,
+            func.sum(Transaction.amount),
+            func.count(Transaction.id),
+        )
+        .group_by(
+            Transaction.currency_code,
+            Transaction.transaction_type,
+        )
+        .all()
+    )
+    summary_by_currency = {}
+    for currency_code, transaction_kind, amount_total, record_count in summary_rows:
+        bucket = summary_by_currency.setdefault(
+            currency_code,
+            {
+                "currency_code": currency_code,
+                "income_total": Decimal("0"),
+                "expense_total": Decimal("0"),
+                "opening_balance_total": Decimal("0"),
+                "record_count": 0,
+            },
+        )
+        amount_value = amount_total or Decimal("0")
+        if transaction_kind == "income":
+            bucket["income_total"] += amount_value
+        elif transaction_kind == "expense":
+            bucket["expense_total"] += amount_value
+        elif transaction_kind == "opening_balance":
+            bucket["opening_balance_total"] += amount_value
+        bucket["record_count"] += int(record_count or 0)
+
+    summary = []
+    for bucket in summary_by_currency.values():
+        bucket["net_total"] = bucket["income_total"] - bucket["expense_total"]
+        summary.append(bucket)
+    summary.sort(key=lambda item: item["currency_code"])
+
+    if sort == "date_asc":
+        ordering = (Transaction.transaction_date.asc(), Transaction.id.asc())
+    elif sort == "amount_desc":
+        ordering = (
+            Transaction.amount.desc(),
             Transaction.transaction_date.desc(),
             Transaction.id.desc(),
         )
+    elif sort == "amount_asc":
+        ordering = (
+            Transaction.amount.asc(),
+            Transaction.transaction_date.desc(),
+            Transaction.id.desc(),
+        )
+    else:
+        ordering = (Transaction.transaction_date.desc(), Transaction.id.desc())
+
+    transaction_query = query
+    if has_purchase_items_schema:
+        transaction_query = transaction_query.options(
+            selectinload(Transaction.purchase_items)
+        )
+    transactions = (
+        transaction_query
+        .order_by(*ordering)
         .offset(skip)
         .limit(limit)
         .all()
@@ -712,6 +777,7 @@ def get_transactions(
         "total": total,
         "skip": skip,
         "limit": limit,
+        "summary": summary,
         "transactions": transactions,
     }
 
