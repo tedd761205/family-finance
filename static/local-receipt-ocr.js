@@ -1243,12 +1243,14 @@
     parsedFields.items = result.items;
     parsedFields.itemsManuallyEdited = true;
     parsedFields.itemsTotal = result.total;
-    parsedFields.itemsComplete = parsedFields.itemCount == null ||
-      result.items.length === Number(parsedFields.itemCount);
+    const hasDeclaredItemCount = parsedFields.itemCount != null;
+    parsedFields.itemsComplete = hasDeclaredItemCount
+      ? result.items.length === Number(parsedFields.itemCount)
+      : parsedFields.originalItemsComplete;
     const invoiceAmountText = String(amountInput?.value || "").trim();
     const invoiceAmount = Number(invoiceAmountText);
-    parsedFields.itemsTotalMatches = parsedFields.itemsComplete && invoiceAmountText !== "" &&
-      Number.isFinite(invoiceAmount)
+    parsedFields.itemsTotalMatches = hasDeclaredItemCount && parsedFields.itemsComplete &&
+      invoiceAmountText !== "" && Number.isFinite(invoiceAmount)
       ? Math.abs(Math.round(result.total * 100) - Math.round(invoiceAmount * 100)) < 1
       : null;
 
@@ -1282,7 +1284,7 @@
     const validAmount = amountText !== "" && Number.isFinite(amount) && amount > 0;
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
     const ready = hasReviewData();
-    const itemEditValid = !invoiceItemEditorIsOpen() || invoiceItemEditorValues().valid;
+    const itemEditValid = !invoiceItemEditorIsOpen() || syncInvoiceItemEdits();
     fillButton.disabled = isProcessing || !ready || !itemEditValid;
     if (reviewHint) {
       if (!validAmount && !validDate) {
@@ -1494,6 +1496,7 @@
     merchantInput.value = fields.merchant || "";
     merchantAddress = String(fields.merchantAddress || "");
     fields.originalQrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings.slice() : [];
+    fields.originalItemsComplete = fields.itemsComplete;
     fields.itemsManuallyEdited = false;
     if (invoiceItemEditor) invoiceItemEditor.classList.add("hidden");
     if (invoiceItemEditToggle) {
