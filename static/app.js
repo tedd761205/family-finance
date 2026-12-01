@@ -608,6 +608,13 @@ function renderTransactions() {
       const edit=document.createElement("button");
       edit.type="button";edit.className="secondary small";edit.textContent="修改";
       edit.addEventListener("click",()=>startEditTransaction(item));
+      if(item.transaction_type==="income"||item.transaction_type==="expense") {
+        const copy=document.createElement("button");
+        copy.type="button";copy.className="secondary small transaction-copy-button";copy.textContent="複製";
+        copy.setAttribute("aria-label","複製此筆"+transactionTypeLabel(item.transaction_type)+"為新紀錄");
+        copy.addEventListener("click",()=>startDuplicateTransaction(item));
+        actions.append(copy);
+      }
       const voidButton=document.createElement("button");
       voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
       voidButton.addEventListener("click",()=>voidTransaction(item));
@@ -890,6 +897,39 @@ function resetTransactionForm() {
   populateTransactionCategories($("transaction-type").value);
   applyRecentTransactionDefaults();
   renderRecentTransactionDescriptionShortcuts();
+}
+
+function startDuplicateTransaction(item) {
+  const managed=item?.transfer_id!==null||item?.credit_card_payment_id!==null||item?.bill_payment_id!==null;
+  if(!item||item.is_voided||managed||
+    (item.transaction_type!=="income"&&item.transaction_type!=="expense")) return;
+  if(!confirmDiscardTransactionForm("放棄目前內容並複製這筆紀錄")) return;
+
+  const account=transactionAccounts.find(row=>row.id===item.account_id&&row.is_active!==false);
+  if(!account) {
+    notice("transaction-notice","原交易使用的帳戶已停用或不可用，請先新增收支並選擇啟用中的帳戶。","error");
+    return;
+  }
+
+  resetTransactionForm();
+  $("transaction-type").value=item.transaction_type;
+  $("transaction-type").disabled=false;
+  $("transaction-account").value=String(account.id);
+  $("transaction-account").disabled=false;
+  $("transaction-amount").value=String(item.amount);
+  $("transaction-date").value=localDateString();
+  $("transaction-description").value=item.description||"";
+  // 外部編號、備註與商品明細不沿用，避免複製舊發票或舊購物內容。
+  $("transaction-reference").value="";
+  $("transaction-note").value="";
+  populateTransactionCategories(item.transaction_type,item.category_id);
+  setPurchaseItemsVisibility();
+
+  $("transaction-form-title").textContent="複製收支（新增）";
+  $("transaction-submit").textContent="新增紀錄";
+  $("transaction-form-panel").classList.remove("hidden");
+  $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  notice("transaction-notice","已帶入類型、帳戶、金額、分類與說明；日期已改為今天，請確認後再新增。","success");
 }
 
 function startEditTransaction(item) {
