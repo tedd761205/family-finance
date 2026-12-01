@@ -160,6 +160,26 @@
     const rightDetails = right.startsWith("**")
       ? parseItemDetails(right.slice(2).split(":"), encoding, remainingItemCount)
       : { items: [], supplementalNotes: "" };
+
+    // A product name can be split across the two QR codes. When the left QR
+    // ends with a numbered product-name prefix and still has an undeclared
+    // product slot, join that prefix to the first product decoded from the
+    // right QR instead of treating it as supplemental information.
+    const pendingLeftItemName = String(leftDetails.supplementalNotes || "").trim();
+    const isNumberedProductNamePrefix = /^\d+[.．、]\s*\S/u.test(pendingLeftItemName);
+    if (remainingItemCount > 0 &&
+        pendingLeftItemName &&
+        !pendingLeftItemName.includes(":") &&
+        isNumberedProductNamePrefix &&
+        rightDetails.items.length > 0) {
+      const [firstRightItem, ...remainingRightItems] = rightDetails.items;
+      rightDetails.items = [{
+        ...firstRightItem,
+        name: (pendingLeftItemName + firstRightItem.name).slice(0, 120)
+      }, ...remainingRightItems];
+      leftDetails.supplementalNotes = "";
+    }
+
     const items = leftDetails.items.concat(rightDetails.items);
 
     const normalizeTaxId = (value) => {
