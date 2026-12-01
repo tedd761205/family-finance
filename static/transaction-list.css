@@ -543,43 +543,82 @@
 }
 @media (max-width: 600px) {
   .transactions-list {
-    gap: 9px;
+    gap: 8px;
   }
   .transaction-card {
-    gap: 9px;
-    padding: 12px;
-    border-radius: 13px;
+    gap: 7px;
+    padding: 11px;
+    border-radius: 12px;
   }
   .transaction-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: 8px;
   }
   .transaction-card-main {
+    gap: 4px;
+  }
+  .transaction-card-heading {
     gap: 5px;
+  }
+  .transaction-type-badge {
+    min-height: 22px;
+    padding: 3px 7px;
   }
   .transaction-card-title {
     font-size: 14px;
+    line-height: 1.4;
+  }
+  .transaction-card-meta {
+    gap: 4px 8px;
+    align-items: center;
+  }
+  .transaction-card-meta .transaction-card-badges {
+    flex: 0 1 auto;
+    gap: 5px;
+  }
+  .transaction-card-meta .transaction-category-badge {
+    min-height: 23px;
+    padding: 3px 7px;
   }
   .transaction-amount {
-    max-width: 46%;
+    max-width: 48%;
     font-size: 16px;
+    line-height: 1.25;
   }
   .transaction-card-bottom {
-    gap: 8px;
-    padding-top: 8px;
+    gap: 7px;
+    padding-top: 7px;
+  }
+  .transaction-card-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+    margin-left: 0;
   }
   .transaction-card-actions button {
-    min-width: 66px;
+    width: 100%;
+    min-width: 0;
     min-height: 40px;
-    padding: 8px 10px;
+    padding: 7px 5px;
+    font-size: 13px;
+  }
+  .transaction-managed-hint {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .transaction-card-top {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
   }
   .transaction-amount {
     max-width: 100%;
-    margin-left: auto;
+    justify-self: end;
+    margin-left: 0;
     font-size: 16px;
   }
   .transaction-managed-hint {
