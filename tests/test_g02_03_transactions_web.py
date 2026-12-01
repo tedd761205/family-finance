@@ -34,7 +34,7 @@ def test_transaction_workspace_protects_managed_transfer_and_payment_rows():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    assert 'item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null' in javascript
+    assert 'item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null||item.is_einvoice_managed===true' in javascript
     assert "請至對應功能修改或作廢" in javascript
     assert "include_voided" in javascript
 
@@ -75,7 +75,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-range="last-30-days"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-6' in page.text
-    assert '/static/app.js?v=20261201-9' in page.text
+    assert '/static/app.js?v=20261201-10' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -173,3 +173,23 @@ def test_transaction_void_confirmation_shows_record_details_and_prevents_repeat_
     assert "button.disabled=true;" in void_function
     assert 'button.textContent="處理中…";' in void_function
     assert "finally {" in void_function
+
+
+def test_einvoice_managed_transactions_are_flagged_for_the_general_ledger_ui():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+        schema = client.get("/openapi.json").json()
+
+    transaction_properties = schema["components"]["schemas"]["TransactionResponse"]["properties"]
+    assert "is_einvoice_managed" in transaction_properties
+
+    source = inspect.getsource(get_transactions)
+    assert "get_einvoice_managed_transaction_ids(" in source
+    assert "item.is_einvoice_managed = item.id in einvoice_managed_ids" in source
+    helper_source = inspect.getsource(
+        __import__("app.routers.transaction", fromlist=["get_einvoice_managed_transaction_ids"]).get_einvoice_managed_transaction_ids
+    )
+    assert "EInvoicePayment.transaction_id.in_(normalized_ids)" in helper_source
+    assert "item.is_einvoice_managed===true" in javascript
+    assert "此筆紀錄由電子發票付款管理" in javascript
+    assert "請至「電子發票」功能的入帳／付款紀錄操作" in javascript
