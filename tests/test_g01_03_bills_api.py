@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
@@ -90,7 +91,7 @@ def bill_payload(number, title):
         "bill_date": "2026-11-01",
         "billing_period_start": "2026-10-01",
         "billing_period_end": "2026-10-31",
-        "due_date": "2026-11-30",
+        "due_date": (date.today() + timedelta(days=30)).isoformat(),
         "original_amount": "1000.0000",
         "tax_amount": "50.0000",
         "discount_amount": "20.0000",
