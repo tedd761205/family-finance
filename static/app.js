@@ -159,7 +159,7 @@ $("opening-form").addEventListener("submit",async(event)=>{event.preventDefault(
 $("login-tab").addEventListener("click",()=>setMode("login"));$("register-tab").addEventListener("click",()=>setMode("register"));
 $("auth-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice");const button=$("submit-auth");button.disabled=true;try{const payload={email:$("email").value.trim(),password:$("password").value};let result;if(mode==="login"){result=await api("/auth/login",{method:"POST",body:JSON.stringify(payload)});}else{payload.display_name=$("display-name").value.trim();await api("/auth/register",{method:"POST",body:JSON.stringify(payload)});result=await api("/auth/login",{method:"POST",body:JSON.stringify({email:payload.email,password:payload.password})});}sessionStorage.setItem(TOKEN_KEY,result.access_token);$("auth-form").reset();await loadApp();}catch(error){notice("notice",error.message,"error");}finally{button.disabled=false;}});
 $("create-family-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice-app");const button=event.submitter;button.disabled=true;try{const result=await api("/families",{method:"POST",body:JSON.stringify({name:$("family-name").value.trim(),currency:$("family-currency").value})});$("family-name").value="";selectedFamilyId=result.family_id;await loadFamilies();notice("notice-app","家庭「"+result.family_name+"」已建立，建立者已設定為家庭管理員。","success");}catch(error){notice("notice-app",error.message,"error");}finally{button.disabled=false;}});
-$("logout-button").addEventListener("click",async()=>{let revoked=false;try{await api("/auth/logout",{method:"POST"});revoked=true;}catch{}sessionStorage.removeItem(TOKEN_KEY);selectedFamilyId=null;accounts=[];accountBalances.clear();$("accounts-view").classList.add("hidden");showAuth();setMode("login");if(revoked){notice("notice","已安全登出。","success");}else{notice("notice","已清除此瀏覽器的登入狀態，但伺服器端 Token 撤銷未確認；請確認網路連線後重新登入。","error");}});
+$("logout-button").addEventListener("click",async()=>{let revoked=false;try{await api("/auth/logout",{method:"POST"});revoked=true;}catch{}sessionStorage.removeItem(TOKEN_KEY);selectedFamilyId=null;accounts=[];accountBalances.clear();$("accounts-view").classList.add("hidden");setCompactWorkspaceMode(false);showAuth();setMode("login");if(revoked){notice("notice","已安全登出。","success");}else{notice("notice","已清除此瀏覽器的登入狀態，但伺服器端 Token 撤銷未確認；請確認網路連線後重新登入。","error");}});
 async function init(){captureFamilyInvitationToken();if(token()){await loadApp();}else{showAuth();}try{const cfg=await fetch("/app-config").then(r=>r.json());setPurchaseItemsFeatureEnabled(cfg.purchase_line_items_enabled===true);if(cfg.google_client_id){const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;script.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:async(response)=>{try{let result;try{result=await api("/auth/google",{method:"POST",body:JSON.stringify({id_token:response.credential})});}catch(error){if(error.status!==409)throw error;const accepted=window.confirm("這個 Google Email 已有家庭記帳系統帳號。是否使用 Google 已驗證的相同 Email，將 Google 安全綁定到既有帳號並登入？\n\n此操作不會建立新帳號，也不會更動原有家庭與帳務資料。");if(!accepted)return;result=await api("/auth/google/recover",{method:"POST",body:JSON.stringify({id_token:response.credential})});}sessionStorage.setItem(TOKEN_KEY,result.access_token);await loadApp();}catch(error){notice("notice",error.message,"error");}}});const renderGoogleButton=()=>{const availableWidth=Math.floor($("google-area").getBoundingClientRect().width);if(!availableWidth)return;const width=Math.max(200,Math.min(300,availableWidth));const slot=$("google-button");if(slot.dataset.renderedWidth===String(width))return;slot.replaceChildren();google.accounts.id.renderButton(slot,{theme:"outline",size:"large",shape:"rectangular",width,text:"continue_with",locale:"zh_TW"});slot.dataset.renderedWidth=String(width);};if("ResizeObserver" in window){googleButtonResizeObserver?.disconnect();googleButtonResizeObserver=new ResizeObserver(renderGoogleButton);googleButtonResizeObserver.observe($("google-area"));}else{window.addEventListener("resize",renderGoogleButton);}renderGoogleButton();$("google-hint").classList.add("hidden");};document.head.append(script);}}catch{}}
 init();
 
@@ -4077,6 +4077,16 @@ async function refreshFamilyNavigationPermissions(){
   }
 }
 
+function setCompactWorkspaceMode(enabled){
+  const appView=document.getElementById("app-view");
+  if(!appView)return;
+  appView.classList.toggle("workspace-mode",enabled===true);
+  if(enabled!==true)appView.classList.remove("workspace-family-open");
+  const title=document.getElementById("app-view-title");
+  if(title)title.textContent=enabled===true?"家庭工作區":"家庭總覽";
+  document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
+}
+
 // Responsive primary navigation: reuse existing feature buttons and permission checks.
 (() => {
   const navigation = document.getElementById("app-navigation");
@@ -4136,16 +4146,13 @@ async function refreshFamilyNavigationPermissions(){
       button.setAttribute("aria-expanded", opening ? "true" : "false");
       setActive("more");
       if (opening) {
-        appView?.classList.add("workspace-mode");
-        appView?.classList.remove("workspace-family-open");
-        familyToggle?.setAttribute("aria-expanded", "false");
+        setCompactWorkspaceMode(true);
         activeMoreCategory = null;
         if (searchInput) searchInput.value = "";
         applyMoreToolsFilter();
         morePanel.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (!document.querySelector("#app-view > .panel[id$='-view']:not(.hidden)")) {
-        appView?.classList.remove("workspace-mode", "workspace-family-open");
-        familyToggle?.setAttribute("aria-expanded", "false");
+        setCompactWorkspaceMode(false);
       }
       return;
     }
@@ -4199,9 +4206,8 @@ async function refreshFamilyNavigationPermissions(){
     if(!opener)return;
     const viewId=viewByButton[opener.id];
     if(!viewId)return;
-    document.getElementById("app-view")?.classList.add("workspace-mode");
-    document.getElementById("app-view")?.classList.remove("workspace-family-open");
-    document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
+    if(!selectedFamilyId)return;
+    setCompactWorkspaceMode(true);
     showOnly(viewId);
     shortcuts.querySelectorAll(".workspace-shortcut").forEach(button=>{
       const active=button.dataset.target===opener.id;
@@ -4217,8 +4223,7 @@ async function refreshFamilyNavigationPermissions(){
   document.querySelectorAll(".app-nav-button[data-nav-action='overview']").forEach(button=>{
     button.addEventListener("click",()=>{
       workspaceViews.forEach(view=>view.classList.add("hidden"));
-      document.getElementById("app-view")?.classList.remove("workspace-mode","workspace-family-open");
-      document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
+      setCompactWorkspaceMode(false);
       shortcuts.querySelectorAll(".workspace-shortcut").forEach(item=>{
         item.classList.remove("active");item.removeAttribute("aria-current");
       });
