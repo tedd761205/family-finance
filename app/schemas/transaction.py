@@ -233,6 +233,7 @@ class TransactionResponse(TransactionBase):
     credit_card_payment_id: int | None = None
     bill_payment_id: int | None = None
     import_row_id: int | None = None
+    is_einvoice_managed: bool = False
 
     is_voided: bool
     voided_at: datetime | None = None
