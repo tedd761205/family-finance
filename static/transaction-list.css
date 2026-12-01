@@ -368,3 +368,196 @@
     margin-left: auto;
   }
 }
+
+
+/* Transaction cards: readable hierarchy with a compact, predictable footer. */
+.transaction-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 15px;
+}
+.transaction-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.transaction-card-main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+.transaction-card-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.transaction-type-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 23px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.transaction-type-badge.is-income {
+  background: #e7f3eb;
+  color: #286547;
+}
+.transaction-type-badge.is-expense {
+  background: #f8ece8;
+  color: #9d5140;
+}
+.transaction-type-badge.is-opening {
+  background: #f1efe7;
+  color: #74664b;
+}
+.transaction-card-title {
+  min-width: 0;
+  color: #2e4639;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.transaction-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  color: #748178;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.transaction-card-meta-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.transaction-amount {
+  flex: 0 0 auto;
+  max-width: 48%;
+  padding-top: 1px;
+  color: #365448;
+  font-size: 18px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.transaction-amount.opening_balance {
+  color: #756649;
+}
+.transaction-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 9px;
+  border-top: 1px solid #edf1ed;
+}
+.transaction-card-badges {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.transaction-category-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #e3ebe5;
+  border-radius: 8px;
+  background: #f7faf7;
+  color: #627469;
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.transaction-status {
+  margin: 0;
+}
+.transaction-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-left: auto;
+}
+.transaction-card-actions button {
+  min-width: 62px;
+  min-height: 38px;
+  padding: 7px 11px;
+}
+.transaction-managed-hint {
+  flex: 0 1 auto;
+  margin: 0 0 0 auto;
+  color: #7a817b;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+}
+.transaction-voided {
+  opacity: .82;
+}
+@media (max-width: 600px) {
+  .transactions-list {
+    gap: 9px;
+  }
+  .transaction-card {
+    gap: 9px;
+    padding: 12px;
+    border-radius: 13px;
+  }
+  .transaction-card-top {
+    gap: 8px;
+  }
+  .transaction-card-main {
+    gap: 5px;
+  }
+  .transaction-card-title {
+    font-size: 14px;
+  }
+  .transaction-amount {
+    max-width: 46%;
+    font-size: 16px;
+  }
+  .transaction-card-bottom {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .transaction-card-actions button {
+    min-width: 66px;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 360px) {
+  .transaction-card-top {
+    flex-wrap: wrap;
+  }
+  .transaction-amount {
+    max-width: 100%;
+    margin-left: auto;
+    font-size: 16px;
+  }
+  .transaction-managed-hint {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
