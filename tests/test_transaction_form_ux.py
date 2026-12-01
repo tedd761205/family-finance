@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261201-9" in page.text
+    assert "/static/app.js?v=20261201-10" in page.text
 
 
 
@@ -275,7 +275,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261201-9" in page.text
+    assert "/static/app.js?v=20261201-10" in page.text
     assert "/static/styles.css?v=20261201-5" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
