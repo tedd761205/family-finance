@@ -243,6 +243,11 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
     assert "#app-view:not(.workspace-mode) .more-tools-panel.hidden" in stylesheet.text
-    assert 'classList.add("workspace-mode")' in script.text
-    assert 'classList.remove("workspace-mode","workspace-family-open")' in script.text
+    assert "function setCompactWorkspaceMode(enabled)" in script.text
+    assert "setCompactWorkspaceMode(true);" in script.text
+    assert "setCompactWorkspaceMode(false);" in script.text
+    assert 'classList.toggle("workspace-family-open")' in script.text
+    assert "setCompactWorkspaceMode(false);showAuth();" in script.text
+    assert "#app-view.workspace-mode .workspace-family-bar {\n  display: flex !important;" in stylesheet.text
     assert 'aria-controls="family-panel"' in page.text
+    assert 'id="app-view-title"' in page.text
