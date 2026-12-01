@@ -421,7 +421,7 @@ function renderTransactions() {
     ? "找不到符合條件的紀錄"
     : "尚無收支紀錄";
   $("transaction-empty-description").textContent = hasFilters
-    ? "目前關鍵字或篩選條件沒有相符資料。請調整條件，或按「清除篩選」查看全部紀錄。"
+    ? "目前日期、類型或帳戶條件沒有相符資料；也請確認關鍵字是否正確。請調整條件，或按「清除篩選」查看全部紀錄。"
     : "新增第一筆收入或支出，開始記錄家庭財務。";
   $("clear-transaction-filters").disabled = !hasFilters;
   const remaining = Math.max(0,total-transactionRows.length);
