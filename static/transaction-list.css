@@ -141,3 +141,105 @@
     padding: 9px;
   }
 }
+
+/* Transaction sort and currency-separated financial summary */
+.transaction-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+}
+.transaction-list-toolbar .accounts-summary {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+}
+.transaction-sort-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  color: #426054;
+  font-size: 13px;
+  font-weight: 700;
+}
+.transaction-sort-control select {
+  min-height: 40px;
+  max-width: 180px;
+  padding: 8px 30px 8px 10px;
+  border: 1px solid #dce8e0;
+  border-radius: 10px;
+  background: #fff;
+  color: #294b3e;
+  font: inherit;
+  font-weight: 600;
+}
+.transaction-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 10px;
+  margin: 10px 0 16px;
+}
+.transaction-summary-card {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e1ebe4;
+  border-radius: 13px;
+  background: #fbfdfb;
+}
+.transaction-summary-currency {
+  display: block;
+  margin-bottom: 8px;
+  color: #315e4c;
+  font-size: 14px;
+  letter-spacing: .04em;
+}
+.transaction-summary-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  color: #64736b;
+  font-size: 12px;
+}
+.transaction-summary-line strong {
+  color: #29483c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.transaction-summary-line strong.income { color: #28764d; }
+.transaction-summary-line strong.expense { color: #b34e43; }
+.transaction-summary-line strong.transaction-summary-net { color: #315e4c; }
+.transaction-summary-count {
+  margin: 7px 0 0;
+  padding-top: 7px;
+  border-top: 1px solid #e8efea;
+  color: #78867f;
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .transaction-list-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .transaction-sort-control {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .transaction-sort-control select {
+    flex: 1;
+    max-width: none;
+    min-height: 44px;
+  }
+  .transaction-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .transaction-summary-card {
+    padding: 10px 12px;
+  }
+}
