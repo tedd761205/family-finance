@@ -531,7 +531,7 @@
     });
   }
 
-  function handleInvoiceQrPair(codes) {
+  function handleInvoiceQrPair(codes, options = {}) {
     const parsed = window.FamilyReceiptParser.parseReceiptData("", codes);
     if (!parsed || !parsed.hasElectronicQr) {
       throw new Error("QR Code 格式無法解析，請重新掃描或使用照片辨識備援。");
@@ -543,7 +543,9 @@
     cameraInput.value = "";
     fileInput.value = "";
     textArea.value = [
-      "本次直接使用左右 QR Code 解析，未擷取照片，也未執行照片 OCR。",
+      options.capturedFrame
+        ? "已依你手動拍攝的單張畫面解碼 QR Code，未執行照片 OCR。"
+        : "本次直接使用左右 QR Code 解析，未擷取照片，也未執行照片 OCR。",
       "",
       ...codes.map((item, index) => "[ " + (item.side || (index === 0 ? "left" : "right")) + " ] " + item.value)
     ].join("\n");
@@ -564,7 +566,9 @@
     const detailMessage = parsed.itemsTotalMatches === true
       ? " 商品明細小計與發票總額一致。"
       : (parsed.items.length ? " 請核對商品明細與總額。" : " 這次沒有讀到商品明細，仍可核對發票基本資料。");
-    setStatus("電子發票 QR Code 已直接解析完成，沒有拍照，也沒有執行照片 OCR。" + detailMessage);
+    setStatus((options.capturedFrame
+      ? "已從手動擷取的畫面直接解析電子發票 QR Code，沒有執行照片 OCR。"
+      : "電子發票 QR Code 已直接解析完成，沒有拍照，也沒有執行照片 OCR。") + detailMessage);
     window.setTimeout(() => {
       const target = qrDiagnosticsPanel && !qrDiagnosticsPanel.classList.contains("hidden")
         ? qrDiagnosticsPanel
@@ -712,7 +716,7 @@
             ...(rightValue ? [{ format: "QR Code", value: rightValue, side: "right" }] : [])
           ];
           stopInvoiceScanner();
-          handleInvoiceQrPair(pair);
+          handleInvoiceQrPair(pair, { capturedFrame: true });
           return;
         }
       }
