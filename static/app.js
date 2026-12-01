@@ -411,7 +411,6 @@ function transactionQuery(skip=0) {
 function renderTransactions() {
   const list=$("transactions-list");
   list.replaceChildren();
-  $("transactions-count").textContent=transactionRows.length+" 筆紀錄";
   const hasFilters = transactionFiltersActive();
   const total = Math.max(transactionRows.length, Number(transactionTotal) || 0);
   $("transactions-count").textContent = total > transactionRows.length
