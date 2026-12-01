@@ -1,6 +1,11 @@
+import json
+import logging
 import os
 import re
+import time
 import unicodedata
+from threading import Lock
+from urllib import request
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -32,6 +37,91 @@ CENT = Decimal("0.01")
 MAX_AMOUNT = Decimal("1000000000000000000")
 INVOICE_NUMBER_PATTERN = re.compile(r"^[A-Z]{2}[0-9]{8}$")
 TAX_ID_PATTERN = re.compile(r"^[0-9]{8}$")
+MERCHANT_REGISTRY_API = "https://company.g0v.ronny.tw/api/show/{tax_id}"
+MERCHANT_CACHE_TTL_SECONDS = 24 * 60 * 60
+MERCHANT_NEGATIVE_CACHE_TTL_SECONDS = 60 * 60
+MERCHANT_CACHE_MAX_ENTRIES = 2000
+MERCHANT_LOOKUP_TIMEOUT_SECONDS = 4
+MERCHANT_LOOKUP_MAX_RESPONSE_BYTES = 512_000
+
+logger = logging.getLogger(__name__)
+_merchant_name_cache: dict[str, tuple[float, str | None]] = {}
+_merchant_name_cache_lock = Lock()
+
+
+def _clean_registry_name(value: object) -> str | None:
+    if isinstance(value, list):
+        value = next((item for item in value if isinstance(item, str) and item.strip()), None)
+    if not isinstance(value, str):
+        return None
+    name = " ".join(value.replace("\x00", "").split()).strip()
+    if not name or name.casefold() in {"null", "none", "無資料", "查無資料"}:
+        return None
+    return name[:120]
+
+
+def _lookup_public_merchant_name(tax_id: str) -> str | None:
+    """Look up the public business name by tax ID; never sends invoice contents."""
+    now = time.monotonic()
+    with _merchant_name_cache_lock:
+        cached = _merchant_name_cache.get(tax_id)
+        if cached and cached[0] > now:
+            return cached[1]
+        if cached:
+            _merchant_name_cache.pop(tax_id, None)
+
+    api_url = MERCHANT_REGISTRY_API.format(tax_id=tax_id)
+    api_request = request.Request(
+        api_url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "FamilyFinance/1.0 (public business-name lookup)",
+        },
+        method="GET",
+    )
+    with request.urlopen(api_request, timeout=MERCHANT_LOOKUP_TIMEOUT_SECONDS) as response:
+        raw = response.read(MERCHANT_LOOKUP_MAX_RESPONSE_BYTES + 1)
+    if len(raw) > MERCHANT_LOOKUP_MAX_RESPONSE_BYTES:
+        raise ValueError("Business registry response exceeded the size limit")
+
+    payload = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(payload, dict):
+        raise ValueError("Business registry returned an unsupported response")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        data = {}
+
+    finance_data = data.get("財政部")
+    if not isinstance(finance_data, dict):
+        finance_data = {}
+
+    # The Finance Ministry tax-registration name identifies a branch/store;
+    # company registration names may instead resolve to the head office.
+    merchant_name = (
+        _clean_registry_name(finance_data.get("營業人名稱"))
+        or _clean_registry_name(data.get("公司名稱"))
+        or _clean_registry_name(data.get("商業名稱"))
+        or _clean_registry_name(data.get("分公司名稱"))
+    )
+
+    ttl = (
+        MERCHANT_CACHE_TTL_SECONDS
+        if merchant_name
+        else MERCHANT_NEGATIVE_CACHE_TTL_SECONDS
+    )
+    with _merchant_name_cache_lock:
+        if len(_merchant_name_cache) >= MERCHANT_CACHE_MAX_ENTRIES:
+            expired = [
+                key for key, (expires_at, _name) in _merchant_name_cache.items()
+                if expires_at <= time.monotonic()
+            ]
+            for key in expired:
+                _merchant_name_cache.pop(key, None)
+        if len(_merchant_name_cache) >= MERCHANT_CACHE_MAX_ENTRIES:
+            _merchant_name_cache.pop(next(iter(_merchant_name_cache)))
+        _merchant_name_cache[tax_id] = (time.monotonic() + ttl, merchant_name)
+
+    return merchant_name
 
 
 def _persistence_enabled() -> bool:
@@ -820,6 +910,29 @@ def save_invoice_import(
         "success": True,
         "message": f"已保存 {saved_count} 張發票，略過重複 {duplicate_count} 張。",
         "batch": _batch_summary(batch),
+    }
+
+
+@router.get("/merchant-lookup", summary="依賣方統編查詢公開營業人名稱")
+def lookup_invoice_merchant_name(
+    tax_id: str = Query(..., min_length=8, max_length=8),
+    current_user: User = Depends(get_current_user),
+):
+    # Authentication is required, but lookup uses only the public eight-digit tax ID.
+    if not TAX_ID_PATTERN.fullmatch(tax_id):
+        raise HTTPException(status_code=422, detail="賣方統一編號必須是 8 碼數字")
+
+    try:
+        merchant_name = _lookup_public_merchant_name(tax_id)
+    except Exception:
+        logger.warning("Public merchant-name lookup failed for tax ID %s", tax_id, exc_info=True)
+        return {"found": False, "tax_id": tax_id, "merchant": None}
+
+    return {
+        "found": bool(merchant_name),
+        "tax_id": tax_id,
+        "merchant": merchant_name,
+        "source": "public_registry_g0v" if merchant_name else None,
     }
 
 
