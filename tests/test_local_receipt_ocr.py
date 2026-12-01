@@ -557,7 +557,7 @@ def test_paper_receipt_uses_compact_detail_card_and_requires_item_confirmation()
     assert 'fields.itemsRequireReview ? "完成核對" : "完成修正"' in script.text
     assert "照片 OCR 商品候選" in script.text
     assert 'fields.itemsReviewed = !fields.itemsRequireReview;' in script.text
-    assert 'if (parsedFields.itemsRequireReview && !parsedFields.itemsReviewed)' in script.text
+    assert 'if (parsedFields?.itemsRequireReview && !parsedFields.itemsReviewed)' in script.text
     assert "allowStructuredItems" in script.text
     assert "function extractReceiptItems(text)" in parser.text
     assert "itemsRequireReview: !qr && ocrItems.length > 0" in parser.text
