@@ -111,7 +111,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-2" in page.text
+    assert "/static/styles.css?v=20261201-3" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -254,7 +254,7 @@ def test_mobile_google_login_is_visible_before_email_fields():
 
     assert page.status_code == 200
     assert "/static/app.js?v=20261201-1" in page.text
-    assert "/static/styles.css?v=20261201-2" in page.text
+    assert "/static/styles.css?v=20261201-3" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
     assert "#auth-view #auth-form{order:4}" in styles
