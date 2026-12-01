@@ -1317,21 +1317,28 @@
       }
     }
 
+    const integrityMessages = [];
+    if (fields.itemsTotalMatches === true) {
+      integrityMessages.push("✓ 商品明細小計與發票總額一致");
+    } else if (fields.itemsTotalMatches === false) {
+      integrityMessages.push("商品明細小計與發票總額不同，請核對");
+    }
+    if (fields.itemsComplete === false) {
+      integrityMessages.push("讀取到的商品筆數與 QR 宣告筆數不同");
+    }
+    const qrWarnings = Array.isArray(fields.qrWarnings) ? fields.qrWarnings : [];
+    for (const warning of qrWarnings) {
+      const message = String(warning || "").trim();
+      if (message && !integrityMessages.includes(message)) integrityMessages.push(message);
+    }
+    const hasIntegrityWarning = fields.qrFormatComplete === false ||
+      fields.itemsComplete === false ||
+      fields.itemsTotalMatches === false ||
+      qrWarnings.length > 0;
     if (displayItemsCheck) {
-      displayItemsCheck.classList.add("hidden");
-      displayItemsCheck.classList.remove("is-warning");
-      if (fields.itemsTotalMatches === true) {
-        displayItemsCheck.textContent = "✓ 商品明細小計與發票總額一致";
-        displayItemsCheck.classList.remove("hidden");
-      } else if (fields.itemsTotalMatches === false) {
-        displayItemsCheck.textContent = "請核對：商品明細小計與發票總額不同";
-        displayItemsCheck.classList.add("is-warning");
-        displayItemsCheck.classList.remove("hidden");
-      } else if (fields.qrWarnings?.length) {
-        displayItemsCheck.textContent = fields.qrWarnings.join("；");
-        displayItemsCheck.classList.add("is-warning");
-        displayItemsCheck.classList.remove("hidden");
-      }
+      displayItemsCheck.classList.toggle("is-warning", hasIntegrityWarning);
+      displayItemsCheck.textContent = integrityMessages.join("；");
+      displayItemsCheck.classList.toggle("hidden", integrityMessages.length === 0);
     }
     const notes = String(fields.supplementalNotes || "").trim();
     if (displayNotes) displayNotes.classList.toggle("hidden", !notes);
@@ -1340,8 +1347,16 @@
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(invoiceDate);
     const ready = validAmount && validDate;
     if (detailStatus) {
-      detailStatus.textContent = ready ? "可帶入記帳" : "尚待補齊資料";
-      detailStatus.classList.toggle("is-warning", !ready);
+      const integrityWarning = fields.qrFormatComplete === false ||
+        fields.itemsComplete === false ||
+        fields.itemsTotalMatches === false ||
+        (Array.isArray(fields.qrWarnings) && fields.qrWarnings.length > 0);
+      detailStatus.textContent = !ready
+        ? "尚待補齊資料"
+        : (integrityWarning
+          ? (fields.qrFormatComplete === false ? "QR 備援讀取・請核對" : "資料已讀取・請核對")
+          : "可帶入記帳");
+      detailStatus.classList.toggle("is-warning", !ready || integrityWarning);
     }
   }
 
