@@ -40,7 +40,9 @@ test("classifies an electronic invoice and prioritizes verified QR fields", () =
   assert.equal(result.amount, "340");
   assert.equal(result.date, "2013-05-23");
   assert.equal(result.source, "qr");
-  assert.equal(result.items.length, 3);\n  assert.equal(result.itemSource, "qr");\n  assert.equal(result.itemsRequireReview, false);
+  assert.equal(result.items.length, 3);
+  assert.equal(result.itemSource, "qr");
+  assert.equal(result.itemsRequireReview, false);
 });
 
 test("extracts traditional two-part invoice merchant, date, amount and seller ID", () => {
@@ -67,7 +69,7 @@ test("extracts paper receipt product rows as candidates that require manual revi
       "折扣 -10",
       "合計 159",
       "找零 0"
-    ].join("\\n"),
+    ].join("\n"),
     []
   );
   assert.equal(result.type, "receipt");
@@ -93,7 +95,7 @@ test("parses paper receipt rows with quantity and line amount but ignores summar
       "小計 95",
       "現金 100",
       "找零 5"
-    ].join("\\n"),
+    ].join("\n"),
     []
   );
   assert.deepEqual(result.items, [
