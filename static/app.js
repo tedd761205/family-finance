@@ -619,7 +619,7 @@ function renderTransactions() {
       status.textContent="已作廢";
       badges.append(status);
     }
-    bottom.append(badges);
+    meta.append(badges);
 
     const managed=item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null||item.is_einvoice_managed===true;
     if(!item.is_voided&&!managed) {
@@ -650,7 +650,7 @@ function renderTransactions() {
         : "此筆紀錄由轉帳／繳款功能管理，請至對應功能修改或作廢。";
       bottom.append(hint);
     }
-    card.append(bottom);
+    if(bottom.childElementCount)card.append(bottom);
     list.append(card);
   }
 }
