@@ -161,6 +161,7 @@ init();
 let editingTransactionId = null;
 let transactionRows = [];
 let transactionTotal = 0;
+let transactionSummary = [];
 let transactionAccounts = [];
 let transactionCategories = [];
 const TRANSACTION_PAGE_SIZE = 50;
@@ -395,11 +396,13 @@ function transactionQuery(skip=0) {
     skip:String(skip)
   });
   const search=$("transaction-search").value.trim();
+  const sort=$("transaction-sort").value;
   const type=$("transaction-filter-type").value;
   const accountId=$("transaction-filter-account").value;
   const start=$("transaction-filter-start").value;
   const end=$("transaction-filter-end").value;
   if(search)params.set("search",search);
+  if(sort)params.set("sort",sort);
   if(type)params.set("transaction_type",type);
   if(accountId)params.set("account_id",accountId);
   if(start)params.set("start_date",transactionDateTime(start));
@@ -408,7 +411,46 @@ function transactionQuery(skip=0) {
   return params.toString();
 }
 
+function renderTransactionSummary() {
+  const container = $("transaction-summary");
+  container.replaceChildren();
+  const summaries = Array.isArray(transactionSummary) ? transactionSummary : [];
+  container.classList.toggle("hidden", summaries.length === 0);
+  for (const item of summaries) {
+    const card = document.createElement("article");
+    card.className = "transaction-summary-card";
+    const heading = document.createElement("strong");
+    heading.className = "transaction-summary-currency";
+    heading.textContent = item.currency_code || "未指定幣別";
+    card.appendChild(heading);
+
+    const addAmount = (label, value, className = "") => {
+      const line = document.createElement("div");
+      line.className = "transaction-summary-line";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const amount = document.createElement("strong");
+      amount.className = className;
+      amount.textContent = money(value, item.currency_code);
+      line.append(name, amount);
+      card.appendChild(line);
+    };
+    addAmount("收入", item.income_total, "income");
+    addAmount("支出", item.expense_total, "expense");
+    addAmount("收支差額", item.net_total, "transaction-summary-net");
+    if (Number(item.opening_balance_total || 0) > 0) {
+      addAmount("期初餘額（另列）", item.opening_balance_total);
+    }
+    const count = document.createElement("p");
+    count.className = "transaction-summary-count";
+    count.textContent = Number(item.record_count || 0) + " 筆有效紀錄";
+    card.appendChild(count);
+    container.appendChild(card);
+  }
+}
+
 function renderTransactions() {
+  renderTransactionSummary();
   const list=$("transactions-list");
   list.replaceChildren();
   const hasFilters = transactionFiltersActive();
@@ -491,6 +533,7 @@ async function loadTransactions() {
   try {
     const result=await api("/transactions?"+transactionQuery());
     transactionRows=result.transactions||[];
+    transactionSummary=Array.isArray(result.summary) ? result.summary : [];
     transactionTotal=Number.isFinite(Number(result.total))
       ? Math.max(0,Number(result.total))
       : transactionRows.length;
@@ -519,6 +562,7 @@ async function loadMoreTransactions() {
     const result=await api("/transactions?"+transactionQuery(transactionRows.length));
     const incomingRows=result.transactions||[];
     transactionRows=[...transactionRows,...incomingRows];
+    transactionSummary=Array.isArray(result.summary) ? result.summary : transactionSummary;
     transactionTotal=Number.isFinite(Number(result.total))
       ? Math.max(0,Number(result.total))
       : transactionRows.length;
@@ -822,6 +866,7 @@ $("transaction-search-clear").addEventListener("click",()=>{
   loadTransactions();
   $("transaction-search").focus();
 });
+$("transaction-sort").addEventListener("change",()=>loadTransactions());
 $("load-more-transactions").addEventListener("click",loadMoreTransactions);
 document.querySelectorAll("[data-transaction-range]").forEach((button)=>{
   button.addEventListener("click",()=>applyTransactionQuickRange(button.dataset.transactionRange));
