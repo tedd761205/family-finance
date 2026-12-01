@@ -299,6 +299,10 @@
       line.length >= 2 &&
       line.length <= 40 &&
       !ignored.test(line) &&
+      // Reject OCR fragments that begin with receipt timestamps, terminal IDs,
+      // or numeric transaction metadata; these are not merchant names.
+      !/^\d{3,}/.test(line) &&
+      !/^\d{1,2}[:：]\d{2}/.test(line) &&
       !/^\d[\d\s./:-]*$/.test(line) &&
       /[\u3400-\u9fffA-Za-z]/.test(line)
     );
