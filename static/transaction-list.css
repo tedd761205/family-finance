@@ -1,0 +1,143 @@
+/* Compact mobile-first transaction search and filters */
+.transaction-searchbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 10px;
+  margin: 16px 0 10px;
+  padding: 14px;
+  border: 1px solid #e4ece6;
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+.transaction-searchbar .field {
+  min-width: 0;
+  margin: 0;
+}
+.transaction-searchbar .field input {
+  min-height: 46px;
+  font-size: 15px;
+}
+.transaction-searchbar button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+.transaction-quick-ranges {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  padding: 2px 0 5px;
+  scrollbar-width: thin;
+}
+.transaction-quick-range {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid #dce8e0;
+  border-radius: 999px;
+  background: #fff;
+  color: #35594a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.transaction-quick-range.active,
+.transaction-quick-range[aria-pressed="true"] {
+  border-color: #3f826a;
+  background: #e8f3ed;
+  color: #245c48;
+}
+.transaction-filter-details {
+  margin: 0 0 14px;
+  border: 1px solid #e5ece7;
+  border-radius: 12px;
+  background: #fff;
+}
+.transaction-filter-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  color: #426054;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.transaction-filter-details[open] > summary {
+  border-bottom: 1px solid #edf1ee;
+}
+.transaction-filter-details .transaction-filters {
+  padding: 14px;
+  margin: 0;
+}
+.transaction-filter-details .field {
+  margin-bottom: 8px;
+}
+.transaction-load-more {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 14px 0 6px;
+  border: 1px solid #dce8e0;
+  font-weight: 700;
+}
+.transaction-load-more:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .transaction-searchbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+    padding: 11px;
+  }
+  .transaction-searchbar .transaction-search-field {
+    grid-column: 1 / -1;
+  }
+  .transaction-searchbar .field input {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .transaction-searchbar button {
+    min-height: 44px;
+    width: 100%;
+  }
+  .transaction-quick-ranges {
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .transaction-quick-range {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  .transaction-filter-details > summary {
+    min-height: 46px;
+    font-size: 13px;
+  }
+  .transaction-filter-details .transaction-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+  .transaction-filter-details .transaction-filters .field {
+    margin: 0;
+    min-width: 0;
+  }
+  .transaction-filter-details .transaction-filters button {
+    min-height: 42px;
+    padding: 9px 10px;
+  }
+}
+@media (max-width: 380px) {
+  .transaction-filter-details .transaction-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .transaction-searchbar {
+    padding: 9px;
+  }
+}
