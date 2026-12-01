@@ -562,3 +562,76 @@
     text-align: left;
   }
 }
+
+/* Transaction edit: compact before/after review for material financial changes */
+.transaction-edit-review {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 15px;
+  padding: 12px;
+  border: 1px solid #dce8df;
+  border-radius: 12px;
+  background: #f7faf7;
+}
+.transaction-edit-review-heading {
+  color: #315f4d;
+  font-size: 13px;
+  font-weight: 800;
+}
+.transaction-edit-review-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.transaction-edit-review-item {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e4ebe5;
+  border-radius: 9px;
+  background: #fffefa;
+}
+.transaction-edit-review-item.is-changed {
+  border-color: #d6bd82;
+  background: #fffaf0;
+}
+.transaction-edit-review-label {
+  color: #65766b;
+  font-size: 11px;
+  font-weight: 750;
+}
+.transaction-edit-review-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.transaction-edit-review-before {
+  color: #758179;
+}
+.transaction-edit-review-arrow {
+  color: #9a865d;
+}
+.transaction-edit-review-after {
+  color: #315f4d;
+  overflow-wrap: anywhere;
+}
+.transaction-edit-review-item.is-changed .transaction-edit-review-after {
+  color: #855d16;
+}
+.transaction-edit-review-note {
+  margin: 0;
+  color: #68776d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 420px) {
+  .transaction-edit-review-rows {
+    grid-template-columns: 1fr;
+  }
+}
