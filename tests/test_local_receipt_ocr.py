@@ -560,6 +560,9 @@ def test_carrier_invoice_card_can_correct_items_before_import():
     assert "function syncInvoiceItemEdits()" in script.text
     assert "parsedFields.items = result.items" in script.text
     assert "parsedFields.itemsTotalMatches" in script.text
+    assert 'invoiceItemEditToggle.textContent = invoiceItemEditorIsOpen()' in script.text
+    assert 'if (invoiceItemEditorIsOpen() && !syncInvoiceItemEdits())' in script.text
+    assert "hasDeclaredItemCount && parsedFields.itemsComplete" in script.text
     assert "window.setTransactionPurchaseItems" in script.text
     assert "{ autoAmount: false }" in script.text
     assert ".invoice-detail-item-edit-row" in styles.text
