@@ -616,7 +616,7 @@ function renderTransactions() {
     } else if(managed&&!item.is_voided) {
       const hint=document.createElement("p");
       hint.className="transaction-managed-hint";
-      hint.textContent="由轉帳／繳款功能管理";
+      hint.textContent="此筆紀錄由轉帳／繳款功能管理，請至對應功能修改或作廢。";
       bottom.append(hint);
     }
     card.append(bottom);
