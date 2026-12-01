@@ -536,7 +536,6 @@
       throw new Error("QR Code 格式無法解析，請重新掃描或使用照片辨識備援。");
     }
 
-    merchantLookupSequence += 1;
     activeFile = null;
     parsedFields = parsed;
     cameraInput.value = "";
