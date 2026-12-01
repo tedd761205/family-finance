@@ -1173,7 +1173,7 @@ $("transaction-form").addEventListener("submit",async(event)=>{
           "",
           "儲存後會更新這筆收支紀錄，並留下稽核紀錄。",
           "按「確定」繼續；按「取消」不會儲存。"
-        ].join("\\n");
+        ].join("\n");
         if(!window.confirm(confirmation))return;
       }
       delete payload.currency_code;
