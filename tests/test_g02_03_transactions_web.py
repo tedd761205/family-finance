@@ -79,7 +79,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
-    assert '/static/app.js?v=20261201-13' in page.text
+    assert '/static/app.js?v=20261201-14' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -223,3 +223,32 @@ def test_saved_transaction_row_is_focused_and_highlighted_for_verification():
     assert "目前清單未顯示此筆紀錄" in javascript
     assert ".transaction-card-recently-updated" in stylesheet
     assert ".transaction-updated-badge" in stylesheet
+
+
+
+def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
+    with TestClient(app) as client:
+        page = client.get("/")
+        stylesheet = client.get("/static/styles.css")
+        script = client.get("/static/app.js")
+
+    assert page.status_code == 200
+    assert 'id="workspace-family-bar"' in page.text
+    assert 'id="workspace-family-name"' in page.text
+    assert 'id="workspace-family-toggle"' in page.text
+    assert 'id="family-panel"' in page.text
+    assert '/static/styles.css?v=20261201-7' in page.text
+    assert '/static/app.js?v=20261201-14' in page.text
+    assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
+    assert "#app-view.workspace-mode .family-panel" in stylesheet.text
+    assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
+    assert "#app-view:not(.workspace-mode) .more-tools-panel.hidden" in stylesheet.text
+    assert "function setCompactWorkspaceMode(enabled)" in script.text
+    assert "setCompactWorkspaceMode(true);" in script.text
+    assert "setCompactWorkspaceMode(false);" in script.text
+    assert 'document.getElementById("family-panel")?.scrollIntoView' in script.text
+    assert 'classList.toggle("workspace-family-open")' in script.text
+    assert "setCompactWorkspaceMode(false);showAuth();" in script.text
+    assert "#app-view.workspace-mode .workspace-family-bar {\n  display: flex !important;" in stylesheet.text
+    assert 'aria-controls="family-panel"' in page.text
+    assert 'id="app-view-title"' in page.text
