@@ -80,14 +80,15 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
 
 
 
-def test_google_button_is_redrawn_after_returning_from_cancelled_verification():
+def test_google_button_is_not_recreated_by_unrelated_window_focus_changes():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    assert "refreshGoogleButtonAfterReturn" in javascript
-    assert 'window.addEventListener("focus"' in javascript
-    assert 'document.addEventListener("visibilitychange"' in javascript
-    assert "delete slot.dataset.renderedWidth" in javascript
+    # Clipboard and other browser focus changes must not replace the live GSI iframe.
+    assert "refreshGoogleButtonAfterReturn" not in javascript
+    assert 'window.addEventListener("focus"' not in javascript
+    assert 'document.addEventListener("visibilitychange"' not in javascript
+    assert "google.accounts.id.renderButton(slot" in javascript
 
 
 def test_login_interaction_diagnostic_has_copy_button_and_focus_trace():
