@@ -262,7 +262,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "appLoadGeneration+=1;" in script.text
     load_app = script.text.split("async function loadApp(){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
-    assert "if(loadGeneration!==appLoadGeneration)return;" in load_app
+    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;" in load_app
     assert load_app.index("await loadFamilies();") < load_app.index('const greeting=$("user-greeting");')
     assert 'if(requestToken!==token())return;' in load_app
     assert '已通過登入驗證，但載入家庭資料時發生問題：' in load_app
