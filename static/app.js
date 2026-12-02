@@ -12,6 +12,7 @@ let accounts = [];
 let accountBalances = new Map();
 let editingAccountId = null;
 let openingBalanceAccount = null;
+let appLoadGeneration = 0;
 const $ = (id) => document.getElementById(id);
 const token = () => sessionStorage.getItem(TOKEN_KEY);
 function notice(target, message, type="success"){const el=$(target);el.textContent=message;el.className="notice show "+type;}
@@ -52,13 +53,22 @@ window.prepareReceiptCaptureReturn=()=>{
 };
 window.clearReceiptCaptureReturn=clearReceiptCaptureReturn;
 async function loadApp(){
+  const loadGeneration=++appLoadGeneration;
+  const requestToken=token();
   const pendingReceiptReturn=readReceiptCaptureReturn();
   if(pendingReceiptReturn)selectedFamilyId=pendingReceiptReturn.familyId;
-  try{currentUser=await api("/auth/me");}catch(error){showAuth();notice("notice",error.message,"error");return;}
-  $("user-greeting").textContent=currentUser.display_name+"（"+currentUser.email+"）";
-  showApp();
   try{
+    currentUser=await api("/auth/me");
+    if(loadGeneration!==appLoadGeneration)return;
+    if(!token()){showAuth();return;}
+    showApp();
     await loadFamilies();
+    if(loadGeneration!==appLoadGeneration)return;
+    const greeting=$("user-greeting");
+    if(greeting){
+      const displayName=currentUser?.display_name||currentUser?.email||"使用者";
+      greeting.textContent=currentUser?.email&&currentUser.email!==displayName?displayName+"（"+currentUser.email+"）":displayName;
+    }
     await handlePendingFamilyInvitation();
     if(pendingReceiptReturn){
       // Only restore the captured family if the current user still belongs to it.
@@ -73,7 +83,16 @@ async function loadApp(){
     }
   }catch(error){
     clearReceiptCaptureReturn();
-    notice("notice-app","已登入，但家庭清單載入失敗："+error.message,"error");
+    if(loadGeneration!==appLoadGeneration)return;
+    if(token()){
+      showApp();
+      // An older request must never hide a newer successful login.
+      if(requestToken!==token())return;
+      notice("notice-app","已通過登入驗證，但載入家庭資料時發生問題："+error.message,"error");
+    }else{
+      showAuth();
+      notice("notice",error.message,"error");
+    }
   }
 }
 function updateWorkspaceFamilyLabel(families){
@@ -159,7 +178,7 @@ $("opening-form").addEventListener("submit",async(event)=>{event.preventDefault(
 $("login-tab").addEventListener("click",()=>setMode("login"));$("register-tab").addEventListener("click",()=>setMode("register"));
 $("auth-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice");const button=$("submit-auth");button.disabled=true;try{const payload={email:$("email").value.trim(),password:$("password").value};let result;if(mode==="login"){result=await api("/auth/login",{method:"POST",body:JSON.stringify(payload)});}else{payload.display_name=$("display-name").value.trim();await api("/auth/register",{method:"POST",body:JSON.stringify(payload)});result=await api("/auth/login",{method:"POST",body:JSON.stringify({email:payload.email,password:payload.password})});}sessionStorage.setItem(TOKEN_KEY,result.access_token);$("auth-form").reset();await loadApp();}catch(error){notice("notice",error.message,"error");}finally{button.disabled=false;}});
 $("create-family-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice-app");const button=event.submitter;button.disabled=true;try{const result=await api("/families",{method:"POST",body:JSON.stringify({name:$("family-name").value.trim(),currency:$("family-currency").value})});$("family-name").value="";selectedFamilyId=result.family_id;await loadFamilies();notice("notice-app","家庭「"+result.family_name+"」已建立，建立者已設定為家庭管理員。","success");}catch(error){notice("notice-app",error.message,"error");}finally{button.disabled=false;}});
-$("logout-button").addEventListener("click",async()=>{let revoked=false;try{await api("/auth/logout",{method:"POST"});revoked=true;}catch{}sessionStorage.removeItem(TOKEN_KEY);selectedFamilyId=null;accounts=[];accountBalances.clear();$("accounts-view").classList.add("hidden");setCompactWorkspaceMode(false);showAuth();setMode("login");if(revoked){notice("notice","已安全登出。","success");}else{notice("notice","已清除此瀏覽器的登入狀態，但伺服器端 Token 撤銷未確認；請確認網路連線後重新登入。","error");}});
+$("logout-button").addEventListener("click",async()=>{appLoadGeneration+=1;let revoked=false;try{await api("/auth/logout",{method:"POST"});revoked=true;}catch{}sessionStorage.removeItem(TOKEN_KEY);selectedFamilyId=null;accounts=[];accountBalances.clear();$("accounts-view").classList.add("hidden");setCompactWorkspaceMode(false);showAuth();setMode("login");if(revoked){notice("notice","已安全登出。","success");}else{notice("notice","已清除此瀏覽器的登入狀態，但伺服器端 Token 撤銷未確認；請確認網路連線後重新登入。","error");}});
 async function init(){captureFamilyInvitationToken();if(token()){await loadApp();}else{showAuth();}try{const cfg=await fetch("/app-config").then(r=>r.json());setPurchaseItemsFeatureEnabled(cfg.purchase_line_items_enabled===true);if(cfg.google_client_id){const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;script.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:async(response)=>{try{let result;try{result=await api("/auth/google",{method:"POST",body:JSON.stringify({id_token:response.credential})});}catch(error){if(error.status!==409)throw error;const accepted=window.confirm("這個 Google Email 已有家庭記帳系統帳號。是否使用 Google 已驗證的相同 Email，將 Google 安全綁定到既有帳號並登入？\n\n此操作不會建立新帳號，也不會更動原有家庭與帳務資料。");if(!accepted)return;result=await api("/auth/google/recover",{method:"POST",body:JSON.stringify({id_token:response.credential})});}sessionStorage.setItem(TOKEN_KEY,result.access_token);showApp();clearNotice("notice");clearNotice("notice-app");await loadApp();}catch(error){if(token()){showApp();notice("notice-app","Google 已驗證，但登入資料載入失敗："+error.message,"error");}else{showAuth();notice("notice",error.message,"error");}}}});const renderGoogleButton=()=>{const availableWidth=Math.floor($("google-area").getBoundingClientRect().width);if(!availableWidth)return;const width=Math.max(200,Math.min(300,availableWidth));const slot=$("google-button");if(slot.dataset.renderedWidth===String(width))return;slot.replaceChildren();google.accounts.id.renderButton(slot,{theme:"outline",size:"large",shape:"rectangular",width,text:"continue_with",locale:"zh_TW"});slot.dataset.renderedWidth=String(width);};if("ResizeObserver" in window){googleButtonResizeObserver?.disconnect();googleButtonResizeObserver=new ResizeObserver(renderGoogleButton);googleButtonResizeObserver.observe($("google-area"));}else{window.addEventListener("resize",renderGoogleButton);}renderGoogleButton();$("google-hint").classList.add("hidden");};document.head.append(script);}}catch{}}
 init();
 
