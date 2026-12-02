@@ -69,7 +69,7 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
         css = client.get("/static/styles.css").text
 
     # A newer load only supersedes this response when the bearer session changed.
-    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
+    assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
     assert "await loadFamilies();" in javascript
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
@@ -150,7 +150,7 @@ def test_google_login_shows_family_loading_stage_after_auth_me():
         javascript = client.get("/static/app.js").text
 
     assert 'currentUser=await api("/auth/me");' in javascript
-    assert 'notice("notice-app","登入身分已確認，正在讀取家庭清單…","success");' in javascript
+    assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in javascript
     assert 'recordLoginTrace("families-request-start");' in javascript
     assert 'await loadFamilies();' in javascript
 
