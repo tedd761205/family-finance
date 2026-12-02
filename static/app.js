@@ -72,18 +72,21 @@ async function loadApp(){
   if(pendingReceiptReturn)selectedFamilyId=pendingReceiptReturn.familyId;
   try{
     currentUser=await api("/auth/me");
-    if(loadGeneration!==appLoadGeneration)return;
+    // A concurrent load for the same signed-in session must not cancel
+    // this successful authentication before family data is requested.
+    // Only abandon this response when a newer load belongs to a different session.
+    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     // A successful /auth/me proves this captured bearer token is valid.
     // Restore it if browser storage changed while the request was in flight.
     if(!token()&&requestToken)storeToken(requestToken);
     if(!token()){
-      showApp();
-      notice("notice-app","伺服器已確認登入，但瀏覽器沒有保留登入工作階段；請重新登入一次。","error");
+      showAuth();
+      notice("notice","登入驗證已完成，但瀏覽器沒有保留登入工作階段。請重新登入一次。","error");
       return;
     }
     showApp();
     await loadFamilies();
-    if(loadGeneration!==appLoadGeneration)return;
+    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     const greeting=$("user-greeting");
     if(greeting){
       const displayName=currentUser?.display_name||currentUser?.email||"使用者";
@@ -103,7 +106,7 @@ async function loadApp(){
     }
   }catch(error){
     clearReceiptCaptureReturn();
-    if(loadGeneration!==appLoadGeneration)return;
+    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     if(token()){
       showApp();
       // An older request must never hide a newer successful login.

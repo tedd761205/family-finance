@@ -2508,6 +2508,12 @@ body.invoice-camera-open{overflow:hidden}
 }
 
 
+
+/* Keep the sign-in controls above the embedded Google iframe in every viewport. */
+#auth-view > .auth-panel{position:relative;isolation:isolate}
+#auth-view #auth-form{position:relative;z-index:2;pointer-events:auto}
+#auth-view #google-area{position:relative;z-index:1}
+
 /* Mobile sign-in: keep the Google action on the first screen. */
 @media(max-width:760px){
   #auth-view.auth-layout{
@@ -2531,9 +2537,10 @@ body.invoice-camera-open{overflow:hidden}
   }
   #auth-view .tabs{order:0;margin-bottom:15px}
   #auth-view #notice{order:1}
-  #auth-view #google-area{order:2;display:block;margin:0}
+  /* Put the email/password form first on narrow screens. */
+  #auth-view #auth-form{order:2}
   #auth-view .separator{order:3;margin:13px 0}
-  #auth-view #auth-form{order:4}
+  #auth-view #google-area{order:4;display:block;margin:0}
   #auth-view .security-note{order:5;margin:12px 0 0}
   #auth-view .auth-panel form>p{margin-bottom:14px}
   #auth-view .auth-panel .field{margin-bottom:12px}

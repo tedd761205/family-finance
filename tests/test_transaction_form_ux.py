@@ -49,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261202-18" in page.text
+    assert "/static/app.js?v=20261202-19" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261202-18" in page.text
+    assert "/static/app.js?v=20261202-19" in page.text
 
 
 
@@ -133,7 +133,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-7" in page.text
+    assert "/static/styles.css?v=20261202-8" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -268,18 +268,20 @@ def test_prominent_kawaii_mascots_keep_mobile_workspace_controls_readable():
     assert 'id="transaction-date"' in page.text
 
 
-def test_mobile_google_login_is_visible_before_email_fields():
+def test_mobile_email_fields_are_visible_before_google_login():
     with TestClient(app) as client:
         page = client.get("/")
         script = client.get("/static/app.js").text
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-18" in page.text
-    assert "/static/styles.css?v=20261201-7" in page.text
+    assert "/static/app.js?v=20261202-19" in page.text
+    assert "/static/styles.css?v=20261202-8" in page.text
     assert "#auth-view > .auth-panel{" in styles
-    assert "#auth-view #google-area{order:2;display:block;margin:0}" in styles
-    assert "#auth-view #auth-form{order:4}" in styles
+    assert "#auth-view #auth-form{order:2}" in styles
+    assert "#auth-view #google-area{order:4;display:block;margin:0}" in styles
+    assert "#auth-view #auth-form{position:relative;z-index:2;pointer-events:auto}" in styles
+    assert "#auth-view #google-area{position:relative;z-index:1}" in styles
     assert "const renderGoogleButton=()=>" in script
     assert "googleButtonResizeObserver=new ResizeObserver(renderGoogleButton)" in script
 
@@ -377,7 +379,7 @@ def test_mobile_transaction_form_pairs_common_fields_and_keeps_touch_targets_com
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-7" in page.text
+    assert "/static/styles.css?v=20261202-8" in page.text
     assert 'class="field transaction-field-type"' in page.text
     assert 'class="field transaction-field-account"' in page.text
     assert 'class="field transaction-field-amount"' in page.text
