@@ -993,7 +993,7 @@
         const output = document.createElement("div");
         const copyButton = document.createElement("button");
         copyButton.type = "button";
-        copyButton.textContent = "複製補充診斷";
+        copyButton.textContent = "複製診斷內容";
         copyButton.style.cssText = "pointer-events:auto;display:block;margin:0 0 6px;padding:6px 10px;border:1px solid #9a6b16;border-radius:8px;background:#fff;color:#24372d;font:600 12px system-ui,sans-serif;cursor:pointer;";
         panel.append(heading, status, copyButton, output);
         document.body.appendChild(panel);
@@ -1131,17 +1131,17 @@
           report("focusin");
         }, true);
         window.addEventListener("blur", () => {
-          lastFocusEvent = "window-blur";
+          lastFocusEvent = "視窗失去焦點";
           report("window-blur");
         });
         window.addEventListener("focus", () => {
-          lastFocusEvent = "window-focus";
+          lastFocusEvent = "視窗重新取得焦點";
           report("window-focus");
         });
         window.addEventListener("pageshow", () => report("pageshow"));
         window.addEventListener("pagehide", () => report("pagehide"));
         document.addEventListener("visibilitychange", () => {
-          lastFocusEvent = "visibility:" + document.visibilityState;
+          lastFocusEvent = "頁面狀態:" + document.visibilityState;
           report("visibility");
         });
         document.addEventListener("load", (event) => {
@@ -1163,7 +1163,7 @@
           event.preventDefault();
           event.stopPropagation();
           try {
-            await navigator.clipboard.writeText(output.textContent || status.textContent);
+            const value = output.textContent || status.textContent;\n            await navigator.clipboard.writeText(value);
             copyButton.textContent = "已複製補充資料";
           } catch {
             copyButton.textContent = "複製不可用；診斷已自動回報";
