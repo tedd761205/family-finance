@@ -254,7 +254,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "sessionStorage.setItem(TOKEN_KEY,result.access_token);showApp();" in script.text
     assert "let appLoadGeneration = 0;" in script.text
     assert "appLoadGeneration+=1;" in script.text
-    load_app = script.text.split("async function loadApp(){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    load_app = script.text.split("async function loadApp(){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
     assert "if(loadGeneration!==appLoadGeneration)return;" in load_app
     assert load_app.index("await loadFamilies();") < load_app.index('const greeting=$("user-greeting");')
