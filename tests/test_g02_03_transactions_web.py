@@ -250,7 +250,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'if(!appView||appView.classList.contains("hidden"))return;' in script.text
     assert "setCompactWorkspaceMode(true);" in script.text
     assert "const requestToken=token();" in script.text
-    assert "response.status===401&&requestToken&&token()===requestToken" in script.text
+    assert "response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken" in script.text
     assert 'recordLoginTrace("google-auth-success");storeToken(result.access_token);clearNotice("notice");clearNotice("notice-app");await loadApp(result.access_token);' in script.text
     assert "let appLoadGeneration = 0;" in script.text
     assert "let accessTokenMemory = null;" in script.text
