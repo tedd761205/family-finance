@@ -49,17 +49,18 @@ def test_app_config_can_enable_purchase_items_after_migration(monkeypatch):
     assert response.json()["purchase_line_items_enabled"] is True
 
 
-def test_android_line_webview_attempts_chrome_handoff_once_with_manual_fallback():
+def test_android_line_webview_uses_user_tap_for_chrome_handoff_without_reloading_login():
     with TestClient(app) as client:
         page = client.get("/")
 
     assert page.status_code == 200
     assert 'id="android-browser-help"' in page.text
     assert 'id="open-in-chrome"' in page.text
-    assert 'const handoffKey = "family_finance_line_chrome_handoff_v1";' in page.text
-    assert 'sessionStorage.getItem(handoffKey) !== "attempted"' in page.text
-    assert 'window.location.replace(link.href);' in page.text
     assert 'panel.classList.remove("hidden");' in page.text
+    assert 'authPanel.insertBefore(panel, authPanel.firstChild);' in page.text
+    assert 'link.textContent = "點一下在 Chrome 開啟，並在 Chrome 完成登入";' in page.text
+    assert 'window.location.replace(link.href)' not in page.text
+    assert 'sessionStorage.getItem(handoffKey)' not in page.text
 
 
 def test_google_login_same_session_race_does_not_skip_family_loading():
@@ -132,12 +133,22 @@ def test_google_auth_success_reveals_workspace_before_session_bootstrap():
     assert expected in javascript
 
 
+def test_google_login_shows_family_loading_stage_after_auth_me():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    assert 'currentUser=await api("/auth/me");' in javascript
+    assert 'notice("notice-app","登入身分已確認，正在讀取家庭清單…","success");' in javascript
+    assert 'recordLoginTrace("families-request-start");' in javascript
+    assert 'await loadFamilies();' in javascript
+
+
 def test_login_page_releases_new_app_js_cache_version():
     with TestClient(app) as client:
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-23" in page.text
+    assert "/static/app.js?v=20261202-24" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
@@ -163,7 +174,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-23" in page.text
+    assert "/static/app.js?v=20261202-24" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
