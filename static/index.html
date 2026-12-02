@@ -964,13 +964,19 @@
       const link = document.getElementById("open-in-chrome");
       if (!panel || !link) return;
 
-      // 不要在頁面載入時自動跳出目前的瀏覽器。
-      // 自動導向 intent:// 會讓 LINE／Android WebView 與 Chrome 形成兩個頁面工作階段，
-      // 使用者可能在其中一個頁面完成 Google 驗證，卻回到另一個無法延續登入的頁面。
-      // 改成顯示手動開啟提示，只有使用者點擊連結時才交給 Chrome。
+      // 在 LINE／Android WebView 中先交給 Chrome 開啟正式網址。
+      // 每個 WebView 工作階段只嘗試一次，避免使用者返回 LINE 時反覆跳轉。
+      // 若 Android 阻擋自動啟動外部瀏覽器，畫面仍保留手動開啟按鈕。
+      const handoffKey = "family_finance_line_chrome_handoff_v1";
       panel.classList.remove("hidden");
-      link.setAttribute("target", "_blank");
-      link.setAttribute("rel", "noopener");
+      try {
+        if (sessionStorage.getItem(handoffKey) !== "attempted") {
+          sessionStorage.setItem(handoffKey, "attempted");
+          window.location.replace(link.href);
+        }
+      } catch (_error) {
+        // Keep the visible manual Chrome link available as a fallback.
+      }
     })();
   </script>
   <script>
@@ -1095,7 +1101,7 @@
       }
     })();
   </script>
-  <script src="/static/app.js?v=20261202-22" defer></script>
+  <script src="/static/app.js?v=20261202-23" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
