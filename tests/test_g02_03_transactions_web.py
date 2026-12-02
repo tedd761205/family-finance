@@ -238,7 +238,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
     assert '/static/styles.css?v=20261202-8' in page.text
-    assert '/static/app.js?v=20261202-20' in page.text
+    assert '/static/app.js?v=20261202-21' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
