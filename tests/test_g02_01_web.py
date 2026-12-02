@@ -123,7 +123,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-21" in page.text
+    assert "/static/app.js?v=20261202-22" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
