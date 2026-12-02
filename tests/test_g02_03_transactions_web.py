@@ -251,7 +251,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "setCompactWorkspaceMode(true);" in script.text
     assert "const requestToken=token();" in script.text
     assert "response.status===401&&requestToken&&token()===requestToken" in script.text
-    assert "sessionStorage.setItem(TOKEN_KEY,result.access_token);showApp();" in script.text
+    assert "storeToken(result.access_token);showApp();" in script.text
     assert "let appLoadGeneration = 0;" in script.text
     assert "let accessTokenMemory = null;" in script.text
     assert "function storeToken(value)" in script.text
