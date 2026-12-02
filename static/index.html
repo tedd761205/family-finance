@@ -982,7 +982,7 @@
         if (new URLSearchParams(window.location.search).get("interaction-check") !== "1") return;
         const panel = document.createElement("aside");
         panel.setAttribute("aria-live", "polite");
-        panel.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:2147483647;pointer-events:none;max-width:min(390px,calc(100vw - 16px));max-height:42vh;overflow:hidden;padding:10px 12px;border:2px solid #9a6b16;border-radius:12px;background:rgba(255,253,238,.97);box-shadow:0 5px 24px rgba(0,0,0,.22);color:#24372d;font:12px/1.45 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word;";
+        panel.style.cssText = "position:fixed;left:8px;right:auto;bottom:8px;z-index:2147483647;pointer-events:none;max-width:min(390px,calc(100vw - 16px));max-height:42vh;overflow:hidden;padding:10px 12px;border:2px solid #9a6b16;border-radius:12px;background:rgba(255,253,238,.97);box-shadow:0 5px 24px rgba(0,0,0,.22);color:#24372d;font:12px/1.45 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word;";
         const heading = document.createElement("strong");
         heading.textContent = "登入頁互動診斷（不會讀取帳務資料）";
         heading.style.display = "block";
@@ -1093,7 +1093,7 @@
       } catch (error) {
         const fallback = document.createElement("div");
         fallback.textContent = "登入頁診斷程式啟動失敗：" + (error && error.message ? error.message : String(error));
-        fallback.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:2147483647;background:#fff;color:#900;padding:12px";
+        fallback.style.cssText = "position:fixed;left:8px;right:auto;bottom:8px;z-index:2147483647;background:#fff;color:#900;padding:12px";
         document.body.appendChild(fallback);
       }
     })();
