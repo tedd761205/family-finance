@@ -53,7 +53,7 @@ def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    assert "家庭清單載入失敗：" in javascript
+    assert "已通過登入驗證，但載入家庭資料時發生問題：" in javascript
     assert "伺服器端 Token 撤銷未確認" in javascript
     assert "let revoked=false" in javascript
 
