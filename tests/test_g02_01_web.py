@@ -79,6 +79,28 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
     assert "#auth-view #google-area{position:relative;z-index:1}" in css
 
 
+
+def test_google_button_is_redrawn_after_returning_from_cancelled_verification():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    assert "refreshGoogleButtonAfterReturn" in javascript
+    assert 'window.addEventListener("focus"' in javascript
+    assert 'document.addEventListener("visibilitychange"' in javascript
+    assert "delete slot.dataset.renderedWidth" in javascript
+
+
+def test_login_interaction_diagnostic_has_copy_button_and_focus_trace():
+    with TestClient(app) as client:
+        page = client.get("/?interaction-check=1")
+
+    assert page.status_code == 200
+    assert 'copyButton.textContent = "複製診斷內容"' in page.text
+    assert 'navigator.clipboard.writeText(value)' in page.text
+    assert 'lastFocusEvent = "視窗重新取得焦點"' in page.text
+    assert '"視窗焦點：" + lastFocusEvent' in page.text
+
+
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
