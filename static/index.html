@@ -1112,7 +1112,7 @@
             "iframe：" + payload.iframe_summary,
             "高圖層：" + payload.overlay_summary,
             "最後互動：" + payload.last_interaction,
-            "焦點變化：" + payload.last_focus_event,
+            "視窗焦點：" + lastFocusEvent,
             "登入流程：" + payload.login_trace.join(" → "),
             "前端錯誤類型：" + (payload.error_types.join("、") || "無")
           ].join("\n");
