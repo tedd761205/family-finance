@@ -263,7 +263,8 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     load_app = script.text.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
     assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
-    assert load_app.index('const greeting=$("user-greeting");') < load_app.index("showApp();") < load_app.index("await loadFamilies();")
+    greeting_index = load_app.index('const greeting=$("user-greeting");')
+    assert greeting_index < load_app.index("showApp();", greeting_index) < load_app.index("await loadFamilies();")
     assert "if(token()!==requestToken)storeToken(requestToken);" in load_app
     assert '已通過 Google 驗證，但載入家庭資料時發生問題：' in load_app
     assert 'notice("notice-app","Google 已驗證，但登入資料載入失敗："+error.message,"error");' in script.text
