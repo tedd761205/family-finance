@@ -984,115 +984,199 @@
         panel.setAttribute("aria-live", "polite");
         panel.style.cssText = "position:fixed;left:8px;right:auto;bottom:8px;z-index:2147483647;pointer-events:none;max-width:min(390px,calc(100vw - 16px));max-height:42vh;overflow:hidden;padding:10px 12px;border:2px solid #9a6b16;border-radius:12px;background:rgba(255,253,238,.97);box-shadow:0 5px 24px rgba(0,0,0,.22);color:#24372d;font:12px/1.45 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word;";
         const heading = document.createElement("strong");
-        heading.textContent = "登入頁互動診斷（不會讀取帳務資料）";
+        heading.textContent = "登入頁互動診斷（自動回報，不含帳號資料）";
         heading.style.display = "block";
         heading.style.marginBottom = "5px";
+        const status = document.createElement("div");
+        status.textContent = "正在安全記錄畫面狀態；不需要按複製。";
+        status.style.marginBottom = "6px";
         const output = document.createElement("div");
         const copyButton = document.createElement("button");
         copyButton.type = "button";
         copyButton.textContent = "複製診斷內容";
         copyButton.style.cssText = "pointer-events:auto;display:block;margin:0 0 6px;padding:6px 10px;border:1px solid #9a6b16;border-radius:8px;background:#fff;color:#24372d;font:600 12px system-ui,sans-serif;cursor:pointer;";
-        copyButton.addEventListener("click", async (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const value = output.textContent || "";
-          try {
-            try {
-              await navigator.clipboard.writeText(value);
-            } catch {
-              const helper = document.createElement("textarea");
-              helper.value = value;
-              helper.setAttribute("readonly", "");
-              helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
-              document.body.appendChild(helper);
-              helper.select();
-              const copied = document.execCommand("copy");
-              helper.remove();
-              if (!copied) throw new Error("clipboard unavailable");
-            }
-            copyButton.textContent = "已複製，請貼回對話";
-            window.setTimeout(() => { copyButton.textContent = "複製診斷內容"; }, 2200);
-          } catch {
-            copyButton.textContent = "複製失敗，請截圖";
-          }
-        });
-        panel.append(heading, copyButton, output);
+        panel.append(heading, status, copyButton, output);
         document.body.appendChild(panel);
-        let lastEvent = "尚未收到頁面點擊事件";
+
+        let lastInteraction = "尚未收到頁面點擊事件";
         let lastFocusEvent = "尚未切換視窗焦點";
         const errors = [];
+        let reportCount = 0;
+        let lastSnapshot = "";
+        const maxReports = 36;
+
         const describe = (element) => {
           if (!element) return "無元素";
           const tag = element.tagName ? element.tagName.toLowerCase() : "unknown";
           const id = element.id ? "#" + element.id : "";
           const classes = typeof element.className === "string" && element.className.trim()
-            ? "." + element.className.trim().split(/\s+/).slice(0, 3).join(".")
+            ? "." + element.className.trim().split(/\s+/).slice(0, 2).join(".")
             : "";
-          return tag + id + classes;
+          return (tag + id + classes).slice(0, 100);
         };
-        document.addEventListener("pointerdown", (event) => {
-          lastEvent = "收到滑鼠／觸控：" + describe(event.target);
-        }, true);
-        document.addEventListener("click", (event) => {
-          lastEvent = "收到點擊：" + describe(event.target);
-        }, true);
-        window.addEventListener("blur", () => { lastFocusEvent = "視窗失去焦點"; });
-        window.addEventListener("focus", () => { lastFocusEvent = "視窗重新取得焦點"; });
-        document.addEventListener("visibilitychange", () => {
-          lastFocusEvent = "頁面" + (document.visibilityState === "visible" ? "重新顯示" : "切到背景");
-        });
-        window.addEventListener("error", (event) => {
-          errors.push("JS：" + (event.message || "未知錯誤"));
-          if (errors.length > 3) errors.shift();
-        });
-        window.addEventListener("unhandledrejection", (event) => {
-          const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || "未知錯誤");
-          errors.push("Promise：" + reason);
-          if (errors.length > 3) errors.shift();
-        });
-        function hit(id) {
+        const hit = (id) => {
           const element = document.getElementById(id);
-          if (!element) return "#" + id + "：不存在";
+          if (!element) return "#" + id + ":missing";
           const rect = element.getBoundingClientRect();
-          if (!rect.width || !rect.height) return "#" + id + "：目前未顯示";
+          if (!rect.width || !rect.height) return "#" + id + ":hidden";
           const x = Math.max(0, Math.min(window.innerWidth - 1, rect.left + rect.width / 2));
           const y = Math.max(0, Math.min(window.innerHeight - 1, rect.top + rect.height / 2));
-          const top = document.elementFromPoint(x, y);
-          const stack = document.elementsFromPoint(x, y).slice(0, 4).map(describe).join(" > ");
-          const reaches = top === element || (top && element.contains(top));
-          return "#" + id + "上層：" + describe(top) + (reaches ? "（命中）" : "（可能被遮擋）") + "\n  圖層：" + stack;
-        }
-        function inspect() {
-          const auth = document.getElementById("auth-view");
-          const app = document.getElementById("app-view");
-          const frameDetails = Array.from(document.querySelectorAll("iframe")).map((frame) => {
+          const stack = document.elementsFromPoint(x, y).slice(0, 3).map(describe).join(">");
+          return ("#" + id + "@" + stack).slice(0, 180);
+        };
+        const inspectIframes = () => {
+          const frames = Array.from(document.querySelectorAll("iframe"));
+          if (!frames.length) return "none";
+          return frames.slice(0, 4).map((frame) => {
             const rect = frame.getBoundingClientRect();
             const style = getComputedStyle(frame);
-            return describe(frame) + " " + Math.round(rect.width) + "×" + Math.round(rect.height) +
-              " @ " + Math.round(rect.left) + "," + Math.round(rect.top) +
-              " z=" + style.zIndex + " position=" + style.position + " pointer=" + style.pointerEvents;
+            let host = "unknown";
+            try { host = new URL(frame.src).hostname; } catch {}
+            return describe(frame) + ":" + Math.round(rect.width) + "x" + Math.round(rect.height) +
+              "@" + Math.round(rect.left) + "," + Math.round(rect.top) +
+              ":z" + style.zIndex + ":p" + style.pointerEvents + ":" + host;
+          }).join(";");
+        };
+        const inspectOverlays = () => {
+          const candidates = Array.from(document.querySelectorAll("body *")).filter((element) => {
+            const style = getComputedStyle(element);
+            if (style.pointerEvents === "none" || !["fixed", "absolute"].includes(style.position)) return false;
+            const z = Number.parseInt(style.zIndex, 10);
+            if (!Number.isFinite(z) || z < 20) return false;
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 &&
+              rect.right > 0 && rect.bottom > 0 &&
+              rect.left < window.innerWidth && rect.top < window.innerHeight;
+          }).sort((a, b) => {
+            return (Number.parseInt(getComputedStyle(b).zIndex, 10) || 0) -
+              (Number.parseInt(getComputedStyle(a).zIndex, 10) || 0);
           });
-          const lines = [
-            "視窗：" + window.innerWidth + "×" + window.innerHeight,
-            "登入頁：" + (auth ? getComputedStyle(auth).display : "不存在") +
-              "；工作區：" + (app ? getComputedStyle(app).display : "不存在"),
-            hit("login-tab"),
-            hit("email"),
-            hit("password"),
-            hit("submit-auth"),
-            "iframe：" + (frameDetails.length ? "\n  " + frameDetails.join("\n  ") : "未發現"),
-            "頁面事件：" + lastEvent,
-            "視窗焦點：" + lastFocusEvent + "；目前頁面：" + document.visibilityState,
-            "登入流程：" + (Array.isArray(window.__familyFinanceLoginTrace) ? window.__familyFinanceLoginTrace.join(" → ") : "尚未開始"),
-            "前端錯誤：" + (errors.length ? errors.join("；") : "目前未捕獲")
-          ];
-          output.textContent = lines.join("\n");
-        }
-        inspect();
-        window.setInterval(inspect, 900);
+          return candidates.slice(0, 5).map((element) => {
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            return describe(element) + ":z" + style.zIndex + ":p" + style.pointerEvents +
+              ":" + Math.round(rect.width) + "x" + Math.round(rect.height);
+          }).join(";");
+        };
+        const collect = (eventName) => {
+          const auth = document.getElementById("auth-view");
+          const app = document.getElementById("app-view");
+          const active = document.activeElement;
+          return {
+            event: eventName,
+            viewport_width: window.innerWidth,
+            viewport_height: window.innerHeight,
+            visibility: document.visibilityState,
+            has_focus: document.hasFocus(),
+            auth_display: auth ? getComputedStyle(auth).display : "missing",
+            app_display: app ? getComputedStyle(app).display : "missing",
+            active_element: describe(active),
+            login_tab_hit: hit("login-tab"),
+            email_hit: hit("email"),
+            password_hit: hit("password"),
+            submit_hit: hit("submit-auth"),
+            google_hit: hit("google-button"),
+            iframe_summary: inspectIframes(),
+            overlay_summary: inspectOverlays(),
+            last_interaction: lastInteraction,
+            last_focus_event: lastFocusEvent,
+            login_trace: Array.isArray(window.__familyFinanceLoginTrace)
+              ? window.__familyFinanceLoginTrace.slice(-10).map((stage) => String(stage).split(":")[0].slice(0, 90))
+              : [],
+            error_types: errors.slice(-4)
+          };
+        };
+        const report = (eventName) => {
+          if (reportCount >= maxReports) return;
+          const payload = collect(eventName);
+          const snapshot = JSON.stringify(payload);
+          if (eventName === "heartbeat" && snapshot === lastSnapshot) return;
+          lastSnapshot = snapshot;
+          reportCount += 1;
+          status.textContent = "診斷已自動回報 " + reportCount + " 次；無需操作";
+          fetch("/client-diagnostics", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: snapshot,
+            credentials: "omit",
+            cache: "no-store",
+            keepalive: true
+          }).catch(() => {
+            status.textContent = "自動回報連線中斷；診斷仍保留在本頁";
+          });
+          output.textContent = [
+            "視窗：" + payload.viewport_width + "×" + payload.viewport_height,
+            "登入頁：" + payload.auth_display + "；工作區：" + payload.app_display,
+            "目前焦點：" + payload.active_element + "；頁面：" + payload.visibility + "；hasFocus=" + payload.has_focus,
+            "#Google 按鈕：" + payload.google_hit,
+            "iframe：" + payload.iframe_summary,
+            "高圖層：" + payload.overlay_summary,
+            "最後互動：" + payload.last_interaction,
+            "視窗焦點：" + lastFocusEvent,
+            "登入流程：" + payload.login_trace.join(" → "),
+            "前端錯誤類型：" + (payload.error_types.join("、") || "無")
+          ].join("\n");
+        };
+
+        document.addEventListener("pointerdown", (event) => {
+          lastInteraction = "pointerdown:" + describe(event.target);
+          report("pointerdown");
+        }, true);
+        document.addEventListener("click", (event) => {
+          lastInteraction = "click:" + describe(event.target);
+          report("click");
+        }, true);
+        document.addEventListener("focusin", (event) => {
+          lastFocusEvent = "focusin:" + describe(event.target);
+          report("focusin");
+        }, true);
+        window.addEventListener("blur", () => {
+          lastFocusEvent = "視窗失去焦點";
+          report("window-blur");
+        });
+        window.addEventListener("focus", () => {
+          lastFocusEvent = "視窗重新取得焦點";
+          report("window-focus");
+        });
+        window.addEventListener("pageshow", () => report("pageshow"));
+        window.addEventListener("pagehide", () => report("pagehide"));
+        document.addEventListener("visibilitychange", () => {
+          lastFocusEvent = "頁面狀態:" + document.visibilityState;
+          report("visibility");
+        });
+        document.addEventListener("load", (event) => {
+          if (event.target && event.target.tagName === "IFRAME") report("iframe-load");
+        }, true);
+        window.addEventListener("error", (event) => {
+          errors.push("window-error:" + (event.error && event.error.name ? event.error.name : "Error"));
+          if (errors.length > 4) errors.shift();
+          report("js-error");
+        });
+        window.addEventListener("unhandledrejection", (event) => {
+          const reason = event.reason;
+          errors.push("promise:" + (reason && reason.name ? reason.name : "Rejection"));
+          if (errors.length > 4) errors.shift();
+          report("promise-error");
+        });
+
+        copyButton.addEventListener("click", async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          try {
+            const value = output.textContent || status.textContent;\n            await navigator.clipboard.writeText(value);
+            copyButton.textContent = "已複製補充資料";
+          } catch {
+            copyButton.textContent = "複製不可用；診斷已自動回報";
+          }
+        });
+
+        report("page-start");
+        [700, 2000, 4500, 8000, 15000, 25000, 40000, 60000].forEach((delay) => {
+          window.setTimeout(() => report("heartbeat"), delay);
+        });
       } catch (error) {
         const fallback = document.createElement("div");
-        fallback.textContent = "登入頁診斷程式啟動失敗：" + (error && error.message ? error.message : String(error));
+        fallback.textContent = "登入頁診斷程式啟動失敗：" + (error && error.name ? error.name : "Error");
         fallback.style.cssText = "position:fixed;left:8px;right:auto;bottom:8px;z-index:2147483647;background:#fff;color:#900;padding:12px";
         document.body.appendChild(fallback);
       }

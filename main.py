@@ -1,7 +1,10 @@
 
+import json
 import os
+import re
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -127,6 +130,85 @@ app.mount(
 def home():
     """Serve the responsive family finance web application."""
     return FileResponse("static/index.html")
+
+
+@app.post("/client-diagnostics", status_code=202)
+async def receive_client_diagnostics(request: Request):
+    """Receive minimal, opt-in login UI diagnostics without account data."""
+    content_length = request.headers.get("content-length", "")
+    try:
+        if content_length and int(content_length) > 4096:
+            raise HTTPException(status_code=413, detail="Diagnostic payload too large")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid content length")
+
+    origin = request.headers.get("origin")
+    if origin:
+        origin_host = urlsplit(origin).netloc.lower()
+        request_host = request.headers.get("host", "").lower()
+        if not origin_host or origin_host != request_host:
+            raise HTTPException(status_code=403, detail="Invalid diagnostic origin")
+
+    try:
+        body = await request.body()
+        if len(body) > 4096:
+            raise HTTPException(status_code=413, detail="Diagnostic payload too large")
+        payload = json.loads(body)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid diagnostic payload")
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid diagnostic payload")
+
+    def safe_text(value, limit=160):
+        if not isinstance(value, str):
+            return ""
+        return re.sub(r"[^A-Za-z0-9_.#()×x:,; -]", "", value)[:limit]
+
+    def safe_number(value, maximum=10000):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return 0
+        return max(0, min(value, maximum))
+
+    trace = payload.get("login_trace", [])
+    if not isinstance(trace, list):
+        trace = []
+    error_types = payload.get("error_types", [])
+    if not isinstance(error_types, list):
+        error_types = []
+
+    record = {
+        "event": safe_text(payload.get("event"), 32) or "unknown",
+        "viewport_width": safe_number(payload.get("viewport_width")),
+        "viewport_height": safe_number(payload.get("viewport_height")),
+        "visibility": safe_text(payload.get("visibility"), 16),
+        "has_focus": payload.get("has_focus") is True,
+        "auth_display": safe_text(payload.get("auth_display"), 20),
+        "app_display": safe_text(payload.get("app_display"), 20),
+        "active_element": safe_text(payload.get("active_element"), 100),
+        "login_tab_hit": safe_text(payload.get("login_tab_hit"), 180),
+        "email_hit": safe_text(payload.get("email_hit"), 180),
+        "password_hit": safe_text(payload.get("password_hit"), 180),
+        "submit_hit": safe_text(payload.get("submit_hit"), 180),
+        "google_hit": safe_text(payload.get("google_hit"), 180),
+        "iframe_summary": safe_text(payload.get("iframe_summary"), 260),
+        "overlay_summary": safe_text(payload.get("overlay_summary"), 260),
+        "last_interaction": safe_text(payload.get("last_interaction"), 120),
+        "last_focus_event": safe_text(payload.get("last_focus_event"), 100),
+        "login_trace": [safe_text(item, 90) for item in trace[:10]],
+        "error_types": [safe_text(item, 40) for item in error_types[:4]],
+    }
+
+    # Never store diagnostic data in the database or record request IP,
+    # cookies, credentials, input values, email addresses, or page text.
+    import logging
+    logging.getLogger("family_finance.login_diagnostics").warning(
+        "LOGIN_CLIENT_DIAGNOSTIC %s",
+        json.dumps(record, ensure_ascii=False, separators=(",", ":")),
+    )
+    return {"accepted": True}
 
 
 @app.get("/app-config")
