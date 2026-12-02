@@ -73,8 +73,10 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
     # The direct form is placed above the Google iframe on narrow screens.
-    assert "#auth-view #auth-form{order:2;position:relative;z-index:2}" in css
-    assert "#auth-view #google-area{order:4;display:block;margin:0;position:relative;z-index:1}" in css
+    assert "#auth-view #auth-form{order:2}" in css
+    assert "#auth-view #auth-form{position:relative;z-index:2;pointer-events:auto}" in css
+    assert "#auth-view #google-area{order:4;display:block;margin:0}" in css
+    assert "#auth-view #google-area{position:relative;z-index:1}" in css
 
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
