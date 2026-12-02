@@ -68,7 +68,7 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
         css = client.get("/static/styles.css").text
 
     # A newer load only supersedes this response when the bearer session changed.
-    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;" in javascript
+    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
     assert "await loadFamilies();" in javascript
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
