@@ -1163,7 +1163,8 @@
           event.preventDefault();
           event.stopPropagation();
           try {
-            const value = output.textContent || status.textContent;\n            await navigator.clipboard.writeText(value);
+            const value = output.textContent || status.textContent;
+            await navigator.clipboard.writeText(value);
             copyButton.textContent = "已複製補充資料";
           } catch {
             copyButton.textContent = "複製不可用；診斷已自動回報";

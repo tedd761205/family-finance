@@ -274,3 +274,19 @@ def test_login_diagnostic_page_auto_reports_without_requiring_copy_button():
     assert 'report("visibility")' in response.text
     assert 'report("heartbeat")' in response.text
     assert "不含帳號資料" in response.text
+
+def test_login_diagnostic_inline_script_has_valid_line_breaks():
+    with TestClient(app) as client:
+        page = client.get("/?interaction-check=1")
+
+    assert page.status_code == 200
+    broken = (
+        "const value = output.textContent || status.textContent;"
+        + chr(92)
+        + "n            await"
+    )
+    assert broken not in page.text
+    assert (
+        "const value = output.textContent || status.textContent;\n"
+        "            await navigator.clipboard.writeText(value);"
+    ) in page.text
