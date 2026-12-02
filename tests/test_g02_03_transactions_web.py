@@ -256,7 +256,8 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "let accessTokenMemory = null;" in script.text
     assert "function storeToken(value)" in script.text
     assert "function clearToken()" in script.text
-    assert "if(token()!==requestToken)storeToken(requestToken);" in script.text
+    assert "if(!token()&&requestToken)storeToken(requestToken);" in script.text
+    assert 'if(token()!==requestToken)throw new Error("登入工作階段已被另一個登入程序更新，請重新選擇帳戶。");' in script.text
     assert "storeToken(result.access_token);" in script.text
     assert "clearToken();" in script.text
     assert "appLoadGeneration+=1;" in script.text
