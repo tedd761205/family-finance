@@ -79,7 +79,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
-    assert '/static/app.js?v=20261202-17' in page.text
+    assert '/static/app.js?v=20261202-18' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -238,7 +238,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
     assert '/static/styles.css?v=20261201-7' in page.text
-    assert '/static/app.js?v=20261202-17' in page.text
+    assert '/static/app.js?v=20261202-18' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
@@ -253,6 +253,12 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "response.status===401&&requestToken&&token()===requestToken" in script.text
     assert "sessionStorage.setItem(TOKEN_KEY,result.access_token);showApp();" in script.text
     assert "let appLoadGeneration = 0;" in script.text
+    assert "let accessTokenMemory = null;" in script.text
+    assert "function storeToken(value)" in script.text
+    assert "function clearToken()" in script.text
+    assert "if(!token()&&requestToken)storeToken(requestToken);" in script.text
+    assert "storeToken(result.access_token);" in script.text
+    assert "clearToken();" in script.text
     assert "appLoadGeneration+=1;" in script.text
     load_app = script.text.split("async function loadApp(){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
