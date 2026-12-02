@@ -89,13 +89,15 @@ async function loadApp(authenticatedToken=null){
   if(pendingReceiptReturn)selectedFamilyId=pendingReceiptReturn.familyId;
   try{
     if(!requestToken)throw new Error("瀏覽器沒有可用的登入工作階段。");
-    notice("notice-app","Google 已驗證，正在確認登入工作階段…","success");
+    notice("notice-app","Google 驗證已完成，正在確認登入工作階段…","success");
     currentUser=await api("/auth/me");
     recordLoginTrace("auth-me-success");
     // A concurrent load for the same signed-in session must not cancel
     // this successful authentication before family data is requested.
     if(loadGeneration!==appLoadGeneration && token()!==requestToken){
       recordLoginTrace("loadApp-superseded");
+      showApp();
+      notice("notice-app","登入工作階段剛剛有更新，請再按一次重新整理家庭資料。","error");
       return;
     }
     // /auth/me accepted this exact token; restore it if another request cleared storage.
@@ -111,6 +113,7 @@ async function loadApp(authenticatedToken=null){
     clearNotice("notice");
     notice("notice-app","登入成功，正在準備家庭工作區…","success");
     recordLoginTrace("families-request-start");
+    notice("notice-app","登入身分已確認，正在讀取家庭清單…","success");
     await loadFamilies();
     recordLoginTrace("families-loaded");
     if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;

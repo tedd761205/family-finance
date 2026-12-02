@@ -964,19 +964,16 @@
       const link = document.getElementById("open-in-chrome");
       if (!panel || !link) return;
 
-      // 在 LINE／Android WebView 中先交給 Chrome 開啟正式網址。
-      // 每個 WebView 工作階段只嘗試一次，避免使用者返回 LINE 時反覆跳轉。
-      // 若 Android 阻擋自動啟動外部瀏覽器，畫面仍保留手動開啟按鈕。
-      const handoffKey = "family_finance_line_chrome_handoff_v1";
+      // Android 通常要求使用者點擊，才允許網頁啟動外部 Chrome。
+      // 不在頁面載入時自動導向，避免 LINE／WebView 中斷 Google 登入後重新載入。
       panel.classList.remove("hidden");
-      try {
-        if (sessionStorage.getItem(handoffKey) !== "attempted") {
-          sessionStorage.setItem(handoffKey, "attempted");
-          window.location.replace(link.href);
-        }
-      } catch (_error) {
-        // Keep the visible manual Chrome link available as a fallback.
+      const authPanel = document.querySelector("#auth-view > .auth-panel");
+      if (authPanel && panel.parentElement !== authPanel) {
+        authPanel.insertBefore(panel, authPanel.firstChild);
       }
+      link.textContent = "點一下在 Chrome 開啟，並在 Chrome 完成登入";
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
     })();
   </script>
   <script>
@@ -1101,7 +1098,7 @@
       }
     })();
   </script>
-  <script src="/static/app.js?v=20261202-23" defer></script>
+  <script src="/static/app.js?v=20261202-24" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
