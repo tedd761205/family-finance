@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>家庭記帳系統｜瀏覽器互動診斷</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#f4f6ef;color:#21372d}
+    main{max-width:620px;margin:7vh auto;padding:26px;background:#fff;border:1px solid #dce6dd;border-radius:20px;box-shadow:0 12px 36px rgba(35,65,47,.1)}
+    h1{font-size:24px;margin:0 0 10px}
+    p{line-height:1.7}
+    .note{padding:12px 14px;border-radius:12px;background:#eef5ef}
+    button,input{width:100%;min-height:54px;margin:10px 0;padding:12px 14px;font:inherit;font-size:17px;border:2px solid #9bb7a3;border-radius:12px;background:#fff;color:#21372d}
+    button{background:#276b50;color:#fff;border:0;font-weight:750;cursor:pointer}
+    button:focus,input:focus{outline:4px solid #e9c977;outline-offset:2px}
+    #status{min-height:72px;padding:14px;border:1px solid #dce6dd;border-radius:12px;white-space:pre-line}
+    .ok{color:#176b40;font-weight:750}.bad{color:#a33b30;font-weight:750}
+    small{color:#62736a}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>瀏覽器互動診斷</h1>
+    <p class="note">這是獨立測試頁，沒有載入家庭記帳系統的程式、Google 登入、外部圖片或第三方套件，也不會讀取或修改任何帳務資料。</p>
+    <p><strong>請依序測試：</strong>按下面綠色按鈕、點選輸入框並輸入文字，再於頁面空白處按滑鼠右鍵。</p>
+    <button id="left-test" type="button">按這裡測試滑鼠左鍵</button>
+    <label for="typing-test">鍵盤輸入測試</label>
+    <input id="typing-test" type="text" placeholder="請輸入 ABC">
+    <div id="status" aria-live="polite">尚未測試。若按鈕、輸入框都沒有反應，代表問題可能不只在登入表單。</div>
+    <p><small>頁面互動心跳：<span id="heartbeat">等待 JavaScript 啟動…</span></small></p>
+  </main>
+  <script>
+    (() => {
+      const status = document.getElementById("status");
+      const button = document.getElementById("left-test");
+      const input = document.getElementById("typing-test");
+      let clicks = 0;
+      button.addEventListener("click", () => {
+        clicks += 1;
+        status.textContent = "左鍵測試成功（" + clicks + " 次）。輸入框與右鍵也可繼續測試。";
+        status.className = "ok";
+      });
+      input.addEventListener("input", () => {
+        status.textContent = "鍵盤輸入成功：" + input.value;
+        status.className = "ok";
+      });
+      document.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        status.textContent = "右鍵測試成功。";
+        status.className = "ok";
+      });
+      window.setInterval(() => {
+        document.getElementById("heartbeat").textContent = new Date().toLocaleTimeString("zh-TW");
+      }, 1000);
+      document.getElementById("heartbeat").textContent = "JavaScript 正常運作";
+    })();
+  </script>
+</body>
+</html>
