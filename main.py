@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -143,12 +144,18 @@ async def receive_client_diagnostics(request: Request):
 
     origin = request.headers.get("origin")
     if origin:
-        expected_origin = str(request.base_url).rstrip("/")
-        if origin.rstrip("/") != expected_origin:
+        origin_host = urlsplit(origin).netloc.lower()
+        request_host = request.headers.get("host", "").lower()
+        if not origin_host or origin_host != request_host:
             raise HTTPException(status_code=403, detail="Invalid diagnostic origin")
 
     try:
-        payload = await request.json()
+        body = await request.body()
+        if len(body) > 4096:
+            raise HTTPException(status_code=413, detail="Diagnostic payload too large")
+        payload = json.loads(body)
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid diagnostic payload")
 
