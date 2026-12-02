@@ -91,8 +91,16 @@ async function loadApp(authenticatedToken=null){
   try{
     if(!requestToken)throw new Error("瀏覽器沒有可用的登入工作階段。");
     notice("notice-app","Google 驗證已完成，正在確認登入工作階段…","success");
-    currentUser=await api("/auth/me");
-    recordLoginTrace("auth-me-success");
+    if(isFreshGoogleLogin){
+      // /auth/google has already issued this exact server-side session token.
+      // Let the family endpoint validate it directly instead of blocking the
+      // mobile sign-in handoff on a redundant /auth/me request.
+      currentUser=null;
+      recordLoginTrace("auth-me-skipped; fresh-google-token");
+    }else{
+      currentUser=await api("/auth/me");
+      recordLoginTrace("auth-me-success");
+    }
     // A concurrent load for the same signed-in session must not cancel
     // this successful authentication before family data is requested.
     if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){
@@ -106,7 +114,7 @@ async function loadApp(authenticatedToken=null){
     if(token()!==requestToken)throw new Error("登入工作階段已被另一個登入程序更新，請重新選擇帳戶。");
     const greeting=$("user-greeting");
     if(greeting){
-      const displayName=currentUser?.display_name||currentUser?.email||"使用者";
+      const displayName=currentUser?.display_name||currentUser?.email||(isFreshGoogleLogin?"Google 使用者":"使用者");
       greeting.textContent=currentUser?.email&&currentUser.email!==displayName?displayName+"（"+currentUser.email+"）":displayName;
     }
     // Authentication is complete. Show the workspace before waiting for
