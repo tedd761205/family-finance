@@ -168,7 +168,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-26" in page.text
+    assert "/static/app.js?v=20261202-27" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
@@ -194,7 +194,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-26" in page.text
+    assert "/static/app.js?v=20261202-27" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
