@@ -68,7 +68,7 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
         css = client.get("/static/styles.css").text
 
     # A newer load only supersedes this response when the bearer session changed.
-    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;" in javascript
+    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
     assert "await loadFamilies();" in javascript
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
@@ -102,11 +102,31 @@ def test_login_interaction_diagnostic_has_copy_button_and_focus_trace():
     assert '"視窗焦點：" + lastFocusEvent' in page.text
 
 
+
+def test_google_login_continues_with_the_exact_issued_token_and_records_phases():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    assert "async function loadApp(authenticatedToken=null)" in javascript
+    assert "await loadApp(result.access_token)" in javascript
+    assert 'recordLoginTrace("google-auth-success")' in javascript
+    assert 'recordLoginTrace("auth-me-success")' in javascript
+    assert 'recordLoginTrace("families-request-start")' in javascript
+    assert 'recordLoginTrace("families-loaded")' in javascript
+
+
+def test_login_page_releases_new_app_js_cache_version():
+    with TestClient(app) as client:
+        page = client.get("/")
+
+    assert page.status_code == 200
+    assert "/static/app.js?v=20261202-20" in page.text
+
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    assert "已通過登入驗證，但載入家庭資料時發生問題：" in javascript
+    assert "已通過 Google 驗證，但載入家庭資料時發生問題：" in javascript
     assert "伺服器端 Token 撤銷未確認" in javascript
     assert "let revoked=false" in javascript
 

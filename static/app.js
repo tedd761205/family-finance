@@ -32,6 +32,13 @@ function notice(target, message, type="success"){const el=$(target);el.textConte
 function clearNotice(target){const el=$(target);el.textContent="";el.className="notice";}
 async function api(path, options={}){const requestToken=token();const headers={"Content-Type":"application/json",...(options.headers||{})};if(requestToken)headers.Authorization="Bearer "+requestToken;const response=await fetch(API+path,{...options,headers});let data={};try{data=await response.json();}catch{}if(!response.ok){if(response.status===401&&requestToken&&token()===requestToken){clearToken();showAuth();}const error=new Error(data.detail||"目前無法完成操作，請稍後再試。");error.status=response.status;throw error;}return data;}
 window.FamilyFinanceBridge={api,getSelectedFamilyId:()=>selectedFamilyId,hasPermission:code=>currentFamilyPermissionCodes.has(code)};
+window.__familyFinanceLoginTrace=[];
+function recordLoginTrace(stage){
+  const trace=window.__familyFinanceLoginTrace;
+  if(!Array.isArray(trace))return;
+  trace.push(String(stage));
+  if(trace.length>10)trace.splice(0,trace.length-10);
+}
 function setMode(next){mode=next;$("login-tab").classList.toggle("active",mode==="login");$("register-tab").classList.toggle("active",mode==="register");$("name-wrap").classList.toggle("hidden",mode!=="register");$("form-title").textContent=mode==="login"?"歡迎回來":"建立家庭帳號";$("form-desc").textContent=mode==="login"?"使用 Email 與密碼登入家庭記帳系統。":"建立帳號後即可建立家庭或加入家人邀請。";$("submit-auth").textContent=mode==="login"?"登入":"建立帳號";$("password").autocomplete=mode==="login"?"current-password":"new-password";clearNotice("notice");}
 function showAuth(){currentUser=null;$("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");}
 function showApp(){$("auth-view").classList.add("hidden");$("app-view").classList.remove("hidden");}
@@ -65,36 +72,47 @@ window.prepareReceiptCaptureReturn=()=>{
   }catch{return false;}
 };
 window.clearReceiptCaptureReturn=clearReceiptCaptureReturn;
-async function loadApp(){
+async function loadApp(authenticatedToken=null){
   const loadGeneration=++appLoadGeneration;
-  const requestToken=token();
+  if(authenticatedToken){
+    try{storeToken(authenticatedToken);}
+    catch(error){
+      recordLoginTrace("token-store-failed");
+      showAuth();
+      notice("notice","Google 已驗證，但無法保存登入工作階段："+error.message,"error");
+      return;
+    }
+  }
+  const requestToken=authenticatedToken||token();
+  recordLoginTrace("loadApp-start; token="+Boolean(requestToken));
   const pendingReceiptReturn=readReceiptCaptureReturn();
   if(pendingReceiptReturn)selectedFamilyId=pendingReceiptReturn.familyId;
   try{
+    if(!requestToken)throw new Error("瀏覽器沒有可用的登入工作階段。");
+    notice("notice","Google 帳戶已確認，正在載入家庭資料…","success");
     currentUser=await api("/auth/me");
+    recordLoginTrace("auth-me-success");
     // A concurrent load for the same signed-in session must not cancel
     // this successful authentication before family data is requested.
-    // Only abandon this response when a newer load belongs to a different session.
-    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
-    // A successful /auth/me proves this captured bearer token is valid.
-    // Restore it if browser storage changed while the request was in flight.
-    if(!token()&&requestToken)storeToken(requestToken);
-    if(!token()){
-      showAuth();
-      notice("notice","登入驗證已完成，但瀏覽器沒有保留登入工作階段。請重新登入一次。","error");
+    if(loadGeneration!==appLoadGeneration && token()!==requestToken){
+      recordLoginTrace("loadApp-superseded");
       return;
     }
-    showApp();
+    // /auth/me accepted this exact token; restore it if another request cleared storage.
+    if(token()!==requestToken)storeToken(requestToken);
+    recordLoginTrace("families-request-start");
     await loadFamilies();
+    recordLoginTrace("families-loaded");
     if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     const greeting=$("user-greeting");
     if(greeting){
       const displayName=currentUser?.display_name||currentUser?.email||"使用者";
       greeting.textContent=currentUser?.email&&currentUser.email!==displayName?displayName+"（"+currentUser.email+"）":displayName;
     }
+    showApp();
+    clearNotice("notice");
     await handlePendingFamilyInvitation();
     if(pendingReceiptReturn){
-      // Only restore the captured family if the current user still belongs to it.
       if(selectedFamilyId===pendingReceiptReturn.familyId){
         await showTransactions();
         if(!window.__familyReceiptPhotoReturned){
@@ -106,15 +124,14 @@ async function loadApp(){
     }
   }catch(error){
     clearReceiptCaptureReturn();
+    recordLoginTrace("loadApp-error: "+String(error?.message||error).slice(0,140));
     if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
-    if(token()){
+    if(token()===requestToken&&requestToken){
       showApp();
-      // An older request must never hide a newer successful login.
-      if(requestToken!==token())return;
-      notice("notice-app","已通過登入驗證，但載入家庭資料時發生問題："+error.message,"error");
+      notice("notice-app","已通過 Google 驗證，但載入家庭資料時發生問題："+error.message,"error");
     }else{
       showAuth();
-      notice("notice",error.message,"error");
+      notice("notice","Google 已驗證，但登入工作階段未能完成接續。請重新選擇帳戶；錯誤："+error.message,"error");
     }
   }
 }
@@ -202,7 +219,7 @@ $("login-tab").addEventListener("click",()=>setMode("login"));$("register-tab").
 $("auth-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice");const button=$("submit-auth");button.disabled=true;try{const payload={email:$("email").value.trim(),password:$("password").value};let result;if(mode==="login"){result=await api("/auth/login",{method:"POST",body:JSON.stringify(payload)});}else{payload.display_name=$("display-name").value.trim();await api("/auth/register",{method:"POST",body:JSON.stringify(payload)});result=await api("/auth/login",{method:"POST",body:JSON.stringify({email:payload.email,password:payload.password})});}storeToken(result.access_token);$("auth-form").reset();await loadApp();}catch(error){notice("notice",error.message,"error");}finally{button.disabled=false;}});
 $("create-family-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice-app");const button=event.submitter;button.disabled=true;try{const result=await api("/families",{method:"POST",body:JSON.stringify({name:$("family-name").value.trim(),currency:$("family-currency").value})});$("family-name").value="";selectedFamilyId=result.family_id;await loadFamilies();notice("notice-app","家庭「"+result.family_name+"」已建立，建立者已設定為家庭管理員。","success");}catch(error){notice("notice-app",error.message,"error");}finally{button.disabled=false;}});
 $("logout-button").addEventListener("click",async()=>{appLoadGeneration+=1;let revoked=false;try{await api("/auth/logout",{method:"POST"});revoked=true;}catch{}clearToken();selectedFamilyId=null;accounts=[];accountBalances.clear();$("accounts-view").classList.add("hidden");setCompactWorkspaceMode(false);showAuth();setMode("login");if(revoked){notice("notice","已安全登出。","success");}else{notice("notice","已清除此瀏覽器的登入狀態，但伺服器端 Token 撤銷未確認；請確認網路連線後重新登入。","error");}});
-async function init(){captureFamilyInvitationToken();if(token()){await loadApp();}else{showAuth();}try{const cfg=await fetch("/app-config").then(r=>r.json());setPurchaseItemsFeatureEnabled(cfg.purchase_line_items_enabled===true);if(cfg.google_client_id){const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;script.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:async(response)=>{try{let result;try{result=await api("/auth/google",{method:"POST",body:JSON.stringify({id_token:response.credential})});}catch(error){if(error.status!==409)throw error;const accepted=window.confirm("這個 Google Email 已有家庭記帳系統帳號。是否使用 Google 已驗證的相同 Email，將 Google 安全綁定到既有帳號並登入？\n\n此操作不會建立新帳號，也不會更動原有家庭與帳務資料。");if(!accepted)return;result=await api("/auth/google/recover",{method:"POST",body:JSON.stringify({id_token:response.credential})});}storeToken(result.access_token);showApp();clearNotice("notice");clearNotice("notice-app");await loadApp();}catch(error){if(token()){showApp();notice("notice-app","Google 已驗證，但登入資料載入失敗："+error.message,"error");}else{showAuth();notice("notice",error.message,"error");}}}});const renderGoogleButton=()=>{const availableWidth=Math.floor($("google-area").getBoundingClientRect().width);if(!availableWidth)return;const width=Math.max(200,Math.min(300,availableWidth));const slot=$("google-button");if(slot.dataset.renderedWidth===String(width))return;slot.replaceChildren();google.accounts.id.renderButton(slot,{theme:"outline",size:"large",shape:"rectangular",width,text:"continue_with",locale:"zh_TW"});slot.dataset.renderedWidth=String(width);};
+async function init(){captureFamilyInvitationToken();if(token()){await loadApp();}else{showAuth();}try{const cfg=await fetch("/app-config").then(r=>r.json());setPurchaseItemsFeatureEnabled(cfg.purchase_line_items_enabled===true);if(cfg.google_client_id){const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;script.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:async(response)=>{recordLoginTrace("google-credential-received");try{let result;try{result=await api("/auth/google",{method:"POST",body:JSON.stringify({id_token:response.credential})});}catch(error){if(error.status!==409)throw error;const accepted=window.confirm("這個 Google Email 已有家庭記帳系統帳號。是否使用 Google 已驗證的相同 Email，將 Google 安全綁定到既有帳號並登入？\n\n此操作不會建立新帳號，也不會更動原有家庭與帳務資料。");if(!accepted)return;result=await api("/auth/google/recover",{method:"POST",body:JSON.stringify({id_token:response.credential})});}recordLoginTrace("google-auth-success");storeToken(result.access_token);clearNotice("notice");clearNotice("notice-app");await loadApp(result.access_token);}catch(error){if(token()){showApp();notice("notice-app","Google 已驗證，但登入資料載入失敗："+error.message,"error");}else{showAuth();notice("notice",error.message,"error");}}}});const renderGoogleButton=()=>{const availableWidth=Math.floor($("google-area").getBoundingClientRect().width);if(!availableWidth)return;const width=Math.max(200,Math.min(300,availableWidth));const slot=$("google-button");if(slot.dataset.renderedWidth===String(width))return;slot.replaceChildren();google.accounts.id.renderButton(slot,{theme:"outline",size:"large",shape:"rectangular",width,text:"continue_with",locale:"zh_TW"});slot.dataset.renderedWidth=String(width);};
 if("ResizeObserver" in window){googleButtonResizeObserver?.disconnect();googleButtonResizeObserver=new ResizeObserver(renderGoogleButton);googleButtonResizeObserver.observe($("google-area"));}else{window.addEventListener("resize",renderGoogleButton);}renderGoogleButton();$("google-hint").classList.add("hidden");};document.head.append(script);}}catch{}}
 init();
 
