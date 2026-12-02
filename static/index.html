@@ -1062,6 +1062,10 @@
           const auth = document.getElementById("auth-view");
           const app = document.getElementById("app-view");
           const active = document.activeElement;
+          const appState = window.__familyFinanceLoginState || {};
+          const centerX = Math.max(0, Math.min(window.innerWidth - 1, Math.floor(window.innerWidth / 2)));
+          const centerY = Math.max(0, Math.min(window.innerHeight - 1, Math.floor(window.innerHeight / 2)));
+          const centerStack = document.elementsFromPoint(centerX, centerY).slice(0, 4).map(describe).join(">");
           return {
             event: eventName,
             viewport_width: window.innerWidth,
@@ -1070,7 +1074,14 @@
             has_focus: document.hasFocus(),
             auth_display: auth ? getComputedStyle(auth).display : "missing",
             app_display: app ? getComputedStyle(app).display : "missing",
+            family_count: Number.isFinite(Number(appState.familyCount)) ? Math.max(0, Math.min(10000, Number(appState.familyCount))) : 0,
+            family_cards: Number.isFinite(Number(appState.familyCards)) ? Math.max(0, Math.min(10000, Number(appState.familyCards))) : 0,
+            selected_family: appState.selectedFamily === true,
+            load_stage: String(appState.stage || "").slice(0, 80),
             active_element: describe(active),
+            workspace_toggle_hit: hit("workspace-family-toggle"),
+            app_navigation_hit: hit("app-navigation"),
+            center_hit: centerStack,
             login_tab_hit: hit("login-tab"),
             email_hit: hit("email"),
             password_hit: hit("password"),
@@ -1107,6 +1118,11 @@
           output.textContent = [
             "視窗：" + payload.viewport_width + "×" + payload.viewport_height,
             "登入頁：" + payload.auth_display + "；工作區：" + payload.app_display,
+            "家庭數：" + payload.family_count + "；家庭卡片：" + payload.family_cards + "；已選家庭=" + payload.selected_family,
+            "載入階段：" + payload.load_stage,
+            "工作區切換：" + payload.workspace_toggle_hit,
+            "主導覽：" + payload.app_navigation_hit,
+            "畫面中央圖層：" + payload.center_hit,
             "目前焦點：" + payload.active_element + "；頁面：" + payload.visibility + "；hasFocus=" + payload.has_focus,
             "#Google 按鈕：" + payload.google_hit,
             "iframe：" + payload.iframe_summary,
@@ -1158,6 +1174,12 @@
           if (errors.length > 4) errors.shift();
           report("promise-error");
         });
+
+        window.__familyFinanceReportLoginDiagnostic = (stage) => {
+          const label = String(stage || "app-stage").replace(/[^A-Za-z0-9_.;:= -]/g, "").slice(0, 80);
+          lastInteraction = "app-stage:" + label;
+          report("app-stage");
+        };
 
         copyButton.addEventListener("click", async (event) => {
           event.preventDefault();
