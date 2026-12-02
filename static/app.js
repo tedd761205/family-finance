@@ -26,7 +26,7 @@ function storeToken(value){
 }
 function clearToken(){
   accessTokenMemory=null;
-  try{clearToken();}catch{}
+  try{sessionStorage.removeItem(TOKEN_KEY);}catch{}
 }
 function notice(target, message, type="success"){const el=$(target);el.textContent=message;el.className="notice show "+type;}
 function clearNotice(target){const el=$(target);el.textContent="";el.className="notice";}
