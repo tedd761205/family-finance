@@ -33,11 +33,18 @@ function clearNotice(target){const el=$(target);el.textContent="";el.className="
 async function api(path, options={}){const requestToken=token();const headers={"Content-Type":"application/json",...(options.headers||{})};if(requestToken)headers.Authorization="Bearer "+requestToken;const response=await fetch(API+path,{...options,headers});let data={};try{data=await response.json();}catch{}if(!response.ok){if(response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken){clearToken();showAuth();}const error=new Error(data.detail||"目前無法完成操作，請稍後再試。");error.status=response.status;throw error;}return data;}
 window.FamilyFinanceBridge={api,getSelectedFamilyId:()=>selectedFamilyId,hasPermission:code=>currentFamilyPermissionCodes.has(code)};
 window.__familyFinanceLoginTrace=[];
+window.__familyFinanceLoginState={familyCount:0,familyCards:0,selectedFamily:false,stage:"app.js-ready"};
 function recordLoginTrace(stage){
   const trace=window.__familyFinanceLoginTrace;
   if(!Array.isArray(trace))return;
-  trace.push(String(stage));
+  const label=String(stage);
+  trace.push(label);
   if(trace.length>10)trace.splice(0,trace.length-10);
+  const state=window.__familyFinanceLoginState||(window.__familyFinanceLoginState={familyCount:0,familyCards:0,selectedFamily:false});
+  state.stage=label.slice(0,80);
+  state.selectedFamily=Boolean(selectedFamilyId);
+  const report=window.__familyFinanceReportLoginDiagnostic;
+  if(typeof report==="function"){try{report(state.stage);}catch{}}
 }
 function setMode(next){mode=next;$("login-tab").classList.toggle("active",mode==="login");$("register-tab").classList.toggle("active",mode==="register");$("name-wrap").classList.toggle("hidden",mode!=="register");$("form-title").textContent=mode==="login"?"歡迎回來":"建立家庭帳號";$("form-desc").textContent=mode==="login"?"使用 Email 與密碼登入家庭記帳系統。":"建立帳號後即可建立家庭或加入家人邀請。";$("submit-auth").textContent=mode==="login"?"登入":"建立帳號";$("password").autocomplete=mode==="login"?"current-password":"new-password";clearNotice("notice");}
 function showAuth(){currentUser=null;$("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");}
@@ -128,7 +135,9 @@ async function loadApp(authenticatedToken=null){
     recordLoginTrace("families-loaded");
     if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     clearNotice("notice-app");
+    recordLoginTrace("pending-invite-check");
     await handlePendingFamilyInvitation();
+    recordLoginTrace("pending-invite-done");
     if(pendingReceiptReturn){
       if(selectedFamilyId===pendingReceiptReturn.familyId){
         await showTransactions();
@@ -161,6 +170,9 @@ function updateWorkspaceFamilyLabel(families){
 async function loadFamilies(){
   const result=await api("/families/mine");
   const families=result.families||[];
+  const diagnosticState=window.__familyFinanceLoginState||(window.__familyFinanceLoginState={familyCount:0,familyCards:0,selectedFamily:false});
+  diagnosticState.familyCount=families.length;
+  recordLoginTrace("families-response;total="+Number(result.total||0)+";count="+families.length);
   $("family-count").textContent=result.total+" 個家庭";
   const list=$("family-list");
   list.replaceChildren();
@@ -168,6 +180,8 @@ async function loadFamilies(){
   if(!families.some(family=>family.family_id===selectedFamilyId)){
     selectedFamilyId=families[0]?.family_id??null;
   }
+  diagnosticState.selectedFamily=Boolean(selectedFamilyId);
+  recordLoginTrace("families-selection;selected="+(selectedFamilyId?"yes":"no"));
   updateWorkspaceFamilyLabel(families);
   for(const family of families){
     const card=document.createElement("button");
@@ -210,6 +224,8 @@ async function loadFamilies(){
     });
     list.append(card);
   }
+  diagnosticState.familyCards=list.children.length;
+  recordLoginTrace("families-rendered;cards="+list.children.length);
   await refreshFamilyNavigationPermissions();
 }
 function accountTypeLabel(type){return({bank:"銀行帳戶",time_deposit:"定期存款",cash:"現金",credit_card:"信用卡",e_wallet:"電子支付",other:"其他"})[type]||type;}
@@ -4133,20 +4149,25 @@ function applyFamilyNavigationPermissions(){
 }
 
 async function refreshFamilyNavigationPermissions(){
+  recordLoginTrace("permissions-check;selected="+(selectedFamilyId?"yes":"no"));
   activeMoreCategory=null;
   if($("more-tools-search"))$("more-tools-search").value="";
   if(!selectedFamilyId){
+    recordLoginTrace("permissions-skipped-no-family");
     currentFamilyPermissionCodes=new Set();
     applyFamilyNavigationPermissions();
     window.dispatchEvent(new Event("family-finance:permissions-updated"));
     return;
   }
   try{
+    recordLoginTrace("permissions-request-start");
     const result=await api("/families/"+selectedFamilyId+"/my-permissions");
+    recordLoginTrace("permissions-request-success;count="+(result.permission_codes||[]).length);
     currentFamilyPermissionCodes=new Set(result.permission_codes||[]);
     applyFamilyNavigationPermissions();
     window.dispatchEvent(new Event("family-finance:permissions-updated"));
   }catch(error){
+    recordLoginTrace("permissions-request-error;status="+(error.status||"unknown"));
     currentFamilyPermissionCodes=new Set();
     applyFamilyNavigationPermissions();
     window.dispatchEvent(new Event("family-finance:permissions-updated"));
