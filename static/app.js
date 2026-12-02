@@ -74,6 +74,7 @@ window.prepareReceiptCaptureReturn=()=>{
 window.clearReceiptCaptureReturn=clearReceiptCaptureReturn;
 async function loadApp(authenticatedToken=null){
   const loadGeneration=++appLoadGeneration;
+  const isFreshGoogleLogin=Boolean(authenticatedToken);
   if(authenticatedToken){
     try{storeToken(authenticatedToken);}
     catch(error){
@@ -94,14 +95,15 @@ async function loadApp(authenticatedToken=null){
     recordLoginTrace("auth-me-success");
     // A concurrent load for the same signed-in session must not cancel
     // this successful authentication before family data is requested.
-    if(loadGeneration!==appLoadGeneration && token()!==requestToken){
+    if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){
       recordLoginTrace("loadApp-superseded");
       showApp();
       notice("notice-app","登入工作階段剛剛有更新，請再按一次重新整理家庭資料。","error");
       return;
     }
     // /auth/me accepted this exact token; restore it if another request cleared storage.
-    if(token()!==requestToken)storeToken(requestToken);
+    if(!token()&&requestToken)storeToken(requestToken);
+    if(token()!==requestToken)throw new Error("登入工作階段已被另一個登入程序更新，請重新選擇帳戶。");
     const greeting=$("user-greeting");
     if(greeting){
       const displayName=currentUser?.display_name||currentUser?.email||"使用者";
@@ -113,10 +115,10 @@ async function loadApp(authenticatedToken=null){
     clearNotice("notice");
     notice("notice-app","登入成功，正在準備家庭工作區…","success");
     recordLoginTrace("families-request-start");
-    notice("notice-app","登入身分已確認，正在讀取家庭清單…","success");
+    notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");
     await loadFamilies();
     recordLoginTrace("families-loaded");
-    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
+    if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     clearNotice("notice-app");
     await handlePendingFamilyInvitation();
     if(pendingReceiptReturn){
@@ -132,7 +134,7 @@ async function loadApp(authenticatedToken=null){
   }catch(error){
     clearReceiptCaptureReturn();
     recordLoginTrace("loadApp-error: "+String(error?.message||error).slice(0,140));
-    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
+    if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     if(token()===requestToken&&requestToken){
       showApp();
       notice("notice-app","已通過 Google 驗證，但載入家庭資料時發生問題："+error.message,"error");

@@ -69,7 +69,7 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
         css = client.get("/static/styles.css").text
 
     # A newer load only supersedes this response when the bearer session changed.
-    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
+    assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
     assert "await loadFamilies();" in javascript
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
@@ -133,12 +133,24 @@ def test_google_auth_success_reveals_workspace_before_session_bootstrap():
     assert expected in javascript
 
 
+def test_fresh_google_login_cannot_be_cancelled_by_stale_load_generation():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    load_app = javascript.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    assert "const isFreshGoogleLogin=Boolean(authenticatedToken);" in load_app
+    assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
+    assert 'recordLoginTrace("families-request-start");' in load_app
+    assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in load_app
+    assert load_app.index("await api(\"/auth/me\")") < load_app.index("await loadFamilies();")
+
+
 def test_google_login_shows_family_loading_stage_after_auth_me():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
     assert 'currentUser=await api("/auth/me");' in javascript
-    assert 'notice("notice-app","登入身分已確認，正在讀取家庭清單…","success");' in javascript
+    assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in javascript
     assert 'recordLoginTrace("families-request-start");' in javascript
     assert 'await loadFamilies();' in javascript
 
@@ -148,7 +160,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-24" in page.text
+    assert "/static/app.js?v=20261202-25" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
@@ -174,7 +186,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-24" in page.text
+    assert "/static/app.js?v=20261202-25" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
