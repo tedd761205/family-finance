@@ -113,6 +113,9 @@ def test_google_login_continues_with_the_exact_issued_token_and_records_phases()
     assert 'recordLoginTrace("auth-me-success")' in javascript
     assert 'recordLoginTrace("families-request-start")' in javascript
     assert 'recordLoginTrace("families-loaded")' in javascript
+    load_app = javascript.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    assert load_app.index("showApp();") < load_app.index("await loadFamilies();")
+    assert 'notice("notice-app","登入成功，正在準備家庭工作區…","success");' in load_app
 
 
 def test_login_page_releases_new_app_js_cache_version():
@@ -120,7 +123,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-20" in page.text
+    assert "/static/app.js?v=20261202-21" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
