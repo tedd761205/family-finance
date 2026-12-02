@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261202-18" in page.text
+    assert "/static/app.js?v=20261202-19" in page.text
 
 
 
@@ -275,8 +275,8 @@ def test_mobile_email_fields_are_visible_before_google_login():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-18" in page.text
-    assert "/static/styles.css?v=20261201-7" in page.text
+    assert "/static/app.js?v=20261202-19" in page.text
+    assert "/static/styles.css?v=20261202-8" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #auth-form{order:2}" in styles
     assert "#auth-view #google-area{order:4;display:block;margin:0}" in styles
@@ -379,7 +379,7 @@ def test_mobile_transaction_form_pairs_common_fields_and_keeps_touch_targets_com
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261201-7" in page.text
+    assert "/static/styles.css?v=20261202-8" in page.text
     assert 'class="field transaction-field-type"' in page.text
     assert 'class="field transaction-field-account"' in page.text
     assert 'class="field transaction-field-amount"' in page.text
