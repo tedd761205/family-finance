@@ -30,23 +30,53 @@ function clearToken(){
 }
 function notice(target, message, type="success"){const el=$(target);el.textContent=message;el.className="notice show "+type;}
 function clearNotice(target){const el=$(target);el.textContent="";el.className="notice";}
+function requestFamiliesViaXhr(path, options, headers){
+  return new Promise((resolve,reject)=>{
+    const request=new XMLHttpRequest();
+    request.open(options.method||"GET",API+path,true);
+    request.timeout=12000;
+    Object.entries(headers).forEach(([name,value])=>request.setRequestHeader(name,String(value)));
+    request.onload=()=>{
+      let data={};
+      try{
+        data=request.responseText?JSON.parse(request.responseText):{};
+      }catch(parseError){
+        recordLoginTrace("families-json-read-error;type="+(parseError?.name||"unknown"));
+        reject(parseError);
+        return;
+      }
+      const response={ok:request.status>=200&&request.status<300,status:request.status};
+      recordLoginTrace("families-xhr-complete;status="+response.status);
+      const count=Array.isArray(data?.families)?data.families.length:-1;
+      recordLoginTrace("families-json-read-ok;count="+count+";total="+Number(data?.total||0));
+      resolve({response,data});
+    };
+    request.onerror=()=>{
+      recordLoginTrace("families-xhr-network-error");
+      reject(new Error("家庭清單連線失敗，請確認網路後重新整理。"));
+    };
+    request.ontimeout=()=>{
+      recordLoginTrace("families-xhr-timeout");
+      reject(new Error("家庭清單讀取逾時，請重新整理家庭資料再試。"));
+    };
+    request.send(options.body??null);
+  });
+}
 async function api(path, options={}){
   const requestToken=token();
   const headers={"Content-Type":"application/json",...(options.headers||{})};
   if(requestToken)headers.Authorization="Bearer "+requestToken;
   const traceFamiliesRequest=path==="/families/mine";
-  if(traceFamiliesRequest)recordLoginTrace("families-fetch-dispatch");
-  const response=await fetch(API+path,{...options,headers});
-  if(traceFamiliesRequest)recordLoginTrace("families-fetch-headers;status="+response.status);
+  let response;
   let data={};
-  try{
-    data=await response.json();
-    if(traceFamiliesRequest){
-      const count=Array.isArray(data?.families)?data.families.length:-1;
-      recordLoginTrace("families-json-read-ok;count="+count+";total="+Number(data?.total||0));
-    }
-  }catch(parseError){
-    if(traceFamiliesRequest)recordLoginTrace("families-json-read-error;type="+(parseError?.name||"unknown"));
+  if(traceFamiliesRequest){
+    recordLoginTrace("families-xhr-dispatch");
+    const result=await requestFamiliesViaXhr(path,options,headers);
+    response=result.response;
+    data=result.data;
+  }else{
+    response=await fetch(API+path,{...options,headers});
+    try{data=await response.json();}catch{}
   }
   if(!response.ok){
     if(response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken){clearToken();showAuth();}
