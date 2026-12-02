@@ -260,12 +260,12 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "storeToken(result.access_token);" in script.text
     assert "clearToken();" in script.text
     assert "appLoadGeneration+=1;" in script.text
-    load_app = script.text.split("async function loadApp(){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    load_app = script.text.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
-    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;" in load_app
+    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
     assert load_app.index("await loadFamilies();") < load_app.index('const greeting=$("user-greeting");')
-    assert 'if(requestToken!==token())return;' in load_app
-    assert '已通過登入驗證，但載入家庭資料時發生問題：' in load_app
+    assert "if(token()!==requestToken)storeToken(requestToken);" in load_app
+    assert '已通過 Google 驗證，但載入家庭資料時發生問題：' in load_app
     assert 'notice("notice-app","Google 已驗證，但登入資料載入失敗："+error.message,"error");' in script.text
     assert "setCompactWorkspaceMode(false);" in script.text
     assert 'document.getElementById("family-panel")?.scrollIntoView' in script.text
