@@ -123,7 +123,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-21" in page.text
+    assert "/static/app.js?v=20261202-22" in page.text
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
@@ -132,6 +132,25 @@ def test_frontend_handles_session_and_family_loading_errors_safely():
     assert "已通過 Google 驗證，但載入家庭資料時發生問題：" in javascript
     assert "伺服器端 Token 撤銷未確認" in javascript
     assert "let revoked=false" in javascript
+
+
+def test_optional_feature_401_does_not_clear_authenticated_session():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    # Optional feature checks (for example invoice persistence availability)
+    # may return 401 before or during login and must not force the whole app
+    # back to the login screen. Only the session validation endpoint can do so.
+    assert 'response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken' in javascript
+
+
+def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
+    with TestClient(app) as client:
+        page = client.get("/")
+
+    assert page.status_code == 200
+    assert "/static/app.js?v=20261202-22" in page.text
+
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
     with TestClient(app) as client:

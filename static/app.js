@@ -30,7 +30,7 @@ function clearToken(){
 }
 function notice(target, message, type="success"){const el=$(target);el.textContent=message;el.className="notice show "+type;}
 function clearNotice(target){const el=$(target);el.textContent="";el.className="notice";}
-async function api(path, options={}){const requestToken=token();const headers={"Content-Type":"application/json",...(options.headers||{})};if(requestToken)headers.Authorization="Bearer "+requestToken;const response=await fetch(API+path,{...options,headers});let data={};try{data=await response.json();}catch{}if(!response.ok){if(response.status===401&&requestToken&&token()===requestToken){clearToken();showAuth();}const error=new Error(data.detail||"目前無法完成操作，請稍後再試。");error.status=response.status;throw error;}return data;}
+async function api(path, options={}){const requestToken=token();const headers={"Content-Type":"application/json",...(options.headers||{})};if(requestToken)headers.Authorization="Bearer "+requestToken;const response=await fetch(API+path,{...options,headers});let data={};try{data=await response.json();}catch{}if(!response.ok){if(response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken){clearToken();showAuth();}const error=new Error(data.detail||"目前無法完成操作，請稍後再試。");error.status=response.status;throw error;}return data;}
 window.FamilyFinanceBridge={api,getSelectedFamilyId:()=>selectedFamilyId,hasPermission:code=>currentFamilyPermissionCodes.has(code)};
 window.__familyFinanceLoginTrace=[];
 function recordLoginTrace(stage){
