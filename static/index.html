@@ -964,9 +964,13 @@
       const link = document.getElementById("open-in-chrome");
       if (!panel || !link) return;
 
-      // 先嘗試直接交給 Android 的 Chrome；若 LINE 阻擋自動開啟，再顯示手動指引。
-      window.location.href = link.href;
-      window.setTimeout(() => panel.classList.remove("hidden"), 1800);
+      // 不要在頁面載入時自動跳出目前的瀏覽器。
+      // 自動導向 intent:// 會讓 LINE／Android WebView 與 Chrome 形成兩個頁面工作階段，
+      // 使用者可能在其中一個頁面完成 Google 驗證，卻回到另一個無法延續登入的頁面。
+      // 改成顯示手動開啟提示，只有使用者點擊連結時才交給 Chrome。
+      panel.classList.remove("hidden");
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener");
     })();
   </script>
   <script src="/static/app.js?v=20261202-18" defer></script>

@@ -49,6 +49,19 @@ def test_app_config_can_enable_purchase_items_after_migration(monkeypatch):
     assert response.json()["purchase_line_items_enabled"] is True
 
 
+def test_android_webview_browser_handoff_is_user_initiated_not_automatic():
+    with TestClient(app) as client:
+        page = client.get("/")
+
+    assert page.status_code == 200
+    assert 'id="android-browser-help"' in page.text
+    assert 'id="open-in-chrome"' in page.text
+    assert 'panel.classList.remove("hidden");' in page.text
+    assert 'link.setAttribute("target", "_blank");' in page.text
+    assert 'window.location.href = link.href;' not in page.text
+    assert 'window.location.replace(link.href)' not in page.text
+
+
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
