@@ -280,11 +280,13 @@ def test_login_diagnostic_inline_script_has_valid_line_breaks():
         page = client.get("/?interaction-check=1")
 
     assert page.status_code == 200
-    assert (
-        r"const value = output.textContent || status.textContent;\\n            await"
-        not in page.text
+    broken = (
+        "const value = output.textContent || status.textContent;"
+        + chr(92)
+        + "n            await"
     )
+    assert broken not in page.text
     assert (
-        "const value = output.textContent || status.textContent;\\n"
+        "const value = output.textContent || status.textContent;\n"
         "            await navigator.clipboard.writeText(value);"
     ) in page.text
