@@ -100,17 +100,21 @@ async function loadApp(authenticatedToken=null){
     }
     // /auth/me accepted this exact token; restore it if another request cleared storage.
     if(token()!==requestToken)storeToken(requestToken);
-    recordLoginTrace("families-request-start");
-    await loadFamilies();
-    recordLoginTrace("families-loaded");
-    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
     const greeting=$("user-greeting");
     if(greeting){
       const displayName=currentUser?.display_name||currentUser?.email||"使用者";
       greeting.textContent=currentUser?.email&&currentUser.email!==displayName?displayName+"（"+currentUser.email+"）":displayName;
     }
+    // Authentication is complete. Show the workspace before waiting for
+    // family and permission requests so the login screen never feels frozen.
     showApp();
     clearNotice("notice");
+    notice("notice-app","登入成功，正在準備家庭工作區…","success");
+    recordLoginTrace("families-request-start");
+    await loadFamilies();
+    recordLoginTrace("families-loaded");
+    if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;
+    clearNotice("notice-app");
     await handlePendingFamilyInvitation();
     if(pendingReceiptReturn){
       if(selectedFamilyId===pendingReceiptReturn.familyId){
