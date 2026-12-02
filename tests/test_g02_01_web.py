@@ -62,6 +62,21 @@ def test_android_webview_browser_handoff_is_user_initiated_not_automatic():
     assert 'window.location.replace(link.href)' not in page.text
 
 
+def test_google_login_same_session_race_does_not_skip_family_loading():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+
+    # A newer load only supersedes this response when the bearer session changed.
+    assert "if(loadGeneration!==appLoadGeneration && token()!==requestToken)return;" in javascript
+    assert "await loadFamilies();" in javascript
+    assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
+
+    # The direct form is placed above the Google iframe on narrow screens.
+    assert "#auth-view #auth-form{order:2;position:relative;z-index:2}" in css
+    assert "#auth-view #google-area{order:4;display:block;margin:0;position:relative;z-index:1}" in css
+
+
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
