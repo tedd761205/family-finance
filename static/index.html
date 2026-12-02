@@ -1080,6 +1080,7 @@
             "iframe：" + (frameDetails.length ? "\n  " + frameDetails.join("\n  ") : "未發現"),
             "頁面事件：" + lastEvent,
             "視窗焦點：" + lastFocusEvent + "；目前頁面：" + document.visibilityState,
+            "登入流程：" + (Array.isArray(window.__familyFinanceLoginTrace) ? window.__familyFinanceLoginTrace.join(" → ") : "尚未開始"),
             "前端錯誤：" + (errors.length ? errors.join("；") : "目前未捕獲")
           ];
           output.textContent = lines.join("\n");
@@ -1094,7 +1095,7 @@
       }
     })();
   </script>
-  <script src="/static/app.js?v=20261202-19" defer></script>
+  <script src="/static/app.js?v=20261202-20" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
