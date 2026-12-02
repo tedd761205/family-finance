@@ -985,9 +985,38 @@
         heading.style.display = "block";
         heading.style.marginBottom = "5px";
         const output = document.createElement("div");
-        panel.append(heading, output);
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.textContent = "複製診斷內容";
+        copyButton.style.cssText = "pointer-events:auto;display:block;margin:0 0 6px;padding:6px 10px;border:1px solid #9a6b16;border-radius:8px;background:#fff;color:#24372d;font:600 12px system-ui,sans-serif;cursor:pointer;";
+        copyButton.addEventListener("click", async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const value = output.textContent || "";
+          try {
+            try {
+              await navigator.clipboard.writeText(value);
+            } catch {
+              const helper = document.createElement("textarea");
+              helper.value = value;
+              helper.setAttribute("readonly", "");
+              helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+              document.body.appendChild(helper);
+              helper.select();
+              const copied = document.execCommand("copy");
+              helper.remove();
+              if (!copied) throw new Error("clipboard unavailable");
+            }
+            copyButton.textContent = "已複製，請貼回對話";
+            window.setTimeout(() => { copyButton.textContent = "複製診斷內容"; }, 2200);
+          } catch {
+            copyButton.textContent = "複製失敗，請截圖";
+          }
+        });
+        panel.append(heading, copyButton, output);
         document.body.appendChild(panel);
         let lastEvent = "尚未收到頁面點擊事件";
+        let lastFocusEvent = "尚未切換視窗焦點";
         const errors = [];
         const describe = (element) => {
           if (!element) return "無元素";
@@ -1004,6 +1033,11 @@
         document.addEventListener("click", (event) => {
           lastEvent = "收到點擊：" + describe(event.target);
         }, true);
+        window.addEventListener("blur", () => { lastFocusEvent = "視窗失去焦點"; });
+        window.addEventListener("focus", () => { lastFocusEvent = "視窗重新取得焦點"; });
+        document.addEventListener("visibilitychange", () => {
+          lastFocusEvent = "頁面" + (document.visibilityState === "visible" ? "重新顯示" : "切到背景");
+        });
         window.addEventListener("error", (event) => {
           errors.push("JS：" + (event.message || "未知錯誤"));
           if (errors.length > 3) errors.shift();
@@ -1045,6 +1079,7 @@
             hit("submit-auth"),
             "iframe：" + (frameDetails.length ? "\n  " + frameDetails.join("\n  ") : "未發現"),
             "頁面事件：" + lastEvent,
+            "視窗焦點：" + lastFocusEvent + "；目前頁面：" + document.visibilityState,
             "前端錯誤：" + (errors.length ? errors.join("；") : "目前未捕獲")
           ];
           output.textContent = lines.join("\n");
