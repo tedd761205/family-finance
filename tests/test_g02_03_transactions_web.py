@@ -265,7 +265,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "const loadGeneration=++appLoadGeneration;" in load_app
     assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
     greeting_index = load_app.index('const greeting=$("user-greeting");')
-    assert greeting_index < load_app.index("showApp();", greeting_index) < load_app.index("await loadFamilies();")
+    assert greeting_index < load_app.index("showApp();", greeting_index) < load_app.index("await loadFamilies(preloadedFamilies);")
     assert "if(!token()&&requestToken)storeToken(requestToken);" in load_app
     assert 'if(token()!==requestToken)throw new Error("登入工作階段已被另一個登入程序更新，請重新選擇帳戶。");' in load_app
     assert '已通過 Google 驗證，但載入家庭資料時發生問題：' in load_app
