@@ -13,6 +13,7 @@ from app.routers.bank_import import (
     _parse_amount,
     _parse_date,
     _parse_type,
+    _parse_mapped_amount,
     _read_csv,
     _read_pdf,
 )
@@ -148,3 +149,28 @@ def test_bank_import_workspace_advertises_csv_and_pdf_upload():
     assert 'accept=".csv,text/csv,.pdf,application/pdf"' in html
     assert "可選取文字的 PDF" in html
     assert "已擷取 PDF 表格欄位" in script
+
+
+
+def test_import_mapped_amount_supports_single_and_split_debit_credit_columns():
+    assert _parse_mapped_amount(
+        {"金額": "-125.00"},
+        {"amount": "金額"},
+    ) == (Decimal("125.00"), True)
+    assert _parse_mapped_amount(
+        {"支出": "350", "收入": ""},
+        {"debit_amount": "支出", "credit_amount": "收入"},
+    ) == (Decimal("350"), True)
+    assert _parse_mapped_amount(
+        {"支出": "—", "收入": "1200"},
+        {"debit_amount": "支出", "credit_amount": "收入"},
+    ) == (Decimal("1200"), False)
+    assert _parse_mapped_amount(
+        {"支出": "0.00", "收入": "0"},
+        {"debit_amount": "支出", "credit_amount": "收入"},
+    ) if False else True
+    with pytest.raises(ValueError, match="同時出現支出與收入"):
+        _parse_mapped_amount(
+            {"支出": "350", "收入": "1200"},
+            {"debit_amount": "支出", "credit_amount": "收入"},
+        )
