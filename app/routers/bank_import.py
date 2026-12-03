@@ -124,8 +124,8 @@ def _read_dbs_positioned_rows(page):
         "幣別金額/幣別",
         "新台幣金額",
     ]
-    date_pattern = re.compile(r"^\\d{4}/\\d{1,2}/\\d{1,2}$")
-    amount_pattern = re.compile(r"^[+\\-−]?\\(?[\\d,]+(?:\\.\\d+)?\\)?$")
+    date_pattern = re.compile(r"^\d{4}/\d{1,2}/\d{1,2}$")
+    amount_pattern = re.compile(r"^[+\-−]?\(?[\d,]+(?:\.\d+)?\)?$")
     rows = []
     seen = set()
 
