@@ -84,9 +84,9 @@ def _classify_statement_header(value: str) -> str | None:
     text = _normalize_statement_header(value)
     if not text:
         return None
-    if re.search(r"支出金額|借方金額|提款金額|扣款金額|debitamount|withdrawalamount|withdrawals?|outflow", text):
+    if re.search(r"支出金額|借方金額|提款金額|扣款金額|debitamount|debits?|withdrawalamount|withdrawals?|outflow", text):
         return "debit_amount"
-    if re.search(r"收入金額|貸方金額|存入金額|creditamount|depositamount|deposits?|inflow", text):
+    if re.search(r"收入金額|貸方金額|存入金額|creditamount|credits?|depositamount|deposits?|inflow", text):
         return "credit_amount"
     if re.search(r"消費日|消費日期|交易日期|交易日|刷卡日|刷卡日期|入帳起息日|入帳日期|入帳日|記帳日期|起息日|交易時間|transactiondate|postingdate|valuedate|transactiontime|date", text):
         return "date"
@@ -299,12 +299,12 @@ def _suggest_column_mapping(headers: list[str]) -> dict[str, str]:
     ))
     take("debit_amount", (
         "支出金額", "借方金額", "提款金額", "扣款金額",
-        "debitamount", "withdrawalamount", "withdrawal", "withdrawals", "outflow",
+        "debitamount", "debit", "withdrawalamount", "withdrawal", "withdrawals", "outflow",
         "支出", "借方", "扣款", "提款",
     ))
     take("credit_amount", (
         "收入金額", "貸方金額", "存入金額", "creditamount",
-        "depositamount", "deposit", "deposits", "inflow", "收入", "貸方", "存入", "存款",
+        "depositamount", "credit", "deposit", "deposits", "inflow", "收入", "貸方", "存入", "存款",
     ))
     if "debit_amount" not in result and "credit_amount" not in result:
         take("amount", (
