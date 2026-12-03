@@ -97,6 +97,48 @@ def _png_bytes(color=(30, 90, 150, 255)):
     return output.getvalue()
 
 
+def _pdf_bytes():
+    # Minimal PDF-like document for upload/content-type handling tests.
+    return (
+        b"%PDF-1.4\n"
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+        b"2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n"
+        b"trailer\n<< /Root 1 0 R /Size 3 >>\n"
+        b"startxref\n0\n%%EOF\n"
+    )
+
+
+def test_upload_and_download_pdf_attachment(attachment_client):
+    client, stored = attachment_client
+    headers, family_id, bill_id = _setup_family(client, uuid4().hex)
+    pdf = _pdf_bytes()
+
+    uploaded = client.post(
+        f"/attachments?family_id={family_id}&bill_id={bill_id}",
+        headers=headers,
+        files={"file": ("電費帳單.pdf", pdf, "application/pdf")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    item = uploaded.json()
+    assert item["content_type"] == "application/pdf"
+    assert item["file_size"] == len(pdf)
+    assert len(stored) == 1
+    object_key, saved = next(iter(stored.items()))
+    assert object_key.endswith(".pdf")
+    assert saved[0] == pdf
+    assert saved[1] == "application/pdf"
+
+    downloaded = client.get(
+        f"/attachments/{item['id']}/content?family_id={family_id}",
+        headers=headers,
+    )
+    assert downloaded.status_code == 200
+    assert downloaded.headers["content-type"] == "application/pdf"
+    assert downloaded.headers["content-disposition"].startswith("attachment;")
+    assert downloaded.headers["x-content-type-options"] == "nosniff"
+    assert downloaded.content == pdf
+
+
 def test_upload_list_download_and_void_attachment(attachment_client):
     from sqlalchemy import select, func
     from sqlalchemy.orm import Session
@@ -189,6 +231,14 @@ def test_rejects_fake_image_and_oversized_upload(attachment_client):
         files={"file": ("fake.jpg", b"this is not an image", "image/jpeg")},
     )
     assert fake.status_code == 422
+    assert stored == {}
+
+    truncated_pdf = client.post(
+        f"/attachments?family_id={family_id}&bill_id={bill_id}",
+        headers=headers,
+        files={"file": ("truncated.pdf", b"%PDF-1.7\nno-eof", "application/pdf")},
+    )
+    assert truncated_pdf.status_code == 422
     assert stored == {}
 
     too_large = client.post(
