@@ -245,7 +245,9 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "#app-view:not(.workspace-mode) .more-tools-panel.hidden" in stylesheet.text
     assert "function setCompactWorkspaceMode(enabled)" in script.text
     assert 'document.querySelectorAll("#app-view > .panel[id$=\'-view\']")' in script.text
-    assert "new MutationObserver(syncCompactWorkspaceMode)" in script.text
+    assert "workspaceModeObserver=new MutationObserver(scheduleWorkspaceModeSync)" in script.text
+    assert "const scheduleWorkspaceModeSync=()=>" in script.text
+    assert "observerWindowCount>120" in script.text
     assert "workspaceModeObserver.observe(appViewForObserver" in script.text
     assert 'if(!appView||appView.classList.contains("hidden"))return;' in script.text
     assert "setCompactWorkspaceMode(true);" in script.text
