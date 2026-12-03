@@ -264,7 +264,9 @@ async function loadFamilies(preloadedResult=null){
       for(const node of list.children)node.classList.remove("selected");
       card.classList.add("selected");
       notice("notice-app","已切換至「"+family.family_name+"」。","success");
-      await refreshFamilyNavigationPermissions(Array.isArray(family.permission_codes)?family.permission_codes:null);
+      // A family switch is an explicit navigation action; recheck permissions
+      // so role changes made during this session are reflected immediately.
+      await refreshFamilyNavigationPermissions();
       if(!$("accounts-view").classList.contains("hidden")){await loadAccounts();}
       if(!$("transactions-view").classList.contains("hidden")){await showTransactions();}
       if(!$("transfers-view").classList.contains("hidden")){await showTransfers();}
