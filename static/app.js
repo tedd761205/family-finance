@@ -3863,17 +3863,22 @@ function selectedAttachmentTarget() {
 function renderAttachmentRows(rows) {
   const host=$("attachments-list");host.replaceChildren();$("attachments-empty").classList.toggle("hidden",rows.length>0);$("attachments-count").textContent=rows.length+" 個附件";
   for(const row of rows) {
+    const isPdf=row.content_type==="application/pdf";
     const card=document.createElement("article");card.className="attachment-admin-card";
     const info=document.createElement("div");info.className="attachment-admin-info";
     const name=document.createElement("strong");name.textContent=row.original_filename;
-    const meta=document.createElement("p");meta.className="tiny muted";meta.textContent=(row.content_type||"圖片")+" · "+Math.ceil((row.file_size||0)/1024)+" KB · "+(row.created_at?new Date(row.created_at).toLocaleString("zh-TW",{hour12:false}):"時間未知")+(row.is_voided?" · 已作廢":"");
+    const meta=document.createElement("p");meta.className="tiny muted";meta.textContent=(row.content_type||"附件")+" · "+Math.ceil((row.file_size||0)/1024)+" KB · "+(row.created_at?new Date(row.created_at).toLocaleString("zh-TW",{hour12:false}):"時間未知")+(row.is_voided?" · 已作廢":"");
     info.append(name,meta);card.append(info);
     const actions=document.createElement("div");actions.className="attachment-admin-actions";
     if(!row.is_voided) {
-      const view=document.createElement("button");view.type="button";view.className="secondary small";view.textContent="查看圖片";view.addEventListener("click",()=>viewAttachment(row));
-      const ocr=document.createElement("button");ocr.type="button";ocr.className="secondary small";ocr.textContent="OCR 辨識";ocr.addEventListener("click",()=>startAttachmentOcr(row));
+      const view=document.createElement("button");view.type="button";view.className="secondary small";view.textContent=isPdf?"下載 PDF":"查看圖片";view.addEventListener("click",()=>viewAttachment(row));
+      actions.append(view);
+      if(!isPdf) {
+        const ocr=document.createElement("button");ocr.type="button";ocr.className="secondary small";ocr.textContent="OCR 辨識";ocr.addEventListener("click",()=>startAttachmentOcr(row));
+        actions.append(ocr);
+      }
       const voidButton=document.createElement("button");voidButton.type="button";voidButton.className="secondary small";voidButton.textContent="作廢附件";voidButton.addEventListener("click",async()=>{if(!window.confirm("確定作廢附件「"+row.original_filename+"」？原始檔案會保留。"))return;try{await api("/attachments/"+row.id+"?family_id="+selectedFamilyId,{method:"DELETE"});notice("attachments-notice","附件已作廢，檔案本體仍保留。");await loadAttachments();}catch(error){notice("attachments-notice",error.message,"error");}});
-      actions.append(view,ocr,voidButton);
+      actions.append(voidButton);
     } else {const tag=document.createElement("span");tag.className="tiny muted";tag.textContent="已作廢（保留原始檔案）";actions.append(tag);}
     card.append(actions);host.append(card);
   }
@@ -3905,7 +3910,10 @@ async function loadAttachments() {
 async function viewAttachment(row) {
   try {const response=await fetch("/attachments/"+row.id+"/content?family_id="+selectedFamilyId,{headers:token()?{Authorization:"Bearer "+token()}:{}});
     let data={};if(!response.ok){try{data=await response.json();}catch{}throw new Error(data.detail||"無法讀取附件");}
-    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;
+    if(row.content_type==="application/pdf"){link.download=row.original_filename||"attachment.pdf";}
+    else{link.target="_blank";link.rel="noopener";}
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
   } catch(error){notice("attachments-notice","附件讀取失敗："+error.message,"error");}
 }
 function renderOcrTask(task) {
@@ -3946,7 +3954,7 @@ $("attachment-target-type").addEventListener("change",async()=>{await loadAttach
 $("attachment-target-record").addEventListener("change",loadAttachments);
 $("attachment-upload-form").addEventListener("submit",async event=>{
   event.preventDefault();const target=selectedAttachmentTarget(),file=$("attachment-file").files[0];if(!target||!file)return;
-  if(file.size>10*1024*1024){notice("attachments-notice","圖片大小不可超過 10 MB。","error");return;}
+  if(file.size>10*1024*1024){notice("attachments-notice","附件大小不可超過 10 MB。","error");return;}
   const formData=new FormData();formData.append("file",file);
   const type=$("attachment-target-type").value,params=new URLSearchParams({family_id:String(selectedFamilyId)});params.set(type==="bill"?"bill_id":"transaction_id",String(target.id));
   $("attachment-upload-submit").disabled=true;
