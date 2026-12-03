@@ -4088,17 +4088,19 @@ $("export-schedule-form").addEventListener("submit",async event=>{
 /* G-03-01: staged bank statement CSV/PDF import */
 let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],selectedImportBatchId=null;
 const importFields=[["date","交易日期",true],["amount","單一金額欄位（選填）",false],["debit_amount","支出金額欄位（選填）",false],["credit_amount","收入金額欄位（選填）",false],["description","交易說明",true],["type","交易類型",false],["currency_code","幣別",false],["external_reference","銀行交易序號",false]];
-function renderImportMapping(){
+function renderImportMapping(suggestedMapping={}){
  const host=$("bank-import-mapping");host.replaceChildren();
  for(const [key,label,required] of importFields){
   const wrap=document.createElement("label");wrap.className="field";wrap.textContent=label+(required?"（必填）":"（選填）");
   const select=document.createElement("select");select.dataset.importField=key;select.required=required;select.add(new Option(required?"請選擇欄位":"不使用",""));
   for(const header of importSourceHeaders)select.add(new Option(header,header));
   const guesses={date:/date|日期|交易日|消費日|入帳起息日|時間/i,amount:/^(?!支出|收入|扣款|存入|借方|貸方).*(amount|金額)/i,debit_amount:/debit|支出|扣款|借方|提款/i,credit_amount:/credit|收入|存入|貸方|存款/i,description:/description|memo|摘要|說明|交易內容|消費明細|消費內容/i,type:/type|類型|收支|借貸/i,currency_code:/currency|幣別/i,external_reference:/reference|序號|交易序號|交易編號/i};
-  const guess=key==="amount"
-   ?(importSourceHeaders.find(x=>/新台幣金額|台幣金額|交易金額|TWD/i.test(x))||importSourceHeaders.find(x=>guesses[key].test(x)&&!/(外幣|幣別)/i.test(x)))
-   :importSourceHeaders.find(x=>guesses[key].test(x));
-  if(guess)select.value=guess;
+  const guess=suggestedMapping[key]||(
+   key==="amount"
+    ?(importSourceHeaders.find(x=>/新台幣金額|新臺幣金額|台幣金額|交易金額|TWD/i.test(x))||importSourceHeaders.find(x=>guesses[key].test(x)&&!/(外幣|幣別)/i.test(x)))
+    :importSourceHeaders.find(x=>guesses[key].test(x))
+  );
+  if(guess&&importSourceHeaders.includes(guess))select.value=guess;
   wrap.append(select);host.append(wrap);
  }
  const sample=$("bank-import-sample");sample.replaceChildren();
@@ -4155,7 +4157,7 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  const form=new FormData();form.append("file",importSourceFile);
  try{const response=await fetch("/imports/inspect?family_id="+selectedFamilyId,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(data.detail||"讀取檔案失敗");
-  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping();notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
+  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping(data.suggested_mapping||{});notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
  }catch(error){notice("bank-imports-notice","讀取檔案失敗："+error.message,"error");}
 });
 $("bank-import-upload").addEventListener("click",async()=>{
