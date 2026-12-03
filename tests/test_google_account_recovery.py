@@ -70,6 +70,7 @@ def test_google_recovery_binds_verified_matching_email(monkeypatch):
         email="family@example.com",
         is_active=True,
     )
+    monkeypatch.setattr(auth, "get_active_family_roles", lambda **kwargs: [])
     db = FakeDB([None, existing_user, []])
 
     result = auth.recover_existing_account_with_google(
