@@ -165,10 +165,11 @@ def test_import_mapped_amount_supports_single_and_split_debit_credit_columns():
         {"支出": "—", "收入": "1200"},
         {"debit_amount": "支出", "credit_amount": "收入"},
     ) == (Decimal("1200"), False)
-    assert _parse_mapped_amount(
-        {"支出": "0.00", "收入": "0"},
-        {"debit_amount": "支出", "credit_amount": "收入"},
-    ) if False else True
+    with pytest.raises(ValueError, match="皆為空白或 0"):
+        _parse_mapped_amount(
+            {"支出": "0.00", "收入": "0"},
+            {"debit_amount": "支出", "credit_amount": "收入"},
+        )
     with pytest.raises(ValueError, match="同時出現支出與收入"):
         _parse_mapped_amount(
             {"支出": "350", "收入": "1200"},
