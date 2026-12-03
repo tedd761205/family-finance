@@ -126,19 +126,20 @@ def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse
     """簽發 Google 登入工作階段，並一併回傳目前使用者的有效家庭。"""
 
     token_response = create_user_token(user)
-    rows = (
-        db.query(
+    rows = db.execute(
+        select(
             Family.id.label("family_id"),
             Family.name.label("family_name"),
             Family.currency.label("currency"),
             FamilyMember.id.label("family_member_id"),
             FamilyMember.status.label("status"),
         )
+        .select_from(Family)
         .join(
             FamilyMember,
             FamilyMember.family_id == Family.id,
         )
-        .filter(
+        .where(
             FamilyMember.user_id == user.id,
             FamilyMember.status == "active",
         )
@@ -146,8 +147,7 @@ def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse
             Family.created_at.asc(),
             Family.id.asc(),
         )
-        .all()
-    )
+    ).all()
     families = [
         FamilyListItem(
             family_id=row.family_id,
