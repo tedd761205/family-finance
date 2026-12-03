@@ -66,12 +66,11 @@ from app.schemas.auth import (
 from app.schemas.google_auth import (
     GoogleLoginRequest,
     GoogleLoginResponse,
+    GoogleLoginFamily,
     GoogleLinkRequest,
     IdentityItem,
     IdentityListResponse,
 )
-from app.schemas.family import FamilyListItem
-from app.schemas.google_auth import GoogleLoginFamily
 
 from app.security import (
     normalize_email,
@@ -162,7 +161,7 @@ def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse
         role_ids = [role.id for role in roles]
         permission_codes = []
         if role_ids:
-            permission_codes = [
+            permission_codes = sorted({
                 item[0]
                 for item in db.execute(
                     select(Permission.code)
@@ -174,9 +173,8 @@ def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse
                         RolePermission.role_id.in_(role_ids),
                         Permission.is_active.is_(True),
                     )
-                    .order_by(Permission.code.asc())
                 ).all()
-            ]
+            })
         families.append(
             GoogleLoginFamily(
                 family_id=row.family_id,
