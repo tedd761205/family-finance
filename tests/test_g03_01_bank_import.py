@@ -57,6 +57,9 @@ def test_import_type_inference_respects_credit_card_balance_convention():
     assert _parse_account_import_type("", True, "bank") == "expense"
     assert _parse_account_import_type("", False, "credit_card") == "expense"
     assert _parse_account_import_type("", True, "credit_card") == "income"
+    # Split debit/credit columns already encode expense/income and are not reversed.
+    assert _parse_account_import_type("", True, "credit_card", single_amount_column=False) == "expense"
+    assert _parse_account_import_type("", False, "credit_card", single_amount_column=False) == "income"
     # An explicitly mapped type from the statement takes precedence over inference.
     assert _parse_account_import_type("支出", True, "bank") == "expense"
     assert _parse_account_import_type("收入", False, "credit_card") == "income"
