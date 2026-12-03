@@ -148,7 +148,7 @@ def _normalize_image(raw: bytes) -> tuple[bytes, str, str]:
                 if image_format not in ALLOWED_FORMATS:
                     raise HTTPException(
                         status_code=415,
-                        detail="目前僅接受 JPEG、PNG 或 WebP 圖片",
+                        detail="目前僅接受 PDF、JPEG、PNG 或 WebP 檔案",
                     )
                 if getattr(source, "n_frames", 1) != 1:
                     raise HTTPException(status_code=415, detail="目前不接受動畫圖片")
@@ -174,11 +174,26 @@ def _normalize_image(raw: bytes) -> tuple[bytes, str, str]:
     except HTTPException:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise HTTPException(status_code=422, detail="無法辨識圖片內容或圖片檔案已損毀")
+        raise HTTPException(status_code=422, detail="無法辨識附件內容或檔案已損毀")
 
     if not normalized or len(normalized) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="圖片處理後大小超出 10 MB 限制")
     return normalized, content_type, extension
+
+
+def _normalize_attachment(raw: bytes) -> tuple[bytes, str, str]:
+    """Validate PDF by signature; normalize supported images as before."""
+    if not raw:
+        raise HTTPException(status_code=422, detail="附件內容不可為空")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="附件大小不可超過 10 MB")
+
+    if raw.startswith(b"%PDF-"):
+        if b"%%EOF" not in raw[-2048:]:
+            raise HTTPException(status_code=422, detail="PDF 檔案可能不完整或已損毀")
+        return raw, "application/pdf", "pdf"
+
+    return _normalize_image(raw)
 
 
 def _storage_error(exc: Exception):
@@ -217,7 +232,7 @@ def upload_attachment(
     raw = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="附件大小不可超過 10 MB")
-    content, content_type, extension = _normalize_image(raw)
+    content, content_type, extension = _normalize_attachment(raw)
     digest = hashlib.sha256(content).hexdigest()
     object_key = f"family-{family_id}/attachments/{uuid.uuid4().hex}.{extension}"
     original_filename = _safe_filename(file.filename)
@@ -315,7 +330,7 @@ def get_attachment(
     return attachment
 
 
-@router.get("/{attachment_id}/content", summary="讀取附件圖片")
+@router.get("/{attachment_id}/content", summary="讀取附件檔案")
 def download_attachment(
     attachment_id: int,
     family_id: int = Query(..., gt=0),
@@ -357,7 +372,7 @@ def download_attachment(
         content=content,
         media_type=attachment.content_type,
         headers={
-            "Content-Disposition": f"inline; filename*=UTF-8''{filename}",
+            "Content-Disposition": ("attachment" if attachment.content_type == "application/pdf" else "inline") + f"; filename*=UTF-8''{filename}",
             "Content-Length": str(len(content)),
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store",
