@@ -1203,6 +1203,88 @@
       }
     })();
   </script>
+  <script>
+    // Lightweight, opt-in tracing for the Google sign-in hang investigation.
+    // Enabled only by the exact login-coop query marker; never scans the DOM.
+    (() => {
+      try {
+        if (new URLSearchParams(window.location.search).get("login-coop") !== "20261203-02") return;
+        const maxReports = 24;
+        let reportCount = 0;
+        let lastStage = "";
+        const errors = [];
+        const state = () => window.__familyFinanceLoginState || {};
+        const report = (eventName, extra = {}) => {
+          if (reportCount >= maxReports) return;
+          if (eventName === "app-stage" && extra.stage === lastStage) return;
+          if (eventName === "app-stage") lastStage = String(extra.stage || "");
+          const auth = document.getElementById("auth-view");
+          const app = document.getElementById("app-view");
+          const current = state();
+          const payload = {
+            event: eventName,
+            viewport_width: window.innerWidth,
+            viewport_height: window.innerHeight,
+            visibility: document.visibilityState,
+            has_focus: document.hasFocus(),
+            auth_display: auth ? (auth.classList.contains("hidden") ? "none" : "visible") : "missing",
+            app_display: app ? (app.classList.contains("hidden") ? "none" : "visible") : "missing",
+            family_count: Number.isFinite(Number(current.familyCount)) ? Number(current.familyCount) : 0,
+            family_cards: Number.isFinite(Number(current.familyCards)) ? Number(current.familyCards) : 0,
+            selected_family: current.selectedFamily === true,
+            load_stage: String(extra.stage || current.stage || "").slice(0, 80),
+            last_interaction: String(extra.detail || "").slice(0, 120),
+            login_trace: Array.isArray(window.__familyFinanceLoginTrace)
+              ? window.__familyFinanceLoginTrace.slice(-10).map(item => String(item).split(":")[0].slice(0, 90))
+              : [],
+            error_types: errors.slice(-4)
+          };
+          reportCount += 1;
+          fetch("/client-diagnostics", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            credentials: "omit",
+            cache: "no-store",
+            keepalive: true
+          }).catch(() => {});
+        };
+
+        window.__familyFinanceReportLoginDiagnostic = stage => report("app-stage", { stage });
+        report("page-start");
+        window.addEventListener("pageshow", () => report("pageshow"));
+        window.addEventListener("pagehide", () => report("pagehide"));
+        window.addEventListener("focus", () => report("window-focus"));
+        document.addEventListener("visibilitychange", () => report("visibility"));
+        window.addEventListener("error", event => {
+          errors.push("window-error:" + (event.error && event.error.name ? event.error.name : "Error"));
+          if (errors.length > 4) errors.shift();
+          report("js-error");
+        });
+        window.addEventListener("unhandledrejection", event => {
+          const reason = event.reason;
+          errors.push("promise:" + (reason && reason.name ? reason.name : "Rejection"));
+          if (errors.length > 4) errors.shift();
+          report("promise-error");
+        });
+        if ("PerformanceObserver" in window) {
+          try {
+            const observer = new PerformanceObserver(list => {
+              for (const entry of list.getEntries()) {
+                if (entry.duration >= 250) {
+                  report("longtask", { detail: "main-thread-longtask-" + Math.round(entry.duration) + "ms" });
+                }
+              }
+            });
+            observer.observe({ entryTypes: ["longtask"] });
+          } catch {}
+        }
+        [4000, 12000, 30000].forEach(delay => {
+          window.setTimeout(() => report("heartbeat"), delay);
+        });
+      } catch {}
+    })();
+  </script>
   <script src="/static/app.js?v=20261203-03" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
