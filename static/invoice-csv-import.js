@@ -587,11 +587,12 @@
       '</div>';
     workspace.append(section);
     showInvoiceMode("preview");
+    // The parent app emits this only after a signed-in family and its permissions
+    // are ready. Do not query the authenticated endpoint on the public login page.
     window.addEventListener("family-finance:permissions-updated", async () => {
       await refreshPersistenceAvailability();
       if (currentInvoiceMode === "history" && persistenceAvailable) loadHistoryInvoices();
     });
-    refreshPersistenceAvailability();
 
     const fileInput = document.getElementById("einvoice-csv-file");
     fileInput.addEventListener("change", event => {
