@@ -149,14 +149,18 @@ def _find_positioned_statement_layout(page):
         columns = []
         for group in groups:
             label = " ".join(str(item.get("text", "")).strip() for item in group["words"]).strip()
+            if not label:
+                continue
             kind = _classify_statement_header(label)
-            if kind:
-                columns.append({
-                    "header": label,
-                    "kind": kind,
-                    "x0": group["x0"],
-                    "x1": group["x1"],
-                })
+            # Preserve every visible column, including supplementary values such
+            # as foreign-currency amount or conversion date that should not be
+            # chosen as the primary transaction amount.
+            columns.append({
+                "header": label,
+                "kind": kind,
+                "x0": group["x0"],
+                "x1": group["x1"],
+            })
 
         kinds = {column["kind"] for column in columns}
         has_amount = bool(kinds.intersection({"amount", "debit_amount", "credit_amount"}))
