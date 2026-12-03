@@ -54,6 +54,12 @@ class IdentityListResponse(BaseModel):
     has_password: bool
 
 
+class GoogleLoginFamily(FamilyListItem):
+    """Google 登入初始化用的家庭及其有效權限。"""
+
+    permission_codes: list[str] = Field(default_factory=list)
+
+
 class GoogleLoginResponse(BaseModel):
     """Google 登入成功後的工作階段與家庭清單。"""
 
@@ -61,4 +67,4 @@ class GoogleLoginResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int = 1200
     total: int
-    families: list[FamilyListItem]
+    families: list[GoogleLoginFamily]
