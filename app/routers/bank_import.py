@@ -24,7 +24,7 @@ router = APIRouter(prefix="/imports", tags=["Bank statement imports"])
 TAIPEI = ZoneInfo("Asia/Taipei")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 5000
-ALLOWED_MAPPING_KEYS = {"date", "amount", "description", "type", "currency_code", "external_reference"}
+ALLOWED_MAPPING_KEYS = {"date", "amount", "debit_amount", "credit_amount", "description", "type", "currency_code", "external_reference"}
 
 
 def _authorize(db: Session, user: User, family_id: int, permission: str, resource: str = "imports") -> str:
@@ -236,6 +236,37 @@ def _parse_amount(value: str) -> tuple[Decimal, bool]:
     return amount, negative
 
 
+
+def _parse_mapped_amount(source: dict, mapping_data: dict) -> tuple[Decimal, bool]:
+    amount_column = mapping_data.get("amount")
+    if amount_column:
+        return _parse_amount(source.get(amount_column, ""))
+
+    def optional_amount(column: str | None):
+        if not column:
+            return None
+        raw = (source.get(column, "") or "").strip()
+        normalized = raw.replace(",", "").replace("NT$", "").replace("NTD", "").replace("TWD", "").replace("$", "").replace(" ", "")
+        if normalized in {"", "-", "—", "–"}:
+            return None
+        try:
+            if Decimal(normalized) == 0:
+                return None
+        except InvalidOperation:
+            pass
+        amount, _ = _parse_amount(raw)
+        return amount
+
+    debit = optional_amount(mapping_data.get("debit_amount"))
+    credit = optional_amount(mapping_data.get("credit_amount"))
+    if debit is not None and credit is not None:
+        raise ValueError("同一筆明細同時出現支出與收入金額，請檢查欄位對應")
+    if debit is None and credit is None:
+        raise ValueError("支出與收入金額皆為空白或 0")
+    return (debit, True) if debit is not None else (credit, False)
+
+
+
 def _parse_type(value: str, negative: bool) -> str:
     normalized = (value or "").strip().lower()
     if not normalized:
@@ -331,9 +362,18 @@ def create_import_batch(
         raise HTTPException(status_code=422, detail="欄位對應格式不正確")
     if not isinstance(mapping_data, dict) or set(mapping_data) - ALLOWED_MAPPING_KEYS:
         raise HTTPException(status_code=422, detail="欄位對應包含不支援的欄位")
-    for required in ("date", "amount", "description"):
+    for required in ("date", "description"):
         if not isinstance(mapping_data.get(required), str) or not mapping_data[required].strip():
             raise HTTPException(status_code=422, detail=f"請指定「{required}」欄位")
+    has_single_amount = isinstance(mapping_data.get("amount"), str) and bool(mapping_data["amount"].strip())
+    has_split_amount = any(
+        isinstance(mapping_data.get(key), str) and bool(mapping_data[key].strip())
+        for key in ("debit_amount", "credit_amount")
+    )
+    if not has_single_amount and not has_split_amount:
+        raise HTTPException(status_code=422, detail="請指定單一金額欄位，或至少指定支出／收入其中一欄")
+    if has_single_amount and has_split_amount:
+        raise HTTPException(status_code=422, detail="單一金額欄位與支出／收入分欄不可同時使用")
     if not (file.filename or "").lower().endswith((".csv", ".pdf")):
         raise HTTPException(status_code=415, detail="目前只支援 CSV 或 PDF 對帳單")
     account = db.query(Account).filter(
@@ -381,7 +421,7 @@ def create_import_batch(
         error = None
         try:
             parsed["date"] = _parse_date(source.get(mapping_data["date"], ""))
-            parsed["amount"], negative = _parse_amount(source.get(mapping_data["amount"], ""))
+            parsed["amount"], negative = _parse_mapped_amount(source, mapping_data)
             parsed["type"] = _parse_type(source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "", negative)
             parsed["currency"] = (source.get(mapping_data.get("currency_code", ""), "") if mapping_data.get("currency_code") else account.currency_code).strip().upper() or account.currency_code
             if not re.fullmatch(r"[A-Z]{3}", parsed["currency"]):
