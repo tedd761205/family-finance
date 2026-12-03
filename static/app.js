@@ -214,16 +214,23 @@ async function loadApp(authenticatedToken=null,preloadedFamilies=null){
     recordLoginTrace("pending-invite-check");
     await handlePendingFamilyInvitation();
     recordLoginTrace("pending-invite-done");
+    recordLoginTrace("receipt-return-check;present="+Boolean(pendingReceiptReturn)+";family-match="+Boolean(pendingReceiptReturn&&selectedFamilyId===pendingReceiptReturn.familyId));
     if(pendingReceiptReturn){
       if(selectedFamilyId===pendingReceiptReturn.familyId){
-        await showTransactions();
+        recordLoginTrace("receipt-return-transactions-start");
+        await showTransactions("receipt-return");
+        recordLoginTrace("receipt-return-transactions-done");
         if(!window.__familyReceiptPhotoReturned){
           const status=$("local-receipt-status");
           if(status)status.textContent="已返回發票拍照畫面。若照片沒有自動帶回，請重新拍照或選擇手機照片；辨識仍只在本機進行。";
         }
+      }else{
+        recordLoginTrace("receipt-return-family-mismatch");
       }
       clearReceiptCaptureReturn();
+      recordLoginTrace("receipt-return-state-cleared");
     }
+    recordLoginTrace("loadApp-complete");
   }catch(error){
     clearReceiptCaptureReturn();
     recordLoginTrace("loadApp-error: "+String(error?.message||error).slice(0,140));
@@ -502,18 +509,21 @@ function populateTransactionCategories(type, selectedId=null) {
   }
 }
 
-async function loadTransactionSupportData() {
+async function loadTransactionSupportData(diagnosticSource="") {
+  if(diagnosticSource)recordLoginTrace("receipt-return-support-start");
   const [accountResult,categoryResult]=await Promise.all([
     api("/accounts?family_id="+selectedFamilyId),
     api("/categories?family_id="+selectedFamilyId).catch(()=>({categories:[]}))
   ]);
   transactionAccounts=accountResult.accounts||[];
   transactionCategories=categoryResult.categories||[];
+  if(diagnosticSource)recordLoginTrace("receipt-return-support-response;accounts="+transactionAccounts.length+";categories="+transactionCategories.length);
   populateTransactionAccountSelects();
   populateTransactionCategories($("transaction-type").value);
   if ($("transaction-form-panel").classList.contains("hidden")) {
     applyRecentTransactionDefaults();
   }
+  if(diagnosticSource)recordLoginTrace("receipt-return-support-done");
 }
 
 function transactionFiltersActive() {
@@ -837,8 +847,9 @@ function renderTransactions() {
   }
 }
 
-async function loadTransactions() {
+async function loadTransactions(diagnosticSource="") {
   if(!selectedFamilyId)return false;
+  if(diagnosticSource)recordLoginTrace("receipt-return-list-request-start");
   $("clear-transaction-filters").disabled = !transactionFiltersActive();
   if (!validateDateRange(
     "transaction-filter-start",
@@ -851,13 +862,17 @@ async function loadTransactions() {
   try {
     const result=await api("/transactions?"+transactionQuery());
     transactionRows=result.transactions||[];
+    if(diagnosticSource)recordLoginTrace("receipt-return-list-response;rows="+transactionRows.length);
     transactionSummary=Array.isArray(result.summary) ? result.summary : [];
     transactionTotal=Number.isFinite(Number(result.total))
       ? Math.max(0,Number(result.total))
       : transactionRows.length;
+    if(diagnosticSource)recordLoginTrace("receipt-return-render-start;rows="+transactionRows.length);
     renderTransactions();
+    if(diagnosticSource)recordLoginTrace("receipt-return-render-done");
     return true;
   } catch(error) {
+    if(diagnosticSource)recordLoginTrace("receipt-return-list-error:"+String(error?.message||error).slice(0,60));
     notice("transaction-notice","收支紀錄載入失敗："+error.message,"error");
     return false;
   } finally {
@@ -918,14 +933,18 @@ async function loadMoreTransactions() {
   }
 }
 
-async function showTransactions() {
+async function showTransactions(diagnosticSource="") {
+  if(diagnosticSource)recordLoginTrace("receipt-return-transactions-enter");
   if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理收支紀錄。","error");return;}
   $("transactions-view").classList.remove("hidden");
   $("transactions-view").scrollIntoView({behavior:"smooth",block:"start"});
   try {
-    await loadTransactionSupportData();
-    await loadTransactions();
+    await loadTransactionSupportData(diagnosticSource);
+    if(diagnosticSource)recordLoginTrace("receipt-return-support-finished");
+    await loadTransactions(diagnosticSource);
+    if(diagnosticSource)recordLoginTrace("receipt-return-transactions-finished");
   } catch(error) {
+    if(diagnosticSource)recordLoginTrace("receipt-return-transactions-error:"+String(error?.message||error).slice(0,60));
     notice("transaction-notice","收支管理初始化失敗："+error.message,"error");
   }
 }
