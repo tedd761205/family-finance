@@ -13,6 +13,7 @@ from app.routers.bank_import import (
     _parse_amount,
     _parse_date,
     _parse_type,
+    _parse_account_import_type,
     _parse_mapped_amount,
     _read_csv,
     _read_pdf,
@@ -49,6 +50,16 @@ def test_import_type_parser_uses_bank_debit_credit_labels_or_amount_sign():
     assert _parse_type("C", True) == "income"
     with pytest.raises(ValueError, match="交易類型"):
         _parse_type("transfer", False)
+
+
+def test_import_type_inference_respects_credit_card_balance_convention():
+    assert _parse_account_import_type("", False, "bank") == "income"
+    assert _parse_account_import_type("", True, "bank") == "expense"
+    assert _parse_account_import_type("", False, "credit_card") == "expense"
+    assert _parse_account_import_type("", True, "credit_card") == "income"
+    # An explicitly mapped type from the statement takes precedence over inference.
+    assert _parse_account_import_type("支出", True, "bank") == "expense"
+    assert _parse_account_import_type("收入", False, "credit_card") == "income"
 
 
 def test_import_fingerprint_is_stable_and_account_scoped():
