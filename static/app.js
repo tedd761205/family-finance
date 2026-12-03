@@ -4085,7 +4085,7 @@ $("export-schedule-form").addEventListener("submit",async event=>{
  catch(error){notice("notifications-exports-notice","建立排程失敗："+error.message,"error");}
 });
 
-/* G-03-01: staged bank statement CSV import */
+/* G-03-01: staged bank statement CSV/PDF import */
 let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],selectedImportBatchId=null;
 const importFields=[["date","交易日期",true],["amount","金額",true],["description","交易說明",true],["type","交易類型",false],["currency_code","幣別",false],["external_reference","銀行交易序號",false]];
 function renderImportMapping(){
