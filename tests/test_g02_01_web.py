@@ -364,8 +364,13 @@ def test_login_coop_trace_is_lightweight_and_opt_in():
     assert response.status_code == 200
     assert 'get("login-coop") !== "20261203-02"' in response.text
     assert 'window.__familyFinanceReportLoginDiagnostic = stage => report("app-stage", { stage });' in response.text
+    assert 'const maxReports = 60;' in response.text
     assert 'observer.observe({ entryTypes: ["longtask"] });' in response.text
     assert 'entry.duration >= 250' in response.text
+    assert 'report("app-stage", { stage });' in response.text
+    trace_script = response.text.split('const maxReports = 60;', 1)[1].split('</script>', 1)[0]
+    assert 'addEventListener("focus"' not in trace_script
+    assert 'addEventListener("visibilitychange"' not in trace_script
     assert 'fetch("/client-diagnostics"' in response.text
     assert 'credentials: "omit"' in response.text
     assert "document.querySelectorAll(\"body *\")" not in response.text
