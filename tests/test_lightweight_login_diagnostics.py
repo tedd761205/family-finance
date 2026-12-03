@@ -28,3 +28,13 @@ def test_opt_in_login_diagnostics_include_independent_worker_liveness():
     assert '"page_id": safe_text(payload.get("page_id"), 64)' in main
     assert '"execution_mode": safe_text(payload.get("execution_mode"), 16)' in main
     assert '"active_loads": safe_text(payload.get("active_loads"), 200)' in main
+
+
+
+def test_workspace_mode_observer_is_coalesced_and_has_runaway_guard():
+    app_js = (Path(__file__).resolve().parents[1] / "static" / "app.js").read_text(encoding="utf-8")
+
+    assert "scheduledSync=window.requestAnimationFrame" in app_js
+    assert "workspace-observer-loop-guard" in app_js
+    assert "observerWindowCount>120" in app_js
+    assert 'appView.classList.contains("workspace-mode")!==compact' in app_js

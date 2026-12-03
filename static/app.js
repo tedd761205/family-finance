@@ -4305,11 +4305,20 @@ async function refreshFamilyNavigationPermissions(preloadedCodes=null){
 function setCompactWorkspaceMode(enabled){
   const appView=document.getElementById("app-view");
   if(!appView)return;
-  appView.classList.toggle("workspace-mode",enabled===true);
-  if(enabled!==true)appView.classList.remove("workspace-family-open");
+  const compact=enabled===true;
+  if(appView.classList.contains("workspace-mode")!==compact){
+    appView.classList.toggle("workspace-mode",compact);
+  }
+  if(!compact&&appView.classList.contains("workspace-family-open")){
+    appView.classList.remove("workspace-family-open");
+  }
   const title=document.getElementById("app-view-title");
-  if(title)title.textContent=enabled===true?"家庭工作區":"家庭總覽";
-  document.getElementById("workspace-family-toggle")?.setAttribute("aria-expanded","false");
+  const nextTitle=compact?"家庭工作區":"家庭總覽";
+  if(title&&title.textContent!==nextTitle)title.textContent=nextTitle;
+  const familyToggle=document.getElementById("workspace-family-toggle");
+  if(familyToggle&&familyToggle.getAttribute("aria-expanded")!=="false"){
+    familyToggle.setAttribute("aria-expanded","false");
+  }
 }
 
 // Responsive primary navigation: reuse existing feature buttons and permission checks.
@@ -4436,7 +4445,37 @@ function setCompactWorkspaceMode(enabled){
   // Keep the compact state synchronized even when a module is opened or closed
   // through a secondary navigation path rather than one of the main shortcuts.
   if("MutationObserver" in window){
-    const workspaceModeObserver=new MutationObserver(syncCompactWorkspaceMode);
+    let scheduledSync=0;
+    let observerWindowStart=0;
+    let observerWindowCount=0;
+    let totalObserverCallbacks=0;
+    let workspaceModeObserver=null;
+    const scheduleWorkspaceModeSync=()=>{
+      const now=performance.now();
+      if(now-observerWindowStart>=1000){
+        observerWindowStart=now;
+        observerWindowCount=0;
+      }
+      observerWindowCount+=1;
+      totalObserverCallbacks+=1;
+      if([1,2,5,10,20,40,80].includes(totalObserverCallbacks)){
+        recordLoginTrace("workspace-observer-callbacks;count="+totalObserverCallbacks);
+      }
+      // A runaway attribute-observer loop must never monopolize the UI thread.
+      if(observerWindowCount>120){
+        workspaceModeObserver?.disconnect();
+        if(scheduledSync)window.cancelAnimationFrame(scheduledSync);
+        scheduledSync=0;
+        recordLoginTrace("workspace-observer-loop-guard;count="+totalObserverCallbacks);
+        return;
+      }
+      if(scheduledSync)return;
+      scheduledSync=window.requestAnimationFrame(()=>{
+        scheduledSync=0;
+        syncCompactWorkspaceMode();
+      });
+    };
+    workspaceModeObserver=new MutationObserver(scheduleWorkspaceModeSync);
     workspaceViews.forEach(view=>workspaceModeObserver.observe(view,{attributes:true,attributeFilter:["class"]}));
     const morePanelForObserver=document.getElementById("more-tools-panel");
     if(morePanelForObserver)workspaceModeObserver.observe(morePanelForObserver,{attributes:true,attributeFilter:["class"]});
