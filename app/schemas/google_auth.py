@@ -15,6 +15,8 @@
 
 from pydantic import BaseModel, Field
 
+from app.schemas.family import FamilyListItem
+
 
 class GoogleLoginRequest(BaseModel):
     """Google 登入請求"""
@@ -50,3 +52,13 @@ class IdentityListResponse(BaseModel):
     total: int
     identities: list[IdentityItem]
     has_password: bool
+
+
+class GoogleLoginResponse(BaseModel):
+    """Google 登入成功後的工作階段與家庭清單。"""
+
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = 1200
+    total: int
+    families: list[FamilyListItem]
