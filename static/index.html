@@ -1003,7 +1003,7 @@
         const errors = [];
         let reportCount = 0;
         let lastSnapshot = "";
-        const maxReports = 36;
+        const maxReports = 24;
 
         const describe = (element) => {
           if (!element) return "無元素";
@@ -1018,11 +1018,10 @@
           const element = document.getElementById(id);
           if (!element) return "#" + id + ":missing";
           const rect = element.getBoundingClientRect();
-          if (!rect.width || !rect.height) return "#" + id + ":hidden";
-          const x = Math.max(0, Math.min(window.innerWidth - 1, rect.left + rect.width / 2));
-          const y = Math.max(0, Math.min(window.innerHeight - 1, rect.top + rect.height / 2));
-          const stack = document.elementsFromPoint(x, y).slice(0, 3).map(describe).join(">");
-          return ("#" + id + "@" + stack).slice(0, 180);
+          const style = getComputedStyle(element);
+          if (!rect.width || !rect.height || style.display === "none" || style.visibility === "hidden") return "#" + id + ":hidden";
+          return ("#" + id + ":" + style.display + ":" + style.visibility + ":" +
+            Math.round(rect.width) + "x" + Math.round(rect.height)).slice(0, 180);
         };
         const inspectIframes = () => {
           const frames = Array.from(document.querySelectorAll("iframe"));
@@ -1038,25 +1037,24 @@
           }).join(";");
         };
         const inspectOverlays = () => {
-          const candidates = Array.from(document.querySelectorAll("body *")).filter((element) => {
+          // Inspect only known application layers. A whole-document scan here
+          // was expensive because every diagnostic event forced style and
+          // geometry reads across more than a thousand DOM elements.
+          const knownLayerIds = ["app-navigation", "more-tools-panel", "workspace-family-bar", "android-browser-help"];
+          return knownLayerIds.map((id) => {
+            const element = document.getElementById(id);
+            if (!element) return null;
             const style = getComputedStyle(element);
-            if (style.pointerEvents === "none" || !["fixed", "absolute"].includes(style.position)) return false;
+            if (style.pointerEvents === "none" || !["fixed", "absolute", "sticky"].includes(style.position)) return null;
             const z = Number.parseInt(style.zIndex, 10);
-            if (!Number.isFinite(z) || z < 20) return false;
+            if (!Number.isFinite(z) || z < 20) return null;
             const rect = element.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0 &&
-              rect.right > 0 && rect.bottom > 0 &&
-              rect.left < window.innerWidth && rect.top < window.innerHeight;
-          }).sort((a, b) => {
-            return (Number.parseInt(getComputedStyle(b).zIndex, 10) || 0) -
-              (Number.parseInt(getComputedStyle(a).zIndex, 10) || 0);
-          });
-          return candidates.slice(0, 5).map((element) => {
-            const style = getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-            return describe(element) + ":z" + style.zIndex + ":p" + style.pointerEvents +
-              ":" + Math.round(rect.width) + "x" + Math.round(rect.height);
-          }).join(";");
+            if (!rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 ||
+                rect.left >= window.innerWidth || rect.top >= window.innerHeight) return null;
+            return {description: describe(element) + ":z" + style.zIndex + ":p" + style.pointerEvents +
+              ":" + Math.round(rect.width) + "x" + Math.round(rect.height), z};
+          }).filter(Boolean).sort((a, b) => b.z - a.z).slice(0, 5)
+            .map((item) => item.description).join(";");
         };
         const collect = (eventName) => {
           const auth = document.getElementById("auth-view");
