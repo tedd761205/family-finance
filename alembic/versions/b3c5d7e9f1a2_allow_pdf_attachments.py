@@ -47,4 +47,3 @@ def downgrade() -> None:
         "attachments",
         "content_type IN ('image/jpeg', 'image/png', 'image/webp')",
     )
-)
