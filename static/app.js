@@ -155,9 +155,9 @@ async function loadApp(authenticatedToken=null,preloadedFamilies=null){
     if(!requestToken)throw new Error("瀏覽器沒有可用的登入工作階段。");
     notice("notice-app","Google 驗證已完成，正在確認登入工作階段…","success");
     if(isFreshGoogleLogin){
-      // /auth/google has already issued this exact server-side session token.
-      // Let the family endpoint validate it directly instead of blocking the
-      // mobile sign-in handoff on a redundant /auth/me request.
+      // /auth/google has already validated this exact identity and returns
+      // the active family list together with the session token. The client
+      // can build the workspace without another post-login network request.
       currentUser=null;
       recordLoginTrace("auth-me-skipped; fresh-google-token");
     }else{
@@ -185,8 +185,8 @@ async function loadApp(authenticatedToken=null,preloadedFamilies=null){
     showApp();
     clearNotice("notice");
     notice("notice-app","登入成功，正在準備家庭工作區…","success");
-    recordLoginTrace("families-request-start");
-    notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");
+    recordLoginTrace(preloadedFamilies?"families-bootstrap-start":"families-request-start");
+    notice("notice-app",preloadedFamilies?"帳戶驗證完成，正在準備家庭清單…":"帳戶驗證完成，正在讀取家庭清單…","success");
     await loadFamilies(preloadedFamilies);
     recordLoginTrace("families-loaded");
     if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken)return;
