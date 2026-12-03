@@ -251,7 +251,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "setCompactWorkspaceMode(true);" in script.text
     assert "const requestToken=token();" in script.text
     assert 'response.status===401&&path==="/auth/me"&&requestToken&&token()===requestToken' in script.text
-    assert 'recordLoginTrace("google-auth-success");storeToken(result.access_token);clearNotice("notice");clearNotice("notice-app");showApp();notice("notice-app","Google 已驗證，正在接續登入…","success");recordLoginTrace("workspace-shown-after-google-auth");await loadApp(result.access_token);' in script.text
+    assert 'recordLoginTrace("google-auth-success");storeToken(result.access_token);clearNotice("notice");clearNotice("notice-app");showApp();notice("notice-app","Google 已驗證，正在接續登入…","success");recordLoginTrace("workspace-shown-after-google-auth");const familyBootstrap=Array.isArray(result.families)?{success:true,total:Number(result.total||0),families:result.families}:null;recordLoginTrace(familyBootstrap?"families-preloaded-from-google":"families-bootstrap-missing");await loadApp(result.access_token,familyBootstrap);' in script.text
     assert "let appLoadGeneration = 0;" in script.text
     assert "let accessTokenMemory = null;" in script.text
     assert "function storeToken(value)" in script.text
