@@ -129,7 +129,10 @@ app.mount(
 @app.get("/")
 def home():
     """Serve the responsive family finance web application."""
-    return FileResponse("static/index.html")
+    return FileResponse(
+        "static/index.html",
+        headers={"Cross-Origin-Opener-Policy": "same-origin-allow-popups"},
+    )
 
 
 @app.post("/client-diagnostics", status_code=202)

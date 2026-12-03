@@ -201,7 +201,7 @@ def test_invoice_payment_time_defaults_and_history_are_fixed_to_taiwan_timezone(
     assert 'const initialTime = localTimeValue().split(":");' in invoice_script.text
     assert 'payment_date: new Date(dateValue + "T" + timeValue + ":00+08:00").toISOString(),' in invoice_script.text
     assert 'formatInvoicePaymentDateTime(payment.payment_date)' in invoice_script.text
-    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
+    assert "/static/invoice-csv-import.js?v=20261203-8" in page.text
 
 
 
@@ -244,7 +244,7 @@ def test_invoice_history_payment_status_filter_has_responsive_layout():
     assert "repeat(5,minmax(110px,1fr))" in styles.text
     assert "@media(max-width:900px)" in styles.text
     assert "@media(max-width:760px)" in styles.text
-    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
+    assert "/static/invoice-csv-import.js?v=20261203-8" in page.text
     assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
 
 
@@ -268,5 +268,5 @@ def test_invoice_history_cards_show_permission_aware_payment_status_and_remainin
     assert ".einvoice-posting-summary" in styles.text
     assert ".einvoice-posting-summary.is-paid" in styles.text
     assert ".einvoice-posting-summary.is-partial" in styles.text
-    assert "/static/invoice-csv-import.js?v=20261130-7" in page.text
+    assert "/static/invoice-csv-import.js?v=20261203-8" in page.text
     assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
