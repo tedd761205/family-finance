@@ -4094,8 +4094,11 @@ function renderImportMapping(){
   const wrap=document.createElement("label");wrap.className="field";wrap.textContent=label+(required?"（必填）":"（選填）");
   const select=document.createElement("select");select.dataset.importField=key;select.required=required;select.add(new Option(required?"請選擇欄位":"不使用",""));
   for(const header of importSourceHeaders)select.add(new Option(header,header));
-  const guesses={date:/date|日期|交易日|時間/i,amount:/^(?!支出|收入|扣款|存入|借方|貸方).*(amount|金額)/i,debit_amount:/debit|支出|扣款|借方|提款/i,credit_amount:/credit|收入|存入|貸方|存款/i,description:/description|memo|摘要|說明|交易內容/i,type:/type|類型|收支|借貸/i,currency_code:/currency|幣別/i,external_reference:/reference|序號|交易序號|交易編號/i};
-  const guess=importSourceHeaders.find(x=>guesses[key].test(x));if(guess)select.value=guess;
+  const guesses={date:/date|日期|交易日|消費日|入帳起息日|時間/i,amount:/^(?!支出|收入|扣款|存入|借方|貸方).*(amount|金額)/i,debit_amount:/debit|支出|扣款|借方|提款/i,credit_amount:/credit|收入|存入|貸方|存款/i,description:/description|memo|摘要|說明|交易內容|消費明細|消費內容/i,type:/type|類型|收支|借貸/i,currency_code:/currency|幣別/i,external_reference:/reference|序號|交易序號|交易編號/i};
+  const guess=key==="amount"
+   ?(importSourceHeaders.find(x=>/新台幣金額|台幣金額|交易金額|TWD/i.test(x))||importSourceHeaders.find(x=>guesses[key].test(x)&&!/(外幣|幣別)/i.test(x)))
+   :importSourceHeaders.find(x=>guesses[key].test(x));
+  if(guess)select.value=guess;
   wrap.append(select);host.append(wrap);
  }
  const sample=$("bank-import-sample");sample.replaceChildren();
