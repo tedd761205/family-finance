@@ -261,7 +261,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "storeToken(result.access_token);" in script.text
     assert "clearToken();" in script.text
     assert "appLoadGeneration+=1;" in script.text
-    load_app = script.text.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    load_app = script.text.split("async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const loadGeneration=++appLoadGeneration;" in load_app
     assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
     greeting_index = load_app.index('const greeting=$("user-greeting");')
