@@ -374,3 +374,29 @@ def test_login_coop_trace_is_lightweight_and_opt_in():
     assert 'fetch("/client-diagnostics"' in response.text
     assert 'credentials: "omit"' in response.text
     assert "document.querySelectorAll(\"body *\")" not in response.text
+
+
+def test_google_login_traces_completion_and_optional_receipt_return_branch():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    load_app = javascript.split(
+        "async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1
+    )[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    assert 'recordLoginTrace("receipt-return-check;present="+Boolean(pendingReceiptReturn)' in load_app
+    assert 'await showTransactions("receipt-return");' in load_app
+    assert 'recordLoginTrace("receipt-return-transactions-done");' in load_app
+    assert 'recordLoginTrace("loadApp-complete");' in load_app
+
+    show_transactions = javascript.split(
+        'async function showTransactions(diagnosticSource="") {', 1
+    )[1].split("\\n\\nlet purchaseAmountAuto", 1)[0]
+    assert 'loadTransactionSupportData(diagnosticSource)' in show_transactions
+    assert 'loadTransactions(diagnosticSource)' in show_transactions
+    assert 'recordLoginTrace("receipt-return-transactions-finished");' in show_transactions
+
+    transaction_loader = javascript.split(
+        'async function loadTransactions(diagnosticSource="") {', 1
+    )[1].split("\\nfunction focusUpdatedTransaction", 1)[0]
+    assert 'recordLoginTrace("receipt-return-list-response;rows="+transactionRows.length)' in transaction_loader
+    assert 'recordLoginTrace("receipt-return-render-done")' in transaction_loader
