@@ -384,7 +384,8 @@ def test_google_login_traces_completion_and_optional_receipt_return_branch():
         "async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1
     )[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert 'recordLoginTrace("receipt-return-check;present="+Boolean(pendingReceiptReturn)' in load_app
-    assert 'await showTransactions("receipt-return");' in load_app
+    assert 'activeTransactionDiagnosticSource="receipt-return";' in load_app
+    assert "await showTransactions();" in load_app
     assert 'recordLoginTrace("receipt-return-transactions-done");' in load_app
     assert 'recordLoginTrace("loadApp-complete");' in load_app
 
