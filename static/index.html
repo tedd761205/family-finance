@@ -1205,13 +1205,14 @@
   </script>
   <script>
     // Lightweight, opt-in tracing for the Google sign-in hang investigation.
-    // Enabled only by the exact login-coop query marker; never scans the DOM.
+    // Keep the report budget for app stages, runtime errors and main-thread long tasks.
     (() => {
       try {
         if (new URLSearchParams(window.location.search).get("login-coop") !== "20261203-02") return;
-        const maxReports = 24;
+        const maxReports = 60;
         let reportCount = 0;
         let lastStage = "";
+        let longTaskCount = 0;
         const errors = [];
         const state = () => window.__familyFinanceLoginState || {};
         const report = (eventName, extra = {}) => {
@@ -1252,10 +1253,10 @@
 
         window.__familyFinanceReportLoginDiagnostic = stage => report("app-stage", { stage });
         report("page-start");
-        window.addEventListener("pageshow", () => report("pageshow"));
+        window.addEventListener("pageshow", event => {
+          if (event.persisted) report("pageshow-restored");
+        });
         window.addEventListener("pagehide", () => report("pagehide"));
-        window.addEventListener("focus", () => report("window-focus"));
-        document.addEventListener("visibilitychange", () => report("visibility"));
         window.addEventListener("error", event => {
           errors.push("window-error:" + (event.error && event.error.name ? event.error.name : "Error"));
           if (errors.length > 4) errors.shift();
@@ -1272,14 +1273,17 @@
             const observer = new PerformanceObserver(list => {
               for (const entry of list.getEntries()) {
                 if (entry.duration >= 250) {
-                  report("longtask", { detail: "main-thread-longtask-" + Math.round(entry.duration) + "ms" });
+                  longTaskCount += 1;
+                  report("longtask", {
+                    detail: "main-thread-longtask-" + Math.round(entry.duration) + "ms-count-" + longTaskCount
+                  });
                 }
               }
             });
             observer.observe({ entryTypes: ["longtask"] });
           } catch {}
         }
-        [4000, 12000, 30000].forEach(delay => {
+        [5000, 15000, 30000, 45000].forEach(delay => {
           window.setTimeout(() => report("heartbeat"), delay);
         });
       } catch {}
