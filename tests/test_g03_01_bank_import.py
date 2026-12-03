@@ -13,6 +13,7 @@ from app.routers.bank_import import (
     _parse_amount,
     _parse_date,
     _parse_type,
+    _parse_account_import_type,
     _parse_mapped_amount,
     _read_csv,
     _read_pdf,
@@ -49,6 +50,19 @@ def test_import_type_parser_uses_bank_debit_credit_labels_or_amount_sign():
     assert _parse_type("C", True) == "income"
     with pytest.raises(ValueError, match="交易類型"):
         _parse_type("transfer", False)
+
+
+def test_import_type_inference_respects_credit_card_balance_convention():
+    assert _parse_account_import_type("", False, "bank") == "income"
+    assert _parse_account_import_type("", True, "bank") == "expense"
+    assert _parse_account_import_type("", False, "credit_card") == "expense"
+    assert _parse_account_import_type("", True, "credit_card") == "income"
+    # Split debit/credit columns already encode expense/income and are not reversed.
+    assert _parse_account_import_type("", True, "credit_card", single_amount_column=False) == "expense"
+    assert _parse_account_import_type("", False, "credit_card", single_amount_column=False) == "income"
+    # An explicitly mapped type from the statement takes precedence over inference.
+    assert _parse_account_import_type("支出", True, "bank") == "expense"
+    assert _parse_account_import_type("收入", False, "credit_card") == "income"
 
 
 def test_import_fingerprint_is_stable_and_account_scoped():
@@ -145,6 +159,66 @@ def test_pdf_statement_reader_accepts_pdf_header_after_leading_metadata(monkeypa
     assert opened["raw"] == raw
     assert headers == ["交易日期", "交易摘要", "交易金額"]
     assert rows[0]["交易摘要"] == "便利商店"
+
+
+def test_pdf_statement_reader_rebuilds_dbs_statement_from_positioned_text(monkeypatch):
+    words = []
+
+    def add(text, x0, top, x1=None):
+        words.append({
+            "text": text,
+            "x0": x0,
+            "x1": x1 if x1 is not None else x0 + len(text) * 5,
+            "top": top,
+            "bottom": top + 8,
+        })
+
+    # Header row and two transaction lines from the selectable-text DBS layout.
+    for text, x0 in [
+        ("消費日", 47.7), ("入帳起息日", 93.1), ("消費明細（含消費地）", 208.0),
+        ("外幣折算日", 367.8), ("幣別金額/幣別", 434.1), ("新台幣金額", 520.1),
+    ]:
+        add(text, x0, 29.6)
+    for text, x0 in [
+        ("2025/11/30", 36.6), ("2025/12/01", 91.0),
+        ("ATM/網路繳款/本行帳戶繳款", 145.6), ("-305", 555.6),
+    ]:
+        add(text, x0, 44.1)
+    for text, x0 in [
+        ("2025/11/11", 36.6), ("2025/11/14", 91.0),
+        ("源灃貿易有限公司", 145.6), ("/", 219.9), ("TW", 225.9),
+        ("New", 242.2), ("Taipei", 263.8), ("Ci", 291.4), ("1,598", 552.2),
+    ]:
+        add(text, x0, 75.1)
+
+    class FakePage:
+        def extract_tables(self, table_settings=None):
+            return []
+
+        def extract_words(self, **kwargs):
+            return words
+
+    class FakePdf:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=lambda source: FakePdf()))
+    headers, rows = _read_pdf(b"%PDF-1.4 test fixture")
+
+    assert headers == [
+        "消費日", "入帳起息日", "消費明細（含消費地）",
+        "外幣折算日", "幣別金額/幣別", "新台幣金額",
+    ]
+    assert len(rows) == 2
+    assert rows[0]["消費日"] == "2025/11/30"
+    assert rows[0]["新台幣金額"] == "-305"
+    assert rows[1]["消費明細（含消費地）"] == "源灃貿易有限公司 / TW New Taipei Ci"
+    assert rows[1]["新台幣金額"] == "1,598"
 
 
 def test_pdf_statement_reader_rejects_scanned_image_without_readable_table(monkeypatch):

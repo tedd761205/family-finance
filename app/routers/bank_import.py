@@ -76,6 +76,112 @@ def _clean_pdf_cell(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "").replace("\xa0", " ")).strip()[:500]
 
 
+def _read_dbs_positioned_rows(page):
+    """Rebuild DBS Taiwan credit-card statement rows from selectable text coordinates.
+
+    DBS statements can expose the six column headings and transaction text as PDF
+    words without producing table rows in pdfplumber. This fallback uses the
+    stable visual columns on the statement page, and only activates when the
+    DBS-specific heading row is present.
+    """
+    extract_words = getattr(page, "extract_words", None)
+    if not callable(extract_words):
+        return None, []
+    try:
+        words = extract_words(
+            x_tolerance=1,
+            y_tolerance=3,
+            keep_blank_chars=False,
+            use_text_flow=False,
+        ) or []
+    except Exception:
+        return None, []
+
+    lines = []
+    for word in sorted(words, key=lambda item: (float(item.get("top", 0)), float(item.get("x0", 0)))):
+        top = float(word.get("top", 0))
+        if lines and abs(top - lines[-1]["top"]) <= 2.5:
+            line = lines[-1]
+            line["words"].append(word)
+            line["top"] = sum(float(item.get("top", 0)) for item in line["words"]) / len(line["words"])
+        else:
+            lines.append({"top": top, "words": [word]})
+
+    header_line = None
+    for line in lines:
+        text = "".join(str(item.get("text", "")) for item in line["words"])
+        if all(label in text for label in ("消費日", "入帳起息日", "消費明細", "新台幣金額")):
+            header_line = line
+            break
+    if header_line is None:
+        return None, []
+
+    headers = [
+        "消費日",
+        "入帳起息日",
+        "消費明細（含消費地）",
+        "外幣折算日",
+        "幣別金額/幣別",
+        "新台幣金額",
+    ]
+    date_pattern = re.compile(r"^\d{4}/\d{1,2}/\d{1,2}$")
+    amount_pattern = re.compile(r"^[+\-−]?\(?[\d,]+(?:\.\d+)?\)?$")
+    rows = []
+    seen = set()
+
+    for line in lines:
+        if line["top"] <= header_line["top"] + 4:
+            continue
+        line_words = sorted(line["words"], key=lambda item: float(item.get("x0", 0)))
+        date_words = [
+            item for item in line_words
+            if float(item.get("x0", 0)) < 150
+            and date_pattern.fullmatch(str(item.get("text", "")).strip())
+        ]
+        purchase_dates = [item for item in date_words if float(item.get("x0", 0)) < 88]
+        posting_dates = [item for item in date_words if 88 <= float(item.get("x0", 0)) < 150]
+        if not purchase_dates or not posting_dates:
+            continue
+
+        description = " ".join(
+            str(item.get("text", "")).strip()
+            for item in line_words
+            if 140 <= float(item.get("x0", 0)) < 360 and str(item.get("text", "")).strip()
+        ).strip()
+        amount_words = [
+            item for item in line_words
+            if float(item.get("x0", 0)) >= 515
+            and amount_pattern.fullmatch(str(item.get("text", "")).strip())
+        ]
+        if not description or not amount_words:
+            continue
+
+        def join_column(left, right):
+            return " ".join(
+                str(item.get("text", "")).strip()
+                for item in line_words
+                if left <= float(item.get("x0", 0)) < right and str(item.get("text", "")).strip()
+            ).strip()
+
+        amount = str(amount_words[-1].get("text", "")).strip().replace("−", "-")
+        row = {
+            headers[0]: str(purchase_dates[0].get("text", "")).strip(),
+            headers[1]: str(posting_dates[0].get("text", "")).strip(),
+            headers[2]: description,
+            headers[3]: join_column(360, 430),
+            headers[4]: join_column(430, 515),
+            headers[5]: amount,
+        }
+        signature = tuple(row.values())
+        if signature not in seen:
+            seen.add(signature)
+            rows.append(row)
+            if len(rows) > MAX_ROWS:
+                raise HTTPException(status_code=413, detail=f"單一檔案最多匯入 {MAX_ROWS} 筆資料")
+
+    return headers, rows
+
+
 def _read_pdf(raw: bytes):
     if not raw:
         raise HTTPException(status_code=422, detail="PDF 檔案不可為空")
@@ -166,6 +272,23 @@ def _read_pdf(raw: bytes):
                         source_rows.append(dict(zip(headers, values)))
                         if len(source_rows) > MAX_ROWS:
                             raise HTTPException(status_code=413, detail=f"單一檔案最多匯入 {MAX_ROWS} 筆資料")
+
+            # Some selectable-text statements (including DBS credit-card bills)
+            # have visual columns but no extractable table grid. Rebuild only
+            # when regular table extraction produced no data rows.
+            if not source_rows:
+                positioned_rows = []
+                positioned_headers = None
+                for page in pdf.pages:
+                    page_headers, page_rows = _read_dbs_positioned_rows(page)
+                    if page_rows:
+                        if positioned_headers is None:
+                            positioned_headers = page_headers
+                        if page_headers == positioned_headers:
+                            positioned_rows.extend(page_rows)
+                if positioned_rows:
+                    headers = positioned_headers
+                    source_rows = positioned_rows[:MAX_ROWS]
 
     except HTTPException:
         raise
@@ -279,6 +402,22 @@ def _parse_type(value: str, negative: bool) -> str:
     if normalized in {"income", "credit", "c", "deposit", "收入", "存入", "轉入", "貸方"}:
         return "income"
     raise ValueError("交易類型只接受收入／支出或銀行常見借貸標示")
+
+
+def _parse_account_import_type(
+    value: str,
+    negative: bool,
+    account_type: str,
+    single_amount_column: bool = True,
+) -> str:
+    """Infer transaction direction using the selected account's balance convention."""
+    if value and value.strip():
+        return _parse_type(value, negative)
+    if account_type == "credit_card" and single_amount_column:
+        # A positive signed card charge increases debt; a negative payment/refund reduces it.
+        return "income" if negative else "expense"
+    # Split debit/credit columns already express the transaction direction.
+    return _parse_type("", negative)
 
 
 def _fingerprint(account_id: int, transaction_date: datetime, transaction_type: str, amount: Decimal, currency: str, description: str, reference: str | None) -> str:
@@ -425,7 +564,12 @@ def create_import_batch(
         try:
             parsed["date"] = _parse_date(source.get(mapping_data["date"], ""))
             parsed["amount"], negative = _parse_mapped_amount(source, mapping_data)
-            parsed["type"] = _parse_type(source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "", negative)
+            parsed["type"] = _parse_account_import_type(
+                source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "",
+                negative,
+                account.account_type,
+                single_amount_column=bool(mapping_data.get("amount")),
+            )
             parsed["currency"] = (source.get(mapping_data.get("currency_code", ""), "") if mapping_data.get("currency_code") else account.currency_code).strip().upper() or account.currency_code
             if not re.fullmatch(r"[A-Z]{3}", parsed["currency"]):
                 raise ValueError("幣別必須為三個英文字母")
