@@ -16,10 +16,14 @@ def test_attachment_ocr_workspace_is_served():
 def test_attachment_workspace_uses_scoped_private_attachment_endpoints():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
+        page = client.get("/").text
     assert '"/attachments?"+params.toString()' in javascript
     assert '"/attachments/"+row.id+"/content?family_id="+selectedFamilyId' in javascript
     assert '"/attachments?"+params.toString()' in javascript
     assert 'formData.append("file",file)' in javascript
+    assert 'accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"' in page
+    assert 'view.textContent=isPdf?"下載 PDF":"查看圖片"' in javascript
+    assert 'if(!isPdf)' in javascript
     assert 'Authorization:"Bearer "+token()' in javascript
 
 
