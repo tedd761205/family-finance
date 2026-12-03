@@ -50,6 +50,9 @@ from app.models import (
 )
 from app.models.family import Family
 from app.models.family_member import FamilyMember
+from app.models.permission import Permission
+from app.models.role_permission import RolePermission
+from app.dependencies.permissions import get_active_family_roles
 
 from app.schemas.auth import (
     UserRegister,
@@ -68,6 +71,7 @@ from app.schemas.google_auth import (
     IdentityListResponse,
 )
 from app.schemas.family import FamilyListItem
+from app.schemas.google_auth import GoogleLoginFamily
 
 from app.security import (
     normalize_email,
@@ -148,16 +152,41 @@ def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse
             Family.id.asc(),
         )
     ).all()
-    families = [
-        FamilyListItem(
-            family_id=row.family_id,
-            family_name=row.family_name,
-            currency=row.currency,
+    families = []
+    for row in rows:
+        roles = get_active_family_roles(
+            db=db,
             family_member_id=row.family_member_id,
-            status=row.status,
+            family_id=row.family_id,
         )
-        for row in rows
-    ]
+        role_ids = [role.id for role in roles]
+        permission_codes = []
+        if role_ids:
+            permission_codes = [
+                item[0]
+                for item in db.execute(
+                    select(Permission.code)
+                    .join(
+                        RolePermission,
+                        RolePermission.permission_id == Permission.id,
+                    )
+                    .where(
+                        RolePermission.role_id.in_(role_ids),
+                        Permission.is_active.is_(True),
+                    )
+                    .order_by(Permission.code.asc())
+                ).all()
+            ]
+        families.append(
+            GoogleLoginFamily(
+                family_id=row.family_id,
+                family_name=row.family_name,
+                currency=row.currency,
+                family_member_id=row.family_member_id,
+                status=row.status,
+                permission_codes=permission_codes,
+            )
+        )
 
     return GoogleLoginResponse(
         access_token=token_response.access_token,
