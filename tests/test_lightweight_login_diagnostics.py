@@ -13,3 +13,18 @@ def test_opt_in_login_diagnostics_avoid_whole_document_scans():
     assert 'document.addEventListener("click"' in html
     assert 'center_hit: centerHit()' in html
     assert 'active_loads:' in html
+
+
+
+def test_opt_in_login_diagnostics_include_independent_worker_liveness():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "static" / "index.html").read_text(encoding="utf-8")
+    worker = (root / "static" / "login-diagnostic-worker.js").read_text(encoding="utf-8")
+    main = (root / "main.py").read_text(encoding="utf-8")
+
+    assert 'new Worker("/static/login-diagnostic-worker.js?v=20261203-01")' in html
+    assert 'execution_mode: "main"' in html
+    assert 'event: "worker-heartbeat"' in worker
+    assert '"page_id": safe_text(payload.get("page_id"), 64)' in main
+    assert '"execution_mode": safe_text(payload.get("execution_mode"), 16)' in main
+    assert '"active_loads": safe_text(payload.get("active_loads"), 200)' in main
