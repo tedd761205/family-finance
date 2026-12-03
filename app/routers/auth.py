@@ -48,6 +48,8 @@ from app.models import (
     RevokedToken,
     PasswordResetToken,
 )
+from app.models.family import Family
+from app.models.family_member import FamilyMember
 
 from app.schemas.auth import (
     UserRegister,
@@ -60,10 +62,12 @@ from app.schemas.auth import (
 
 from app.schemas.google_auth import (
     GoogleLoginRequest,
+    GoogleLoginResponse,
     GoogleLinkRequest,
     IdentityItem,
     IdentityListResponse,
 )
+from app.schemas.family import FamilyListItem
 
 from app.security import (
     normalize_email,
@@ -115,6 +119,52 @@ def create_user_token(user: User) -> TokenResponse:
         access_token=access_token,
         token_type="bearer",
         expires_in=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+
+
+def create_google_login_response(user: User, db: Session) -> GoogleLoginResponse:
+    """簽發 Google 登入工作階段，並一併回傳目前使用者的有效家庭。"""
+
+    token_response = create_user_token(user)
+    rows = db.execute(
+        select(
+            Family.id.label("family_id"),
+            Family.name.label("family_name"),
+            Family.currency.label("currency"),
+            FamilyMember.id.label("family_member_id"),
+            FamilyMember.status.label("status"),
+        )
+        .select_from(Family)
+        .join(
+            FamilyMember,
+            FamilyMember.family_id == Family.id,
+        )
+        .where(
+            FamilyMember.user_id == user.id,
+            FamilyMember.status == "active",
+        )
+        .order_by(
+            Family.created_at.asc(),
+            Family.id.asc(),
+        )
+    ).all()
+    families = [
+        FamilyListItem(
+            family_id=row.family_id,
+            family_name=row.family_name,
+            currency=row.currency,
+            family_member_id=row.family_member_id,
+            status=row.status,
+        )
+        for row in rows
+    ]
+
+    return GoogleLoginResponse(
+        access_token=token_response.access_token,
+        token_type=token_response.token_type,
+        expires_in=token_response.expires_in,
+        total=len(families),
+        families=families,
     )
 
 
@@ -246,7 +296,7 @@ def login(
 
 @router.post(
     "/google",
-    response_model=TokenResponse,
+    response_model=GoogleLoginResponse,
 )
 def google_login(
     data: GoogleLoginRequest,
@@ -306,7 +356,7 @@ def google_login(
                 detail="此帳號已停用",
             )
 
-        return create_user_token(user)
+        return create_google_login_response(user, db)
 
     # 第三步：Google 身分尚未綁定
     # 檢查 Email 是否已有系統帳號
@@ -381,7 +431,7 @@ def google_login(
         )
 
     # 第五步：簽發本系統 JWT
-    return create_user_token(new_user)
+    return create_google_login_response(new_user, db)
 
 
 @router.post(
@@ -494,7 +544,7 @@ def link_google_account(
 
 @router.post(
     "/google/recover",
-    response_model=TokenResponse,
+    response_model=GoogleLoginResponse,
     status_code=status.HTTP_200_OK,
 )
 def recover_existing_account_with_google(
@@ -537,7 +587,7 @@ def recover_existing_account_with_google(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="此 Google 帳號已綁定其他系統帳號，無法用於復原目前 Email",
             )
-        return create_user_token(user)
+        return create_google_login_response(user, db)
 
     existing_user = db.execute(
         select(User).where(User.email == google_email)
@@ -579,7 +629,7 @@ def recover_existing_account_with_google(
             detail="目前無法完成 Google 帳號復原，請稍後再試",
         )
 
-    return create_user_token(existing_user)
+    return create_google_login_response(existing_user, db)
 
 
 @router.get(
