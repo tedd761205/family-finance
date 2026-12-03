@@ -180,7 +180,7 @@ def test_google_login_preloads_family_list_without_a_second_browser_request():
     assert "async function loadFamilies(preloadedResult=null)" in javascript
     assert "async function refreshFamilyNavigationPermissions(preloadedCodes=null)" in javascript
     assert "Array.isArray(selectedFamily?.permission_codes)?selectedFamily.permission_codes:null" in javascript
-    assert "Array.isArray(family.permission_codes)?family.permission_codes:null" in javascript
+    assert 'await refreshFamilyNavigationPermissions();' in javascript
     permission_bootstrap = javascript.split("async function refreshFamilyNavigationPermissions(preloadedCodes=null){", 1)[1].split("\\nfunction setCompactWorkspaceMode", 1)[0]
     assert "if(Array.isArray(preloadedCodes)){" in permission_bootstrap
     assert 'currentFamilyPermissionCodes=new Set(preloadedCodes);' in permission_bootstrap
