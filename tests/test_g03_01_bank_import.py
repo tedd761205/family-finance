@@ -130,8 +130,9 @@ def test_pdf_statement_reader_rejects_scanned_image_without_readable_table(monke
             return False
 
     monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=lambda source: FakePdf()))
-    with pytest.raises(HTTPException, match="掃描影像版暫不支援 OCR"):
+    with pytest.raises(HTTPException) as exc:
         _read_pdf(b"%PDF-1.4 scanned fixture")
+    assert "掃描影像版暫不支援 OCR" in exc.value.detail
 
 
 def test_pdf_statement_reader_rejects_non_pdf_content():
