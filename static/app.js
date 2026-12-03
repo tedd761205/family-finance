@@ -104,7 +104,27 @@ function recordLoginTrace(stage){
 }
 function setMode(next){mode=next;$("login-tab").classList.toggle("active",mode==="login");$("register-tab").classList.toggle("active",mode==="register");$("name-wrap").classList.toggle("hidden",mode!=="register");$("form-title").textContent=mode==="login"?"歡迎回來":"建立家庭帳號";$("form-desc").textContent=mode==="login"?"使用 Email 與密碼登入家庭記帳系統。":"建立帳號後即可建立家庭或加入家人邀請。";$("submit-auth").textContent=mode==="login"?"登入":"建立帳號";$("password").autocomplete=mode==="login"?"current-password":"new-password";clearNotice("notice");}
 function showAuth(){currentUser=null;$("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");}
-function showApp(){$("auth-view").classList.add("hidden");$("app-view").classList.remove("hidden");}
+function showApp(){
+  const authView=$("auth-view");
+  const appView=$("app-view");
+  const activeElement=document.activeElement;
+  const focusInsideAuth=Boolean(authView&&activeElement&&authView.contains(activeElement));
+  // Google Identity renders its sign-in control inside a cross-origin iframe.
+  // After Google redirects control back to this page, some browsers keep
+  // document focus on that iframe even after its parent view is hidden.
+  // Release that stale focus and transfer keyboard focus to the workspace.
+  if(focusInsideAuth&&typeof activeElement.blur==="function"){
+    try{activeElement.blur();}catch{}
+  }
+  authView.classList.add("hidden");
+  appView.classList.remove("hidden");
+  if(focusInsideAuth){
+    appView.setAttribute("tabindex","-1");
+    try{appView.focus({preventScroll:true});}
+    catch{try{appView.focus();}catch{}}
+    recordLoginTrace("google-iframe-focus-released");
+  }
+}
 function clearReceiptCaptureReturn(){try{sessionStorage.removeItem(RECEIPT_CAPTURE_RETURN_KEY);}catch{}}
 function readReceiptCaptureReturn(){
   try{
