@@ -72,7 +72,7 @@ def test_google_login_same_session_race_does_not_skip_family_loading():
 
     # A newer load only supersedes this response when the bearer session changed.
     assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in javascript
-    assert "await loadFamilies();" in javascript
+    assert "await loadFamilies(preloadedFamilies);" in javascript
     assert "if(loadGeneration!==appLoadGeneration)return;" not in javascript
 
     # The direct form is placed above the Google iframe on narrow screens.
@@ -117,8 +117,8 @@ def test_google_login_continues_with_the_exact_issued_token_and_records_phases()
     assert 'recordLoginTrace("auth-me-skipped; fresh-google-token")' in javascript
     assert 'recordLoginTrace("families-request-start")' in javascript
     assert 'recordLoginTrace("families-loaded")' in javascript
-    load_app = javascript.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
-    assert load_app.index("showApp();") < load_app.index("await loadFamilies();")
+    load_app = javascript.split("async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1)[1].split("\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    assert load_app.index("showApp();") < load_app.index("await loadFamilies(preloadedFamilies);")
     assert 'notice("notice-app","登入成功，正在準備家庭工作區…","success");' in load_app
 
 
@@ -131,7 +131,9 @@ def test_google_auth_success_reveals_workspace_before_session_bootstrap():
         'clearNotice("notice");clearNotice("notice-app");showApp();'
         'notice("notice-app","Google 已驗證，正在接續登入…","success");'
         'recordLoginTrace("workspace-shown-after-google-auth");'
-        'await loadApp(result.access_token);'
+        'const familyBootstrap=Array.isArray(result.families)?{success:true,total:Number(result.total||0),families:result.families}:null;'
+        'recordLoginTrace(familyBootstrap?"families-preloaded-from-google":"families-bootstrap-missing");'
+        'await loadApp(result.access_token,familyBootstrap);'
     )
     assert expected in javascript
 
@@ -140,7 +142,7 @@ def test_fresh_google_login_cannot_be_cancelled_by_stale_load_generation():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    load_app = javascript.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    load_app = javascript.split("async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const isFreshGoogleLogin=Boolean(authenticatedToken);" in load_app
     assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
     assert 'recordLoginTrace("families-request-start");' in load_app
@@ -148,18 +150,18 @@ def test_fresh_google_login_cannot_be_cancelled_by_stale_load_generation():
     assert "if(isFreshGoogleLogin){" in load_app
     assert "currentUser=null;" in load_app
     assert 'currentUser=await api("/auth/me");' in load_app
-    assert load_app.index("if(isFreshGoogleLogin){") < load_app.index("await loadFamilies();")
+    assert load_app.index("if(isFreshGoogleLogin){") < load_app.index("await loadFamilies(preloadedFamilies);")
 
 
 def test_fresh_google_login_skips_redundant_profile_request_before_family_loading():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
 
-    load_app = javascript.split("async function loadApp(authenticatedToken=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
+    load_app = javascript.split("async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert 'if(isFreshGoogleLogin){' in load_app
     assert 'recordLoginTrace("auth-me-skipped; fresh-google-token");' in load_app
     assert 'currentUser=await api("/auth/me");' in load_app
-    assert load_app.index('recordLoginTrace("auth-me-skipped; fresh-google-token");') < load_app.index('await loadFamilies();')
+    assert load_app.index('recordLoginTrace("auth-me-skipped; fresh-google-token");') < load_app.index('await loadFamilies(preloadedFamilies);')
     assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in load_app
     assert 'recordLoginTrace("families-request-start");' in load_app
 
@@ -168,7 +170,43 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-29" in page.text
+    assert "/static/app.js?v=20261203-01" in page.text
+
+def test_google_login_preloads_family_list_without_a_second_browser_request():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    assert "async function loadApp(authenticatedToken=null,preloadedFamilies=null)" in javascript
+    assert "async function loadFamilies(preloadedResult=null)" in javascript
+    assert 'preloadedResult&&Array.isArray(preloadedResult.families)?preloadedResult:await api("/families/mine")' in javascript
+    assert "await loadFamilies(preloadedFamilies);" in javascript
+    assert "await loadApp(result.access_token,familyBootstrap);" in javascript
+    assert 'recordLoginTrace(familyBootstrap?"families-preloaded-from-google":"families-bootstrap-missing");' in javascript
+
+
+def test_google_login_response_schema_carries_the_active_family_list():
+    from app.schemas.google_auth import GoogleLoginResponse
+
+    response = GoogleLoginResponse(
+        access_token="test-access-token",
+        total=1,
+        families=[
+            {
+                "family_id": 12,
+                "family_name": "測試家庭",
+                "currency": "TWD",
+                "family_member_id": 34,
+                "status": "active",
+            }
+        ],
+    )
+
+    payload = response.model_dump()
+    assert payload["access_token"] == "test-access-token"
+    assert payload["total"] == 1
+    assert payload["families"][0]["family_id"] == 12
+    assert payload["families"][0]["family_member_id"] == 34
+
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
     with TestClient(app) as client:
@@ -194,7 +232,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261202-29" in page.text
+    assert "/static/app.js?v=20261203-01" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
