@@ -264,6 +264,8 @@ async function loadFamilies(preloadedResult=null){
       for(const node of list.children)node.classList.remove("selected");
       card.classList.add("selected");
       notice("notice-app","已切換至「"+family.family_name+"」。","success");
+      // A family switch is an explicit navigation action; recheck permissions
+      // so role changes made during this session are reflected immediately.
       await refreshFamilyNavigationPermissions();
       if(!$("accounts-view").classList.contains("hidden")){await loadAccounts();}
       if(!$("transactions-view").classList.contains("hidden")){await showTransactions();}
@@ -282,7 +284,10 @@ async function loadFamilies(preloadedResult=null){
   }
   diagnosticState.familyCards=list.children.length;
   recordLoginTrace("families-rendered;cards="+list.children.length);
-  await refreshFamilyNavigationPermissions();
+  const selectedFamily=families.find(family=>family.family_id===selectedFamilyId);
+  await refreshFamilyNavigationPermissions(
+    Array.isArray(selectedFamily?.permission_codes)?selectedFamily.permission_codes:null
+  );
 }
 function accountTypeLabel(type){return({bank:"銀行帳戶",time_deposit:"定期存款",cash:"現金",credit_card:"信用卡",e_wallet:"電子支付",other:"其他"})[type]||type;}
 function money(value,currency){const amount=Number(value||0);try{return new Intl.NumberFormat("zh-TW",{style:"currency",currency:currency||"TWD",minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);}catch{return amount.toFixed(2)+" "+(currency||"");}}
@@ -4204,10 +4209,17 @@ function applyFamilyNavigationPermissions(){
   applyMoreToolsFilter();
 }
 
-async function refreshFamilyNavigationPermissions(){
+async function refreshFamilyNavigationPermissions(preloadedCodes=null){
   recordLoginTrace("permissions-check;selected="+(selectedFamilyId?"yes":"no"));
   activeMoreCategory=null;
   if($("more-tools-search"))$("more-tools-search").value="";
+  if(Array.isArray(preloadedCodes)){
+    recordLoginTrace("permissions-preloaded;count="+preloadedCodes.length);
+    currentFamilyPermissionCodes=new Set(preloadedCodes);
+    applyFamilyNavigationPermissions();
+    window.dispatchEvent(new Event("family-finance:permissions-updated"));
+    return;
+  }
   if(!selectedFamilyId){
     recordLoginTrace("permissions-skipped-no-family");
     currentFamilyPermissionCodes=new Set();

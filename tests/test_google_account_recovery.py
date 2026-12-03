@@ -70,6 +70,7 @@ def test_google_recovery_binds_verified_matching_email(monkeypatch):
         email="family@example.com",
         is_active=True,
     )
+    monkeypatch.setattr(auth, "get_active_family_roles", lambda **kwargs: [])
     db = FakeDB([None, existing_user, []])
 
     result = auth.recover_existing_account_with_google(
@@ -87,6 +88,36 @@ def test_google_recovery_binds_verified_matching_email(monkeypatch):
     assert identity.email == "family@example.com"
     assert db.committed is True
     assert db.rolled_back is False
+
+
+def test_google_login_bootstrap_includes_active_family_permissions(monkeypatch):
+    setup_google(monkeypatch)
+    user = SimpleNamespace(id=42)
+    family_row = SimpleNamespace(
+        family_id=3,
+        family_name="測試家庭",
+        currency="TWD",
+        family_member_id=9,
+        status="active",
+    )
+    monkeypatch.setattr(
+        auth,
+        "get_active_family_roles",
+        lambda **kwargs: [SimpleNamespace(id=7), SimpleNamespace(id=8)],
+    )
+    db = FakeDB([
+        [family_row],
+        [("accounts.read",), ("transactions.read",), ("accounts.read",)],
+    ])
+
+    response = auth.create_google_login_response(user, db)
+
+    assert response.total == 1
+    assert response.families[0].family_id == 3
+    assert response.families[0].permission_codes == [
+        "accounts.read",
+        "transactions.read",
+    ]
 
 
 def test_google_recovery_rejects_different_email(monkeypatch):
