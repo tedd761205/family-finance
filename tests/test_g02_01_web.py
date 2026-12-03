@@ -181,6 +181,10 @@ def test_google_login_preloads_family_list_without_a_second_browser_request():
     assert "async function refreshFamilyNavigationPermissions(preloadedCodes=null)" in javascript
     assert "Array.isArray(selectedFamily?.permission_codes)?selectedFamily.permission_codes:null" in javascript
     assert "Array.isArray(family.permission_codes)?family.permission_codes:null" in javascript
+    permission_bootstrap = javascript.split("async function refreshFamilyNavigationPermissions(preloadedCodes=null){", 1)[1].split("\\nfunction setCompactWorkspaceMode", 1)[0]
+    assert "if(Array.isArray(preloadedCodes)){" in permission_bootstrap
+    assert 'currentFamilyPermissionCodes=new Set(preloadedCodes);' in permission_bootstrap
+    assert permission_bootstrap.index("if(Array.isArray(preloadedCodes)){") < permission_bootstrap.index('const result=await api("/families/"+selectedFamilyId+"/my-permissions");')
     assert 'preloadedResult&&Array.isArray(preloadedResult.families)?preloadedResult:await api("/families/mine")' in javascript
     assert "await loadFamilies(preloadedFamilies);" in javascript
     assert "await loadApp(result.access_token,familyBootstrap);" in javascript
