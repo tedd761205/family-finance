@@ -72,6 +72,121 @@ def _read_csv(raw: bytes):
     return headers, rows
 
 
+def _clean_pdf_cell(value: object) -> str:
+    return re.sub(r"\s+", " ", str(value or "").replace("\xa0", " ")).strip()[:500]
+
+
+def _read_pdf(raw: bytes):
+    if not raw:
+        raise HTTPException(status_code=422, detail="PDF 檔案不可為空")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="PDF 檔案不可超過 10 MB")
+    if not raw.startswith(b"%PDF-"):
+        raise HTTPException(status_code=415, detail="檔案內容不是有效的 PDF，請重新選擇對帳單")
+
+    try:
+        import pdfplumber
+    except ImportError as exc:
+        raise HTTPException(status_code=503, detail="PDF 讀取元件尚未安裝，請稍後再試") from exc
+
+    headers = None
+    source_rows = []
+    seen_rows = set()
+    try:
+        with pdfplumber.open(io.BytesIO(raw)) as pdf:
+            if not pdf.pages:
+                raise HTTPException(status_code=422, detail="PDF 沒有可讀取的頁面")
+            if len(pdf.pages) > 100:
+                raise HTTPException(status_code=413, detail="單一 PDF 最多支援 100 頁")
+
+            for page in pdf.pages:
+                tables = []
+                try:
+                    tables.extend(page.extract_tables() or [])
+                except Exception:
+                    pass
+                try:
+                    tables.extend(page.extract_tables(table_settings={
+                        "vertical_strategy": "text",
+                        "horizontal_strategy": "text",
+                    }) or [])
+                except Exception:
+                    pass
+
+                for table in tables:
+                    if not isinstance(table, list):
+                        continue
+                    header_index = None
+                    for index, candidate in enumerate(table[:8]):
+                        if not isinstance(candidate, list) or len(candidate) < 3:
+                            continue
+                        joined = " ".join(_clean_pdf_cell(cell).lower() for cell in candidate)
+                        score = sum((
+                            bool(re.search(r"日期|date|交易日|入帳日|交易時間", joined)),
+                            bool(re.search(r"金額|amount|支出|存入|扣款|借方|貸方|debit|credit|withdrawal|deposit", joined)),
+                            bool(re.search(r"摘要|說明|交易內容|商店|交易明細|description|memo|merchant|remarks", joined)),
+                        ))
+                        if score >= 2:
+                            header_index = index
+                            break
+                    if header_index is None:
+                        continue
+
+                    raw_headers = [_clean_pdf_cell(cell) for cell in table[header_index]]
+                    unique_headers = []
+                    used_headers = {}
+                    for index, value in enumerate(raw_headers):
+                        base = value or f"欄位{index + 1}"
+                        used_headers[base] = used_headers.get(base, 0) + 1
+                        unique_headers.append(base if used_headers[base] == 1 else f"{base}_{used_headers[base]}")
+
+                    if len(unique_headers) < 3:
+                        continue
+                    if headers is None:
+                        headers = unique_headers
+                    elif headers != unique_headers:
+                        continue
+
+                    for raw_row in table[header_index + 1:]:
+                        if not isinstance(raw_row, list):
+                            continue
+                        values = [_clean_pdf_cell(cell) for cell in raw_row[:len(headers)]]
+                        values.extend([""] * (len(headers) - len(values)))
+                        if not any(values):
+                            continue
+                        if values == headers:
+                            continue
+                        signature = tuple(values)
+                        if signature in seen_rows:
+                            continue
+                        seen_rows.add(signature)
+                        source_rows.append(dict(zip(headers, values)))
+                        if len(source_rows) > MAX_ROWS:
+                            raise HTTPException(status_code=413, detail=f"單一檔案最多匯入 {MAX_ROWS} 筆資料")
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="無法讀取此 PDF。請確認檔案未加密、未損毀，且內容可選取文字。") from exc
+
+    if not headers or not source_rows:
+        raise HTTPException(
+            status_code=422,
+            detail="未能從 PDF 擷取出銀行明細表格。目前支援可選取文字的電子 PDF；掃描影像版暫不支援 OCR，請改用銀行 CSV 或文字版 PDF。",
+        )
+    return headers, source_rows
+
+
+def _read_statement(raw: bytes, filename: str):
+    extension = (filename or "").lower().rsplit(".", 1)[-1]
+    if extension == "csv":
+        return _read_csv(raw)
+    if extension == "pdf":
+        return _read_pdf(raw)
+    raise HTTPException(status_code=415, detail="目前只支援 CSV 或 PDF 對帳單")
+
+
+
 def _parse_date(value: str) -> datetime:
     value = (value or "").strip()
     if not value:
@@ -185,7 +300,7 @@ def _check_batch_scope(batch: BankImportBatch, user: User, scope: str):
         raise HTTPException(status_code=404, detail="找不到此家庭匯入批次")
 
 
-@router.post("/inspect", summary="讀取 CSV 標題與範例資料，不建立匯入批次")
+@router.post("/inspect", summary="讀取 CSV/PDF 欄位與範例資料，不建立匯入批次")
 def inspect_csv(
     family_id: int = Query(..., gt=0),
     file: UploadFile = File(...),
@@ -193,14 +308,14 @@ def inspect_csv(
     db: Session = Depends(get_db),
 ):
     _authorize(db, current_user, family_id, "imports.create")
-    if not (file.filename or "").lower().endswith(".csv"):
-        raise HTTPException(status_code=415, detail="第一階段僅支援 CSV 檔案")
+    if not (file.filename or "").lower().endswith((".csv", ".pdf")):
+        raise HTTPException(status_code=415, detail="目前只支援 CSV 或 PDF 對帳單")
     raw = file.file.read(MAX_UPLOAD_BYTES + 1)
-    headers, rows = _read_csv(raw)
+    headers, rows = _read_statement(raw, file.filename)
     return {"success": True, "filename": _filename(file.filename), "headers": headers, "sample_rows": rows[:3], "total_rows": len(rows)}
 
 
-@router.post("/batches", status_code=status.HTTP_201_CREATED, summary="上傳並預覽銀行／信用卡 CSV")
+@router.post("/batches", status_code=status.HTTP_201_CREATED, summary="上傳並預覽銀行／信用卡 CSV/PDF")
 def create_import_batch(
     family_id: int = Query(..., gt=0),
     account_id: int = Query(..., gt=0),
@@ -219,8 +334,8 @@ def create_import_batch(
     for required in ("date", "amount", "description"):
         if not isinstance(mapping_data.get(required), str) or not mapping_data[required].strip():
             raise HTTPException(status_code=422, detail=f"請指定「{required}」欄位")
-    if not (file.filename or "").lower().endswith(".csv"):
-        raise HTTPException(status_code=415, detail="第一階段僅支援 CSV 檔案")
+    if not (file.filename or "").lower().endswith((".csv", ".pdf")):
+        raise HTTPException(status_code=415, detail="目前只支援 CSV 或 PDF 對帳單")
     account = db.query(Account).filter(
         Account.id == account_id, Account.family_id == family_id, Account.is_active.is_(True),
     ).first()
@@ -240,7 +355,7 @@ def create_import_batch(
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
     raw = file.file.read(MAX_UPLOAD_BYTES + 1)
-    headers, source_rows = _read_csv(raw)
+    headers, source_rows = _read_statement(raw, file.filename)
     mapped_values = [value.strip() for value in mapping_data.values() if isinstance(value, str) and value.strip()]
     selected_headers = set(mapped_values)
     if len(mapped_values) != len(selected_headers):
