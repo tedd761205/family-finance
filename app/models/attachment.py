@@ -44,7 +44,7 @@ class Attachment(Base):
             name="ck_attachments_exactly_one_parent",
         ),
         CheckConstraint(
-            "content_type IN ('image/jpeg', 'image/png', 'image/webp')",
+            "content_type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')",
             name="ck_attachments_allowed_content_type",
         ),
         CheckConstraint(
