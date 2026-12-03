@@ -15,6 +15,7 @@ from app.routers.bank_import import (
     _parse_type,
     _parse_account_import_type,
     _parse_mapped_amount,
+    _suggest_column_mapping,
     _read_csv,
     _read_pdf,
 )
@@ -63,6 +64,28 @@ def test_import_type_inference_respects_credit_card_balance_convention():
     # An explicitly mapped type from the statement takes precedence over inference.
     assert _parse_account_import_type("支出", True, "bank") == "expense"
     assert _parse_account_import_type("收入", False, "credit_card") == "income"
+
+
+def test_statement_column_suggestions_cover_common_taiwan_bank_headers():
+    headers = ["交易時間", "商店名稱", "借方金額", "貸方金額", "交易序號", "交易幣別"]
+    assert _suggest_column_mapping(headers) == {
+        "date": "交易時間",
+        "description": "商店名稱",
+        "debit_amount": "借方金額",
+        "credit_amount": "貸方金額",
+        "currency_code": "交易幣別",
+        "external_reference": "交易序號",
+    }
+
+
+def test_statement_column_suggestions_prefer_twd_over_foreign_currency_amount():
+    headers = ["消費日", "交易明細", "外幣金額/幣別", "新台幣金額", "外幣折算日"]
+    mapping = _suggest_column_mapping(headers)
+    assert mapping["date"] == "消費日"
+    assert mapping["description"] == "交易明細"
+    assert mapping["amount"] == "新台幣金額"
+    assert "外幣金額/幣別" not in mapping.values()
+    assert "外幣折算日" not in mapping.values()
 
 
 def test_import_fingerprint_is_stable_and_account_scoped():
@@ -219,6 +242,66 @@ def test_pdf_statement_reader_rebuilds_dbs_statement_from_positioned_text(monkey
     assert rows[0]["新台幣金額"] == "-305"
     assert rows[1]["消費明細（含消費地）"] == "源灃貿易有限公司 / TW New Taipei Ci"
     assert rows[1]["新台幣金額"] == "1,598"
+
+
+def test_pdf_statement_reader_rebuilds_generic_english_statement_columns(monkeypatch):
+    words = []
+
+    def add(text, x0, top, x1=None):
+        words.append({
+            "text": text,
+            "x0": x0,
+            "x1": x1 if x1 is not None else x0 + len(text) * 5,
+            "top": top,
+            "bottom": top + 8,
+        })
+
+    # A bank layout with an English multi-word date heading and split amounts.
+    for text, x0, x1 in [
+        ("Transaction", 50, 96), ("Date", 98, 119),
+        ("Description", 180, 255), ("Debit", 380, 405), ("Credit", 450, 480),
+    ]:
+        add(text, x0, 29, x1)
+    for text, x0, x1 in [
+        ("2026-11-30", 50, 100), ("Coffee Shop", 180, 230), ("125.00", 380, 415),
+    ]:
+        add(text, x0, 48, x1)
+    for text, x0, x1 in [
+        ("2026-12-01", 50, 100), ("Salary", 180, 220), ("35000.00", 450, 500),
+    ]:
+        add(text, x0, 60, x1)
+
+    class FakePage:
+        def extract_tables(self, table_settings=None):
+            return []
+
+        def extract_words(self, **kwargs):
+            return words
+
+    class FakePdf:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=lambda source: FakePdf()))
+    headers, rows = _read_pdf(b"%PDF-1.4 test fixture")
+
+    assert headers == ["Transaction Date", "Description", "Debit", "Credit"]
+    assert len(rows) == 2
+    assert rows[0]["Transaction Date"] == "2026-11-30"
+    assert rows[0]["Description"] == "Coffee Shop"
+    assert rows[0]["Debit"] == "125.00"
+    assert rows[1]["Credit"] == "35000.00"
+    assert _suggest_column_mapping(headers) == {
+        "date": "Transaction Date",
+        "description": "Description",
+        "debit_amount": "Debit",
+        "credit_amount": "Credit",
+    }
 
 
 def test_pdf_statement_reader_rejects_scanned_image_without_readable_table(monkeypatch):
