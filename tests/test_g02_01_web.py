@@ -145,7 +145,7 @@ def test_fresh_google_login_cannot_be_cancelled_by_stale_load_generation():
     load_app = javascript.split("async function loadApp(authenticatedToken=null,preloadedFamilies=null){", 1)[1].split("\\nfunction updateWorkspaceFamilyLabel", 1)[0]
     assert "const isFreshGoogleLogin=Boolean(authenticatedToken);" in load_app
     assert "if(!isFreshGoogleLogin && loadGeneration!==appLoadGeneration && token()!==requestToken){" in load_app
-    assert 'recordLoginTrace("families-request-start");' in load_app
+    assert 'recordLoginTrace(preloadedFamilies?"families-bootstrap-start":"families-request-start");' in load_app
     assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in load_app
     assert "if(isFreshGoogleLogin){" in load_app
     assert "currentUser=null;" in load_app
@@ -163,7 +163,7 @@ def test_fresh_google_login_skips_redundant_profile_request_before_family_loadin
     assert 'currentUser=await api("/auth/me");' in load_app
     assert load_app.index('recordLoginTrace("auth-me-skipped; fresh-google-token");') < load_app.index('await loadFamilies(preloadedFamilies);')
     assert 'notice("notice-app","帳戶驗證完成，正在讀取家庭清單…","success");' in load_app
-    assert 'recordLoginTrace("families-request-start");' in load_app
+    assert 'recordLoginTrace(preloadedFamilies?"families-bootstrap-start":"families-request-start");' in load_app
 
 def test_login_page_releases_new_app_js_cache_version():
     with TestClient(app) as client:
