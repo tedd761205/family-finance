@@ -4087,14 +4087,14 @@ $("export-schedule-form").addEventListener("submit",async event=>{
 
 /* G-03-01: staged bank statement CSV/PDF import */
 let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],selectedImportBatchId=null;
-const importFields=[["date","交易日期",true],["amount","金額",true],["description","交易說明",true],["type","交易類型",false],["currency_code","幣別",false],["external_reference","銀行交易序號",false]];
+const importFields=[["date","交易日期",true],["amount","單一金額欄位（選填）",false],["debit_amount","支出金額欄位（選填）",false],["credit_amount","收入金額欄位（選填）",false],["description","交易說明",true],["type","交易類型",false],["currency_code","幣別",false],["external_reference","銀行交易序號",false]];
 function renderImportMapping(){
  const host=$("bank-import-mapping");host.replaceChildren();
  for(const [key,label,required] of importFields){
   const wrap=document.createElement("label");wrap.className="field";wrap.textContent=label+(required?"（必填）":"（選填）");
   const select=document.createElement("select");select.dataset.importField=key;select.required=required;select.add(new Option(required?"請選擇欄位":"不使用",""));
   for(const header of importSourceHeaders)select.add(new Option(header,header));
-  const guesses={date:/date|日期|交易日|時間/i,amount:/amount|金額|交易金額|支出金額/i,description:/description|memo|摘要|說明|交易內容/i,type:/type|類型|收支|借貸/i,currency_code:/currency|幣別/i,external_reference:/reference|序號|交易序號|交易編號/i};
+  const guesses={date:/date|日期|交易日|時間/i,amount:/^(?!支出|收入|扣款|存入|借方|貸方).*(amount|金額)/i,debit_amount:/debit|支出|扣款|借方|提款/i,credit_amount:/credit|收入|存入|貸方|存款/i,description:/description|memo|摘要|說明|交易內容/i,type:/type|類型|收支|借貸/i,currency_code:/currency|幣別/i,external_reference:/reference|序號|交易序號|交易編號/i};
   const guess=importSourceHeaders.find(x=>guesses[key].test(x));if(guess)select.value=guess;
   wrap.append(select);host.append(wrap);
  }
@@ -4158,7 +4158,9 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
 $("bank-import-upload").addEventListener("click",async()=>{
  if(!importSourceFile||!$("bank-import-account").value){notice("bank-imports-notice","請先選擇帳戶及 CSV／PDF 檔案。","error");return;}
  const mapping={};for(const select of $("bank-import-mapping").querySelectorAll("select"))if(select.value)mapping[select.dataset.importField]=select.value;
- for(const key of ["date","amount","description"])if(!mapping[key]){notice("bank-imports-notice","日期、金額及交易說明欄位皆須指定。","error");return;}
+ for(const key of ["date","description"])if(!mapping[key]){notice("bank-imports-notice","日期及交易說明欄位皆須指定。","error");return;}
+ if(!mapping.amount&&!mapping.debit_amount&&!mapping.credit_amount){notice("bank-imports-notice","請指定單一金額欄位，或至少指定支出／收入其中一欄。","error");return;}
+ if(mapping.amount&&(mapping.debit_amount||mapping.credit_amount)){notice("bank-imports-notice","請使用單一金額欄位，或改用支出／收入分欄，不要混用。","error");return;}
  const form=new FormData();form.append("file",importSourceFile);form.append("mapping",JSON.stringify(mapping));
  $("bank-import-upload").disabled=true;
  try{const response=await fetch("/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
