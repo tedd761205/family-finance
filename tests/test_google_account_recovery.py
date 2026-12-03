@@ -14,6 +14,9 @@ class FakeResult:
     def scalar_one_or_none(self):
         return self.value
 
+    def all(self):
+        return self.value
+
 
 class FakeDB:
     def __init__(self, results):
@@ -67,7 +70,7 @@ def test_google_recovery_binds_verified_matching_email(monkeypatch):
         email="family@example.com",
         is_active=True,
     )
-    db = FakeDB([None, existing_user])
+    db = FakeDB([None, existing_user, []])
 
     result = auth.recover_existing_account_with_google(
         auth.GoogleLoginRequest(id_token="verified-google-token"),
