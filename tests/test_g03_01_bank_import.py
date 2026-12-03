@@ -1,7 +1,11 @@
 from datetime import timezone
 from decimal import Decimal
+import sys
+import types
+from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.routers.bank_import import (
@@ -10,6 +14,7 @@ from app.routers.bank_import import (
     _parse_date,
     _parse_type,
     _read_csv,
+    _read_pdf,
 )
 from main import app
 
@@ -80,3 +85,65 @@ def test_bank_import_routes_are_registered():
     )
     assert create_transactions["required"] is False
     assert create_transactions["schema"]["default"] is False
+
+
+
+def test_pdf_statement_reader_extracts_table_and_preserves_columns(monkeypatch):
+    class FakePage:
+        def extract_tables(self, table_settings=None):
+            return [[
+                ["交易日期", "交易摘要", "交易金額"],
+                ["2026/11/19", "便利商店", "-100"],
+                ["2026/11/20", "薪資", "30000"],
+            ]]
+
+    class FakePdf:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=lambda source: FakePdf()))
+    headers, rows = _read_pdf(b"%PDF-1.4 test fixture")
+    assert headers == ["交易日期", "交易摘要", "交易金額"]
+    assert rows == [
+        {"交易日期": "2026/11/19", "交易摘要": "便利商店", "交易金額": "-100"},
+        {"交易日期": "2026/11/20", "交易摘要": "薪資", "交易金額": "30000"},
+    ]
+
+
+def test_pdf_statement_reader_rejects_scanned_image_without_readable_table(monkeypatch):
+    class FakePage:
+        def extract_tables(self, table_settings=None):
+            return []
+
+    class FakePdf:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=lambda source: FakePdf()))
+    with pytest.raises(HTTPException, match="掃描影像版暫不支援 OCR"):
+        _read_pdf(b"%PDF-1.4 scanned fixture")
+
+
+def test_pdf_statement_reader_rejects_non_pdf_content():
+    with pytest.raises(HTTPException) as exc:
+        _read_pdf(b"not a PDF")
+    assert exc.value.status_code == 415
+
+
+def test_bank_import_workspace_advertises_csv_and_pdf_upload():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "static" / "index.html").read_text(encoding="utf-8")
+    script = (root / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'accept=".csv,text/csv,.pdf,application/pdf"' in html
+    assert "可選取文字的 PDF" in html
+    assert "已擷取 PDF 表格欄位" in script
