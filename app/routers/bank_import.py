@@ -404,13 +404,19 @@ def _parse_type(value: str, negative: bool) -> str:
     raise ValueError("交易類型只接受收入／支出或銀行常見借貸標示")
 
 
-def _parse_account_import_type(value: str, negative: bool, account_type: str) -> str:
+def _parse_account_import_type(
+    value: str,
+    negative: bool,
+    account_type: str,
+    single_amount_column: bool = True,
+) -> str:
     """Infer transaction direction using the selected account's balance convention."""
     if value and value.strip():
         return _parse_type(value, negative)
-    if account_type == "credit_card":
-        # A positive card statement charge increases debt; a negative payment/refund reduces it.
+    if account_type == "credit_card" and single_amount_column:
+        # A positive signed card charge increases debt; a negative payment/refund reduces it.
         return "income" if negative else "expense"
+    # Split debit/credit columns already express the transaction direction.
     return _parse_type("", negative)
 
 
@@ -562,6 +568,7 @@ def create_import_batch(
                 source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "",
                 negative,
                 account.account_type,
+                single_amount_column=bool(mapping_data.get("amount")),
             )
             parsed["currency"] = (source.get(mapping_data.get("currency_code", ""), "") if mapping_data.get("currency_code") else account.currency_code).strip().upper() or account.currency_code
             if not re.fullmatch(r"[A-Z]{3}", parsed["currency"]):
