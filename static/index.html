@@ -1244,6 +1244,7 @@
             event: eventName,
             page_id: pageId,
             page_age_ms: Math.round(performance.now()),
+            execution_mode: "main",
             viewport_width: window.innerWidth,
             viewport_height: window.innerHeight,
             visibility: document.visibilityState,
@@ -1279,6 +1280,18 @@
         };
 
         window.__familyFinanceReportLoginDiagnostic = stage => report("app-stage", { stage });
+        // This dedicated worker continues sending tiny liveness pings even if
+        // the page's main JavaScript thread becomes blocked after app startup.
+        let livenessWorker = null;
+        try {
+          livenessWorker = new Worker("/static/login-diagnostic-worker.js?v=20261203-01");
+          livenessWorker.postMessage({ type: "start", page_id: pageId });
+          window.addEventListener("pagehide", () => {
+            try { livenessWorker?.postMessage({ type: "stop" }); livenessWorker?.terminate(); } catch {}
+          }, { once: true });
+        } catch {
+          report("worker-unavailable");
+        }
         const describePointer = event => {
           const x = Math.round(event.clientX || 0);
           const y = Math.round(event.clientY || 0);
