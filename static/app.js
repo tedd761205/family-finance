@@ -218,7 +218,12 @@ async function loadApp(authenticatedToken=null,preloadedFamilies=null){
     if(pendingReceiptReturn){
       if(selectedFamilyId===pendingReceiptReturn.familyId){
         recordLoginTrace("receipt-return-transactions-start");
-        await showTransactions("receipt-return");
+        activeTransactionDiagnosticSource="receipt-return";
+        try{
+          await showTransactions();
+        }finally{
+          activeTransactionDiagnosticSource="";
+        }
         recordLoginTrace("receipt-return-transactions-done");
         if(!window.__familyReceiptPhotoReturned){
           const status=$("local-receipt-status");
@@ -350,6 +355,7 @@ init();
 let editingTransactionId = null;
 let editingTransactionOriginal = null;
 let transactionRows = [];
+let activeTransactionDiagnosticSource = "";
 
 let transactionTotal = 0;
 let transactionSummary = [];
@@ -509,7 +515,8 @@ function populateTransactionCategories(type, selectedId=null) {
   }
 }
 
-async function loadTransactionSupportData(diagnosticSource="") {
+async function loadTransactionSupportData() {
+  const diagnosticSource=activeTransactionDiagnosticSource;
   if(diagnosticSource)recordLoginTrace("receipt-return-support-start");
   const [accountResult,categoryResult]=await Promise.all([
     api("/accounts?family_id="+selectedFamilyId),
@@ -847,7 +854,8 @@ function renderTransactions() {
   }
 }
 
-async function loadTransactions(diagnosticSource="") {
+async function loadTransactions() {
+  const diagnosticSource=activeTransactionDiagnosticSource;
   if(!selectedFamilyId)return false;
   if(diagnosticSource)recordLoginTrace("receipt-return-list-request-start");
   $("clear-transaction-filters").disabled = !transactionFiltersActive();
@@ -933,15 +941,16 @@ async function loadMoreTransactions() {
   }
 }
 
-async function showTransactions(diagnosticSource="") {
+async function showTransactions() {
+  const diagnosticSource=activeTransactionDiagnosticSource;
   if(diagnosticSource)recordLoginTrace("receipt-return-transactions-enter");
   if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理收支紀錄。","error");return;}
   $("transactions-view").classList.remove("hidden");
   $("transactions-view").scrollIntoView({behavior:"smooth",block:"start"});
   try {
-    await loadTransactionSupportData(diagnosticSource);
+    await loadTransactionSupportData();
     if(diagnosticSource)recordLoginTrace("receipt-return-support-finished");
-    await loadTransactions(diagnosticSource);
+    await loadTransactions();
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-finished");
   } catch(error) {
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-error:"+String(error?.message||error).slice(0,60));
