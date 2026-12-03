@@ -170,7 +170,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261203-01" in page.text
+    assert "/static/app.js?v=20261203-02" in page.text
 
 def test_google_login_preloads_family_list_without_a_second_browser_request():
     with TestClient(app) as client:
@@ -178,6 +178,9 @@ def test_google_login_preloads_family_list_without_a_second_browser_request():
 
     assert "async function loadApp(authenticatedToken=null,preloadedFamilies=null)" in javascript
     assert "async function loadFamilies(preloadedResult=null)" in javascript
+    assert "async function refreshFamilyNavigationPermissions(preloadedCodes=null)" in javascript
+    assert "Array.isArray(selectedFamily?.permission_codes)?selectedFamily.permission_codes:null" in javascript
+    assert "Array.isArray(family.permission_codes)?family.permission_codes:null" in javascript
     assert 'preloadedResult&&Array.isArray(preloadedResult.families)?preloadedResult:await api("/families/mine")' in javascript
     assert "await loadFamilies(preloadedFamilies);" in javascript
     assert "await loadApp(result.access_token,familyBootstrap);" in javascript
@@ -197,6 +200,7 @@ def test_google_login_response_schema_carries_the_active_family_list():
                 "currency": "TWD",
                 "family_member_id": 34,
                 "status": "active",
+                "permission_codes": ["accounts.read", "transactions.read"],
             }
         ],
     )
@@ -206,6 +210,7 @@ def test_google_login_response_schema_carries_the_active_family_list():
     assert payload["total"] == 1
     assert payload["families"][0]["family_id"] == 12
     assert payload["families"][0]["family_member_id"] == 34
+    assert payload["families"][0]["permission_codes"] == ["accounts.read", "transactions.read"]
 
 
 def test_frontend_handles_session_and_family_loading_errors_safely():
@@ -232,7 +237,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261203-01" in page.text
+    assert "/static/app.js?v=20261203-02" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
