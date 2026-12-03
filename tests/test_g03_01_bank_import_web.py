@@ -39,6 +39,9 @@ def test_bank_import_ui_supports_required_and_optional_column_mapping():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
     assert '["date","交易日期",true]' in javascript
-    assert '["amount","金額",true]' in javascript
+    assert '["amount","單一金額欄位（選填）",false]' in javascript
+    assert '["debit_amount","支出金額欄位（選填）",false]' in javascript
+    assert '["credit_amount","收入金額欄位（選填）",false]' in javascript
+    assert "單一金額欄位，或至少指定支出／收入其中一欄" in javascript
     assert '["description","交易說明",true]' in javascript
     assert '["external_reference","銀行交易序號",false]' in javascript
