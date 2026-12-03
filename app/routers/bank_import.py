@@ -81,8 +81,11 @@ def _read_pdf(raw: bytes):
         raise HTTPException(status_code=422, detail="PDF 檔案不可為空")
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="PDF 檔案不可超過 10 MB")
-    if not raw.startswith(b"%PDF-"):
-        raise HTTPException(status_code=415, detail="檔案內容不是有效的 PDF，請重新選擇對帳單")
+    # PDF readers permit the header to appear within the first 1024 bytes.
+    # Keep the original byte stream so cross-reference offsets remain valid;
+    # pdfplumber/pdfminer performs the full structural validation below.
+    if raw[:1024].find(b"%PDF-") < 0:
+        raise HTTPException(status_code=415, detail="檔案前 1,024 個位元組內找不到 PDF 檔頭；請確認下載的是 PDF 對帳單，而不是網頁或其他格式。")
 
     try:
         import pdfplumber
