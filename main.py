@@ -184,6 +184,12 @@ async def receive_client_diagnostics(request: Request):
 
     record = {
         "event": safe_text(payload.get("event"), 32) or "unknown",
+        "page_id": safe_text(payload.get("page_id"), 64),
+        "page_age_ms": safe_number(payload.get("page_age_ms"), 3600000),
+        "execution_mode": safe_text(payload.get("execution_mode"), 16),
+        "session_token_present": payload.get("session_token_present") is True,
+        "load_generation": safe_number(payload.get("load_generation"), 1000000),
+        "active_loads": safe_text(payload.get("active_loads"), 200),
         "viewport_width": safe_number(payload.get("viewport_width")),
         "viewport_height": safe_number(payload.get("viewport_height")),
         "visibility": safe_text(payload.get("visibility"), 16),
