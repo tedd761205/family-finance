@@ -2,9 +2,16 @@
 let pageId = "";
 let pageStartedAt = 0;
 let timer = null;
+let heartbeatCount = 0;
+const MAX_HEARTBEATS = 18;
 
 function sendHeartbeat() {
-  if (!pageId) return;
+  if (!pageId || heartbeatCount >= MAX_HEARTBEATS) {
+    if (timer) clearInterval(timer);
+    timer = null;
+    return;
+  }
+  heartbeatCount += 1;
   const payload = {
     event: "worker-heartbeat",
     page_id: pageId,
@@ -39,6 +46,7 @@ self.addEventListener("message", event => {
   if (data.type === "start" && typeof data.page_id === "string") {
     pageId = data.page_id.slice(0, 64);
     pageStartedAt = Date.now();
+    heartbeatCount = 0;
     if (timer) clearInterval(timer);
     sendHeartbeat();
     timer = setInterval(sendHeartbeat, 5000);
