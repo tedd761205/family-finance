@@ -804,16 +804,16 @@
           <label class="field">選擇帳單／交易<select id="attachment-target-record"><option value="">請先選擇資料</option></select></label>
         </div>
         <div id="attachment-upload-panel" class="subpanel hidden">
-          <h3>上傳圖片附件</h3>
+          <h3>上傳附件（PDF／圖片）</h3>
           <form id="attachment-upload-form">
-            <label class="field">選擇圖片（JPEG、PNG、WebP，最大 10 MB）<input id="attachment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <label class="field">選擇附件（PDF、JPEG、PNG、WebP，最大 10 MB）<input id="attachment-file" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" required></label>
             <div class="form-actions"><button class="primary" id="attachment-upload-submit" type="submit">上傳附件</button></div>
           </form>
         </div>
         <div class="accounts-summary"><strong id="attachments-count">0 個附件</strong><span class="muted tiny">檔案採私有儲存；下載時會驗證 SHA-256 完整性。</span></div>
         <p id="attachments-loading" class="muted hidden">正在載入附件…</p>
         <div id="attachments-list" class="attachments-list"></div>
-        <div id="attachments-empty" class="empty-state hidden"><h3>目前沒有附件</h3><p class="muted">選擇一張帳單或一筆交易後，即可上傳圖片。</p></div>
+        <div id="attachments-empty" class="empty-state hidden"><h3>目前沒有附件</h3><p class="muted">選擇一張帳單或一筆交易後，即可上傳 PDF 或圖片。</p></div>
         <div id="ocr-result-panel" class="subpanel hidden">
           <div class="section-heading"><h3>OCR 辨識結果</h3><span class="tiny muted">請人工核對，確認不會自動寫入帳務</span></div>
           <p id="ocr-result-status" class="tiny muted"></p>
@@ -1344,7 +1344,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261203-05" defer></script>
+  <script src="/static/app.js?v=20261203-06" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
