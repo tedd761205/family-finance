@@ -116,6 +116,37 @@ def test_pdf_statement_reader_extracts_table_and_preserves_columns(monkeypatch):
     ]
 
 
+def test_pdf_statement_reader_accepts_pdf_header_after_leading_metadata(monkeypatch):
+    opened = {}
+
+    class FakePage:
+        def extract_tables(self, table_settings=None):
+            return [[
+                ["交易日期", "交易摘要", "交易金額"],
+                ["2026/11/19", "便利商店", "-100"],
+            ]]
+
+    class FakePdf:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_open(source):
+        opened["raw"] = source.read()
+        return FakePdf()
+
+    monkeypatch.setitem(sys.modules, "pdfplumber", types.SimpleNamespace(open=fake_open))
+    raw = b"\xef\xbb\xbf\n" + b"%PDF-1.4 test fixture"
+    headers, rows = _read_pdf(raw)
+    assert opened["raw"] == raw
+    assert headers == ["交易日期", "交易摘要", "交易金額"]
+    assert rows[0]["交易摘要"] == "便利商店"
+
+
 def test_pdf_statement_reader_rejects_scanned_image_without_readable_table(monkeypatch):
     class FakePage:
         def extract_tables(self, table_settings=None):
