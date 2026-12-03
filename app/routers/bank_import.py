@@ -76,27 +76,36 @@ def _clean_pdf_cell(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "").replace("\xa0", " ")).strip()[:500]
 
 
-def _read_dbs_positioned_rows(page):
-    """Rebuild DBS Taiwan credit-card statement rows from selectable text coordinates.
+def _normalize_statement_header(value: str) -> str:
+    return re.sub(r"[\s_\-:：/／()（）\[\]【】{}]+", "", (value or "").casefold())
 
-    DBS statements can expose the six column headings and transaction text as PDF
-    words without producing table rows in pdfplumber. This fallback uses the
-    stable visual columns on the statement page, and only activates when the
-    DBS-specific heading row is present.
-    """
-    extract_words = getattr(page, "extract_words", None)
-    if not callable(extract_words):
-        return None, []
-    try:
-        words = extract_words(
-            x_tolerance=1,
-            y_tolerance=3,
-            keep_blank_chars=False,
-            use_text_flow=False,
-        ) or []
-    except Exception:
-        return None, []
 
+def _classify_statement_header(value: str) -> str | None:
+    text = _normalize_statement_header(value)
+    if not text:
+        return None
+    if re.search(r"支出金額|借方金額|提款金額|扣款金額|debitamount|withdrawalamount|withdrawals?|outflow", text):
+        return "debit_amount"
+    if re.search(r"收入金額|貸方金額|存入金額|creditamount|depositamount|deposits?|inflow", text):
+        return "credit_amount"
+    if re.search(r"消費日|消費日期|交易日期|交易日|刷卡日|刷卡日期|入帳起息日|入帳日期|入帳日|記帳日期|起息日|交易時間|transactiondate|postingdate|valuedate|transactiontime|date", text):
+        return "date"
+    if re.search(r"新台幣金額|新臺幣金額|台幣金額|本幣金額|交易金額|消費金額|入帳金額|amount|金額", text):
+        if re.search(r"外幣|幣別|匯率|利率|額度|應繳|最低", text) and not re.search(r"新台幣|新臺幣|台幣|本幣|交易金額|消費金額|入帳金額", text):
+            return None
+        return "amount"
+    if re.search(r"消費明細|交易明細|交易摘要|交易說明|消費內容|交易內容|商店名稱|特店名稱|商戶名稱|交易對象|摘要|說明|description|merchant|payee|memo|narrative|particulars|remarks|details", text):
+        return "description"
+    if re.search(r"收支別|交易類型|交易類別|借貸別|debitcredit|transactiontype|type", text):
+        return "type"
+    if re.fullmatch(r"幣別|交易幣別|currency|currencycode|currencytype", text):
+        return "currency_code"
+    if re.search(r"交易序號|交易編號|交易代碼|授權碼|參考編號|reference|transactionid|transid|trace", text):
+        return "external_reference"
+    return None
+
+
+def _group_pdf_words_into_lines(words: list[dict]) -> list[dict]:
     lines = []
     for word in sorted(words, key=lambda item: (float(item.get("top", 0)), float(item.get("x0", 0)))):
         top = float(word.get("top", 0))
@@ -106,80 +115,213 @@ def _read_dbs_positioned_rows(page):
             line["top"] = sum(float(item.get("top", 0)) for item in line["words"]) / len(line["words"])
         else:
             lines.append({"top": top, "words": [word]})
+    return lines
 
-    header_line = None
+
+def _find_positioned_statement_layout(page):
+    """Detect a selectable-text statement header and calculate its visual columns."""
+    extract_words = getattr(page, "extract_words", None)
+    if not callable(extract_words):
+        return None
+    try:
+        words = extract_words(
+            x_tolerance=1,
+            y_tolerance=3,
+            keep_blank_chars=False,
+            use_text_flow=False,
+        ) or []
+    except Exception:
+        return None
+    lines = _group_pdf_words_into_lines(words)
+
     for line in lines:
-        text = "".join(str(item.get("text", "")) for item in line["words"])
-        if all(label in text for label in ("消費日", "入帳起息日", "消費明細", "新台幣金額")):
-            header_line = line
-            break
-    if header_line is None:
-        return None, []
+        ordered = sorted(line["words"], key=lambda item: float(item.get("x0", 0)))
+        groups = []
+        for word in ordered:
+            x0 = float(word.get("x0", 0))
+            x1 = float(word.get("x1", x0))
+            if groups and x0 - groups[-1]["x1"] <= 10:
+                groups[-1]["words"].append(word)
+                groups[-1]["x1"] = max(groups[-1]["x1"], x1)
+            else:
+                groups.append({"x0": x0, "x1": x1, "words": [word]})
 
-    headers = [
-        "消費日",
-        "入帳起息日",
-        "消費明細（含消費地）",
-        "外幣折算日",
-        "幣別金額/幣別",
-        "新台幣金額",
-    ]
-    date_pattern = re.compile(r"^\d{4}/\d{1,2}/\d{1,2}$")
-    amount_pattern = re.compile(r"^[+\-−]?\(?[\d,]+(?:\.\d+)?\)?$")
+        columns = []
+        for group in groups:
+            label = " ".join(str(item.get("text", "")).strip() for item in group["words"]).strip()
+            kind = _classify_statement_header(label)
+            if kind:
+                columns.append({
+                    "header": label,
+                    "kind": kind,
+                    "x0": group["x0"],
+                    "x1": group["x1"],
+                })
+
+        kinds = {column["kind"] for column in columns}
+        has_amount = bool(kinds.intersection({"amount", "debit_amount", "credit_amount"}))
+        if "date" not in kinds or "description" not in kinds or not has_amount:
+            continue
+
+        headers = []
+        used = {}
+        for column in columns:
+            base = column["header"] or f"欄位{len(headers) + 1}"
+            used[base] = used.get(base, 0) + 1
+            headers.append(base if used[base] == 1 else f"{base}_{used[base]}")
+        for index, column in enumerate(columns):
+            column["header"] = headers[index]
+            column["left"] = float("-inf") if index == 0 else (
+                columns[index - 1]["x1"] + column["x0"]
+            ) / 2
+            column["right"] = float("inf") if index == len(columns) - 1 else (
+                column["x1"] + columns[index + 1]["x0"]
+            ) / 2
+        return {"top": line["top"], "columns": columns, "headers": headers, "lines": lines}
+    return None
+
+
+def _looks_like_statement_date(value: str) -> bool:
+    value = (value or "").strip()
+    return bool(re.search(
+        r"(?<!\d)(?:20\d{2}[./-]\d{1,2}[./-]\d{1,2}|\d{2,3}[./-]\d{1,2}[./-]\d{1,2}|\d{8})(?!\d)",
+        value,
+    ))
+
+
+def _looks_like_statement_amount(value: str) -> bool:
+    normalized = (value or "").strip().replace(",", "").replace("−", "-")
+    normalized = re.sub(r"^(?:NT\$?|TWD|NTD|USD|EUR|JPY)\s*", "", normalized, flags=re.I)
+    normalized = re.sub(r"\s*(?:TWD|NTD|USD|EUR|JPY)$", "", normalized, flags=re.I)
+    if normalized.startswith("(") and normalized.endswith(")"):
+        normalized = normalized[1:-1]
+    return bool(re.fullmatch(r"[+-]?\d+(?:\.\d{1,4})?", normalized))
+
+
+def _read_positioned_statement_rows(page, layout: dict | None = None):
+    """Read rows using detected header positions, including pages without repeated headings."""
+    if layout is None:
+        layout = _find_positioned_statement_layout(page)
+    if layout is None:
+        return None, [], layout
+
+    extract_words = getattr(page, "extract_words", None)
+    if not callable(extract_words):
+        return layout["headers"], [], layout
+    try:
+        words = extract_words(
+            x_tolerance=1,
+            y_tolerance=3,
+            keep_blank_chars=False,
+            use_text_flow=False,
+        ) or []
+    except Exception:
+        return layout["headers"], [], layout
+
+    lines = _group_pdf_words_into_lines(words)
+    columns = layout["columns"]
     rows = []
     seen = set()
+    date_columns = [column for column in columns if column["kind"] == "date"]
+    amount_columns = [
+        column for column in columns
+        if column["kind"] in {"amount", "debit_amount", "credit_amount"}
+    ]
+    description_columns = [column for column in columns if column["kind"] == "description"]
 
     for line in lines:
-        if line["top"] <= header_line["top"] + 4:
+        if line["top"] <= layout["top"] + 4:
             continue
-        line_words = sorted(line["words"], key=lambda item: float(item.get("x0", 0)))
-        date_words = [
-            item for item in line_words
-            if float(item.get("x0", 0)) < 150
-            and date_pattern.fullmatch(str(item.get("text", "")).strip())
-        ]
-        purchase_dates = [item for item in date_words if float(item.get("x0", 0)) < 88]
-        posting_dates = [item for item in date_words if 88 <= float(item.get("x0", 0)) < 150]
-        if not purchase_dates or not posting_dates:
-            continue
+        cells = {header: [] for header in layout["headers"]}
+        for word in line["words"]:
+            x0 = float(word.get("x0", 0))
+            x1 = float(word.get("x1", x0))
+            center = (x0 + x1) / 2
+            for column in columns:
+                if column["left"] <= center < column["right"]:
+                    text = str(word.get("text", "")).strip()
+                    if text:
+                        cells[column["header"]].append(text)
+                    break
 
-        description = " ".join(
-            str(item.get("text", "")).strip()
-            for item in line_words
-            if 140 <= float(item.get("x0", 0)) < 360 and str(item.get("text", "")).strip()
-        ).strip()
-        amount_words = [
-            item for item in line_words
-            if float(item.get("x0", 0)) >= 515
-            and amount_pattern.fullmatch(str(item.get("text", "")).strip())
-        ]
-        if not description or not amount_words:
-            continue
-
-        def join_column(left, right):
-            return " ".join(
-                str(item.get("text", "")).strip()
-                for item in line_words
-                if left <= float(item.get("x0", 0)) < right and str(item.get("text", "")).strip()
-            ).strip()
-
-        amount = str(amount_words[-1].get("text", "")).strip().replace("−", "-")
-        row = {
-            headers[0]: str(purchase_dates[0].get("text", "")).strip(),
-            headers[1]: str(posting_dates[0].get("text", "")).strip(),
-            headers[2]: description,
-            headers[3]: join_column(360, 430),
-            headers[4]: join_column(430, 515),
-            headers[5]: amount,
+        values = {
+            column["header"]: " ".join(cells[column["header"]]).strip()
+            for column in columns
         }
-        signature = tuple(row.values())
-        if signature not in seen:
-            seen.add(signature)
-            rows.append(row)
-            if len(rows) > MAX_ROWS:
-                raise HTTPException(status_code=413, detail=f"單一檔案最多匯入 {MAX_ROWS} 筆資料")
+        has_date = any(_looks_like_statement_date(values.get(column["header"], "")) for column in date_columns)
+        has_amount = any(_looks_like_statement_amount(values.get(column["header"], "")) for column in amount_columns)
+        has_description = any(values.get(column["header"], "") for column in description_columns)
+        if not (has_date and has_amount and has_description):
+            continue
 
-    return headers, rows
+        row = {header: values.get(header, "") for header in layout["headers"]}
+        signature = tuple(row.values())
+        if signature in seen:
+            continue
+        seen.add(signature)
+        rows.append(row)
+        if len(rows) > MAX_ROWS:
+            raise HTTPException(status_code=413, detail=f"單一 PDF 最多支援 {MAX_ROWS} 筆資料")
+    return layout["headers"], rows, layout
+
+
+def _choose_statement_header(headers: list[str], aliases: tuple[str, ...], excluded: tuple[str, ...] = ()) -> str | None:
+    normalized = {header: _normalize_statement_header(header) for header in headers}
+    for alias in aliases:
+        for header in headers:
+            value = normalized[header]
+            if alias in value and not any(term in value for term in excluded):
+                return header
+    return None
+
+
+def _suggest_column_mapping(headers: list[str]) -> dict[str, str]:
+    """Suggest common Taiwan bank and card statement fields without storing user data."""
+    result = {}
+    used = set()
+
+    def take(key: str, aliases: tuple[str, ...], excluded: tuple[str, ...] = ()):
+        header = _choose_statement_header(headers, aliases, excluded)
+        if header and header not in used:
+            result[key] = header
+            used.add(header)
+
+    take("date", (
+        "消費日", "消費日期", "交易日期", "交易日", "刷卡日", "刷卡日期",
+        "transactiondate", "交易時間", "postingdate", "valuedate",
+        "入帳起息日", "入帳日期", "入帳日", "記帳日期", "起息日", "日期", "date",
+    ))
+    take("description", (
+        "消費明細", "交易明細", "交易摘要", "交易說明", "消費內容", "交易內容",
+        "商店名稱", "特店名稱", "商戶名稱", "交易對象", "description",
+        "merchant", "payee", "memo", "narrative", "particulars", "remarks", "details",
+        "摘要", "說明",
+    ))
+    take("debit_amount", (
+        "支出金額", "借方金額", "提款金額", "扣款金額",
+        "debitamount", "withdrawalamount", "withdrawal", "withdrawals", "outflow",
+        "支出", "借方", "扣款", "提款",
+    ))
+    take("credit_amount", (
+        "收入金額", "貸方金額", "存入金額", "creditamount",
+        "depositamount", "deposit", "deposits", "inflow", "收入", "貸方", "存入", "存款",
+    ))
+    if "debit_amount" not in result and "credit_amount" not in result:
+        take("amount", (
+            "新台幣金額", "新臺幣金額", "台幣金額", "本幣金額",
+            "twdamount", "transactionamount", "消費金額", "入帳金額", "交易金額",
+            "amount", "金額",
+        ), excluded=("外幣", "幣別", "匯率", "利率", "額度", "應繳", "最低"))
+    take("description", (
+        "商店", "特店", "摘要", "說明",
+    ))
+    take("type", ("收支別", "交易類型", "交易類別", "借貸別", "transactiontype", "debitcredit", "type", "收支", "借貸"))
+    take("currency_code", ("交易幣別", "currencycode", "currency", "幣別"), excluded=("金額",))
+    take("external_reference", (
+        "交易序號", "交易編號", "交易代碼", "授權碼", "參考編號",
+        "transactionid", "transid", "reference", "trace",
+    ))
+    return result
 
 
 def _read_pdf(raw: bytes):
@@ -273,22 +415,35 @@ def _read_pdf(raw: bytes):
                         if len(source_rows) > MAX_ROWS:
                             raise HTTPException(status_code=413, detail=f"單一檔案最多匯入 {MAX_ROWS} 筆資料")
 
-            # Some selectable-text statements (including DBS credit-card bills)
-            # have visual columns but no extractable table grid. Rebuild only
-            # when regular table extraction produced no data rows.
+            # Some selectable-text statements have visual columns but no
+            # extractable data grid. Detect columns from each statement's own
+            # heading row, then reuse that layout on following pages without headings.
             if not source_rows:
                 positioned_rows = []
                 positioned_headers = None
+                active_layout = None
+                positioned_seen = set()
                 for page in pdf.pages:
-                    page_headers, page_rows = _read_dbs_positioned_rows(page)
+                    detected_layout = _find_positioned_statement_layout(page)
+                    if detected_layout is not None:
+                        active_layout = detected_layout
+                    if active_layout is None:
+                        continue
+                    page_headers, page_rows, _ = _read_positioned_statement_rows(page, active_layout)
                     if page_rows:
                         if positioned_headers is None:
                             positioned_headers = page_headers
                         if page_headers == positioned_headers:
-                            positioned_rows.extend(page_rows)
+                            for row in page_rows:
+                                signature = tuple(row.get(header, "") for header in positioned_headers)
+                                if signature not in positioned_seen:
+                                    positioned_seen.add(signature)
+                                    positioned_rows.append(row)
+                                if len(positioned_rows) > MAX_ROWS:
+                                    raise HTTPException(status_code=413, detail=f"單一 PDF 最多支援 {MAX_ROWS} 筆資料")
                 if positioned_rows:
                     headers = positioned_headers
-                    source_rows = positioned_rows[:MAX_ROWS]
+                    source_rows = positioned_rows
 
     except HTTPException:
         raise
@@ -485,7 +640,14 @@ def inspect_csv(
         raise HTTPException(status_code=415, detail="目前只支援 CSV 或 PDF 對帳單")
     raw = file.file.read(MAX_UPLOAD_BYTES + 1)
     headers, rows = _read_statement(raw, file.filename)
-    return {"success": True, "filename": _filename(file.filename), "headers": headers, "sample_rows": rows[:3], "total_rows": len(rows)}
+    return {
+        "success": True,
+        "filename": _filename(file.filename),
+        "headers": headers,
+        "sample_rows": rows[:3],
+        "total_rows": len(rows),
+        "suggested_mapping": _suggest_column_mapping(headers),
+    }
 
 
 @router.post("/batches", status_code=status.HTTP_201_CREATED, summary="上傳並預覽銀行／信用卡 CSV/PDF")
