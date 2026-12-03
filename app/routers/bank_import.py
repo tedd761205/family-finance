@@ -404,6 +404,16 @@ def _parse_type(value: str, negative: bool) -> str:
     raise ValueError("交易類型只接受收入／支出或銀行常見借貸標示")
 
 
+def _parse_account_import_type(value: str, negative: bool, account_type: str) -> str:
+    """Infer transaction direction using the selected account's balance convention."""
+    if value and value.strip():
+        return _parse_type(value, negative)
+    if account_type == "credit_card":
+        # A positive card statement charge increases debt; a negative payment/refund reduces it.
+        return "income" if negative else "expense"
+    return _parse_type("", negative)
+
+
 def _fingerprint(account_id: int, transaction_date: datetime, transaction_type: str, amount: Decimal, currency: str, description: str, reference: str | None) -> str:
     if reference:
         source = [account_id, transaction_date.isoformat(), transaction_type, format(amount, "f"), currency, reference.strip().casefold()]
@@ -548,7 +558,11 @@ def create_import_batch(
         try:
             parsed["date"] = _parse_date(source.get(mapping_data["date"], ""))
             parsed["amount"], negative = _parse_mapped_amount(source, mapping_data)
-            parsed["type"] = _parse_type(source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "", negative)
+            parsed["type"] = _parse_account_import_type(
+                source.get(mapping_data.get("type", ""), "") if mapping_data.get("type") else "",
+                negative,
+                account.account_type,
+            )
             parsed["currency"] = (source.get(mapping_data.get("currency_code", ""), "") if mapping_data.get("currency_code") else account.currency_code).strip().upper() or account.currency_code
             if not re.fullmatch(r"[A-Z]{3}", parsed["currency"]):
                 raise ValueError("幣別必須為三個英文字母")
