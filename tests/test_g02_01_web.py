@@ -337,3 +337,22 @@ def test_login_diagnostic_inline_script_has_valid_line_breaks():
         "const value = output.textContent || status.textContent;\n"
         "            await navigator.clipboard.writeText(value);"
     ) in page.text
+
+
+def test_home_sets_google_popup_compatible_coop_policy():
+    with TestClient(app) as client:
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers.get("cross-origin-opener-policy") == "same-origin-allow-popups"
+
+
+def test_invoice_availability_is_only_checked_after_family_permissions_ready():
+    with TestClient(app) as client:
+        script = client.get("/static/invoice-csv-import.js").text
+        page = client.get("/")
+
+    assert 'window.addEventListener("family-finance:permissions-updated"' in script
+    assert "await refreshPersistenceAvailability();" in script
+    assert "    refreshPersistenceAvailability();" not in script
+    assert "/static/invoice-csv-import.js?v=20261203-8" in page.text
