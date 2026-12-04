@@ -1,6 +1,9 @@
 (() => {
   "use strict";
   const TESSERACT_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+  const PDFJS_VERSION = "6.5.438";
+  const PDFJS_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/pdf.mjs";
+  const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/pdf.worker.mjs";
   const LANGUAGE_PATH = "https://tessdata.projectnaptha.com/4.0.0";
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
   const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
@@ -8,6 +11,10 @@
   const MAX_ROWS = 5000;
   let workerPromise = null;
   let worker = null;
+  let pdfJsPromise = null;
+  const pdfDocuments = new WeakMap();
+  const MAX_PDF_PAGES = 12;
+  const MAX_PDF_PAGE_PIXELS = 4000000;
 
   function loadTesseract() {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -61,6 +68,156 @@
       });
     }
     return workerPromise;
+  }
+
+  async function loadPdfJs() {
+    if (!pdfJsPromise) {
+      pdfJsPromise = import(PDFJS_SRC).then(pdfjs => {
+        if (!pdfjs || typeof pdfjs.getDocument !== "function") {
+          throw new Error("PDF 本機讀取元件載入後無法啟動。");
+        }
+        pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
+        return pdfjs;
+      }).catch(error => {
+        pdfJsPromise = null;
+        throw new Error("無法下載 PDF 本機讀取元件，請確認網路後重試。");
+      });
+    }
+    return pdfJsPromise;
+  }
+
+  async function getPdfDocument(file) {
+    const cached = pdfDocuments.get(file);
+    if (cached) return cached;
+    const pdfjs = await loadPdfJs();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const loadingTask = pdfjs.getDocument({
+      data,
+      isEvalSupported: false,
+      enableXfa: false,
+      useWorkerFetch: true
+    });
+    const pdf = await loadingTask.promise;
+    pdfDocuments.set(file, pdf);
+    return pdf;
+  }
+
+  async function inspectPdf(file, onProgress) {
+    if (!file || !/\\.pdf$/i.test(file.name || "") ||
+        !/^application\\/pdf$/i.test(file.type || "") && !/\\.pdf$/i.test(file.name || "")) {
+      throw new Error("請選擇 PDF 檔案。");
+    }
+    if (file.size > MAX_FILE_BYTES) throw new Error("PDF 檔案不可超過 10 MB。");
+    onProgress?.({ stage: "pdf-inspect", message: "正在本機檢查 PDF 是否含可選取文字；原始 PDF 不會上傳。" });
+    let pdf = null;
+    try {
+      pdf = await getPdfDocument(file);
+      if (!pdf.numPages) throw new Error("PDF 沒有可讀取的頁面。");
+      if (pdf.numPages > 100) throw new Error("單一 PDF 最多檢查 100 頁。");
+      let totalCharacters = 0;
+      let pagesWithText = 0;
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        const pageCharacters = (content.items || []).reduce((sum, item) =>
+          sum + (typeof item.str === "string" ? item.str.replace(/\\s+/g, "").length : 0), 0);
+        totalCharacters += pageCharacters;
+        if (pageCharacters >= 8) pagesWithText += 1;
+        page.cleanup();
+      }
+      const requiredPages = Math.max(1, Math.ceil(pdf.numPages * 0.35));
+      const hasTextLayer = totalCharacters >= Math.max(40, pdf.numPages * 12) &&
+        pagesWithText >= requiredPages;
+      if (!hasTextLayer) {
+        // Keep the parsed document alive so recognizePdf can render it without
+        // parsing the same PDF a second time. The document is destroyed after OCR.
+        return { isScanned: true, pageCount: pdf.numPages, textCharacters: totalCharacters };
+      }
+      await pdf.destroy();
+      pdfDocuments.delete(file);
+      return { isScanned: false, pageCount: pdf.numPages, textCharacters: totalCharacters };
+    } catch (error) {
+      if (pdf) {
+        try { await pdf.destroy(); } catch {}
+        pdfDocuments.delete(file);
+      }
+      throw error;
+    }
+  }
+
+  async function canvasToPng(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error("無法將 PDF 頁面轉換成圖片，請重新下載 PDF 後再試。"));
+      }, "image/png");
+    });
+  }
+
+  async function recognizePdf(file, onProgress) {
+    if (!file || !/\\.pdf$/i.test(file.name || "")) throw new Error("請選擇 PDF 檔案。");
+    if (file.size > MAX_FILE_BYTES) throw new Error("PDF 檔案不可超過 10 MB。");
+    let pdf = null;
+    const pageImages = [];
+    try {
+      pdf = await getPdfDocument(file);
+      if (pdf.numPages > MAX_PDF_PAGES) {
+        throw new Error("掃描 PDF 一次最多辨識 12 頁；請先分割成較小的 PDF 再匯入。");
+      }
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        onProgress?.({
+          stage: "pdf-render",
+          message: "正在本機轉換 PDF 第 " + pageNumber + "/" + pdf.numPages + " 頁；原始 PDF 不會上傳。"
+        });
+        const page = await pdf.getPage(pageNumber);
+        const originalViewport = page.getViewport({ scale: 1 });
+        const originalPixels = originalViewport.width * originalViewport.height;
+        const scale = Math.min(2.2, Math.sqrt(MAX_PDF_PAGE_PIXELS / Math.max(1, originalPixels)));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("瀏覽器無法建立 PDF 頁面影像，請關閉其他分頁後再試。");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({
+          canvasContext: context,
+          viewport,
+          background: "#ffffff"
+        }).promise;
+        const blob = await canvasToPng(canvas);
+        if (blob.size > MAX_FILE_BYTES) {
+          throw new Error("PDF 第 " + pageNumber + " 頁轉成圖片後超過 10 MB，請降低掃描解析度或分割 PDF。");
+        }
+        pageImages.push(new File(
+          [blob],
+          (file.name || "存摺").replace(/\\.pdf$/i, "") + "-第" + pageNumber + "頁.png",
+          { type: "image/png" }
+        ));
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
+      }
+    } catch (error) {
+      if (pdf) {
+        try { await pdf.destroy(); } catch {}
+        pdfDocuments.delete(file);
+      }
+      throw error;
+    }
+    if (pdf) {
+      await pdf.destroy();
+      pdfDocuments.delete(file);
+    }
+    onProgress?.({ stage: "recognize", message: "PDF 頁面已在本機轉換完成，開始逐頁辨識。" });
+    const result = await recognize(pageImages, onProgress);
+    return {
+      ...result,
+      sourceFiles: [file.name || "存摺 PDF"],
+      sourceKind: "pdf",
+      pageCount: pageImages.length
+    };
   }
 
   function median(values) {
@@ -397,5 +554,5 @@
     };
   }
 
-  window.FamilyPassbookOcr = { recognize };
+  window.FamilyPassbookOcr = { recognize, inspectPdf, recognizePdf };
 })();
