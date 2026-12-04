@@ -209,7 +209,7 @@
     return String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
   }
 
-  function parseMoney(raw) {
+  function parseMoney(raw, allowZero = false) {
     let value = String(raw || "").replace(/\s+/g, "").replace(/[，,]/g, "");
     value = value.replace(/(?:NT\$?|TWD|NTD|元)/gi, "");
     if (!value || /^[-—–]+$/.test(value)) return null;
@@ -218,7 +218,7 @@
     const match = value.match(/[-+]?\d+(?:\.\d{1,2})?/);
     if (!match) return null;
     const amount = Math.abs(Number(match[0]));
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999) return null;
+    if (!Number.isFinite(amount) || (!allowZero && amount <= 0) || amount > 999999999999) return null;
     return { amount, negative };
   }
 
@@ -309,7 +309,7 @@
           row.amount = parsed.amount;
           row.type = type;
         }
-        const balance = parseMoney(cells.balance);
+        const balance = parseMoney(cells.balance, true);
         row.balance = balance ? (balance.negative ? -balance.amount : balance.amount) : null;
         row.confidence = line.words.length
           ? line.words.reduce((sum, word) => sum + (word.confidence ?? 0), 0) / line.words.length
