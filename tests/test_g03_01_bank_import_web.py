@@ -26,7 +26,11 @@ def test_bank_import_ui_defaults_to_statement_only_confirmation():
     assert 'id="bank-import-create-transactions"' in html
     assert 'data-import-mode="bank"' in html and 'data-import-mode="credit_card"' in html
     assert 'id="bank-import-card-confirm-note"' in html
+    assert 'id="bank-import-type-header"' in html
+    assert "這些提示不是正式會計分類" in html
     assert 'const createTransactions=!isCard&&$("bank-import-create-transactions").checked;' in javascript
+    assert "credit_card_entry" in javascript
+    assert '$("bank-import-type-header").textContent=isCard?"摘要初判":"類型";' in javascript
     assert "這份信用卡 PDF 是掃描影像版" in javascript
 
 

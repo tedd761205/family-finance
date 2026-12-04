@@ -4137,7 +4137,7 @@ function renderImportMapping(suggestedMapping={}){
  }
  const pre=document.createElement("pre");pre.className="import-sample-data";pre.textContent=JSON.stringify(importSourceSamples.slice(0,3),null,2);sample.append(pre);
  $("bank-import-mapping-guidance").textContent=bankImportMode==="credit_card"
-  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常代表消費／費用，負數可能是退款、繳款或其他折抵，請依摘要逐筆確認。此分頁只保存帳單明細供對帳，不建立正式收支。"
+  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常增加欠款，負數通常減少欠款。系統會依摘要關鍵字提示繳款、退款、手續費、分期或預借現金等性質，但只供人工核對，不代表正式會計分類。此分頁只保存帳單明細供對帳，不建立正式收支。"
   :"日期與交易說明為必填。金額可指定單一欄位；若銀行對帳單分成支出／收入兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。";
  $("bank-import-mapping-panel").classList.remove("hidden");
 }
@@ -4169,9 +4169,13 @@ async function loadBankImportBatch(id){
   const statusLabels={ready:"待確認",duplicate:"疑似重複，仍保留對帳",invalid:"格式錯誤",imported:"已匯入對帳",skipped:"已略過"};
   for(const row of result.rows||[]){
    const tr=document.createElement("tr");
-   const rowTypeLabel=bankImportMode==="credit_card"?(row.transaction_type==="expense"?"消費／費用":row.transaction_type==="income"?"退款／繳款折抵":"—"):(row.transaction_type==="income"?"收入":row.transaction_type==="expense"?"支出":"—");
-   for(const value of [row.row_number,row.transaction_date?new Date(row.transaction_date).toLocaleDateString("zh-TW"):"—",rowTypeLabel,row.amount?(row.amount+" "+(row.currency_code||"")):"—",row.description||"—",(statusLabels[row.status]||row.status)+(row.error_message?" · "+row.error_message:"")]){
-    const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+   const cardEntry=bankImportMode==="credit_card"?(row.credit_card_entry||null):null;
+   const rowTypeLabel=bankImportMode==="credit_card"?(cardEntry?.label||(row.transaction_type==="expense"?"消費／費用":row.transaction_type==="income"?"其他折抵（待確認）":"待確認")):(row.transaction_type==="income"?"收入":row.transaction_type==="expense"?"支出":"—");
+   const statusText=(statusLabels[row.status]||row.status)+(row.error_message?" · "+row.error_message:"");
+   const reviewText=cardEntry?.needs_review?cardEntry.hint:"";
+   const values=[row.row_number,row.transaction_date?new Date(row.transaction_date).toLocaleDateString("zh-TW"):"—",rowTypeLabel,row.amount?(row.amount+" "+(row.currency_code||"")):"—",row.description||"—",[statusText,reviewText].filter(Boolean).join(" · ")];
+   for(const value of values){
+    const td=document.createElement("td");td.textContent=String(value);if(cardEntry?.hint&&value===rowTypeLabel)td.title=cardEntry.hint;tr.append(td);
    }body.append(tr);
   }
   $("bank-import-confirm").textContent=bankImportMode==="credit_card"?"確認匯入信用卡明細":"確認匯入銀行明細";
@@ -4194,13 +4198,14 @@ const passbookPicker=$("bank-import-passbook-files");
 const passbookCamera=$("bank-import-passbook-camera");
 function updateBankImportModeUI(){
  const isCard=bankImportMode==="credit_card";
+ $("bank-import-type-header").textContent=isCard?"摘要初判":"類型";
  document.querySelectorAll(".bank-import-mode-tab").forEach(button=>{
   const active=button.dataset.importMode===bankImportMode;
   button.classList.toggle("active",active);
   button.setAttribute("aria-pressed",String(active));
  });
  $("bank-import-mode-description").textContent=isCard
-  ?"匯入信用卡消費與退款明細。請選擇信用卡帳戶，使用 CSV 或可選取文字的電子 PDF。掃描影像 PDF／照片目前不支援信用卡辨識。"
+  ?"匯入信用卡消費、退款、繳款與其他折抵明細。請選擇信用卡帳戶，使用 CSV 或可選取文字的電子 PDF。掃描影像 PDF／照片目前不支援信用卡辨識。"
   :"匯入銀行帳戶交易、存摺明細及定期存款紀錄。可使用 CSV、可選取文字的 PDF，或存摺掃描 PDF／照片。";
  $("bank-import-bank-mode-note").classList.toggle("hidden",isCard);
  $("bank-import-card-mode-note").classList.toggle("hidden",!isCard);
@@ -4209,7 +4214,7 @@ function updateBankImportModeUI(){
   ?"信用卡消費明細 CSV 或可選取文字的 PDF"
   :"銀行帳戶 CSV 或可選取文字的 PDF";
  $("bank-import-mapping-guidance").textContent=isCard
-  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常代表消費／費用，負數可能是退款、繳款或其他折抵，請依摘要逐筆確認。此分頁只保存帳單明細供對帳，不建立正式收支。"
+  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常增加欠款，負數通常減少欠款。系統會依摘要關鍵字提示繳款、退款、手續費、分期或預借現金等性質，但只供人工核對，不代表正式會計分類。此分頁只保存帳單明細供對帳，不建立正式收支。"
   :"日期與交易說明為必填。金額可指定單一欄位；若銀行對帳單分成支出／收入兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。";
  $("bank-import-create-transactions-wrap").classList.toggle("hidden",isCard);
  $("bank-import-card-confirm-note").classList.toggle("hidden",!isCard);
