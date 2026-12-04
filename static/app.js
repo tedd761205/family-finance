@@ -4127,6 +4127,7 @@ function renderImportMapping(suggestedMapping={}){
  }
  const sample=$("bank-import-sample");sample.replaceChildren();
  const title=document.createElement("p");title.className="tiny muted";title.textContent="檔案："+(importSourceFile?importSourceFile.name:"")+" · 完整辨識 "+importSourceTotalRows+" 筆明細 · 目前展示 "+importSourceSamples.length+" 筆樣本";sample.append(title);
+ const helper=document.createElement("p");helper.className="import-sample-help tiny muted";helper.textContent="以下只顯示前幾筆樣本，協助確認欄位是否對應正確；按「建立匯入預覽」後，才會載入完整明細供逐筆檢查。";sample.append(helper);
  if(passbookOcrSummary){
   const summary=document.createElement("p");summary.className="tiny muted";
   summary.textContent="本機 OCR 候選 "+passbookOcrSummary.totalRows+" 筆；辨識字詞 "+passbookOcrSummary.totalWords+" 個；低信心字詞 "+passbookOcrSummary.lowConfidenceWords+" 個。餘額連續性檢查 "+passbookOcrSummary.balanceChecks+" 組，異常 "+passbookOcrSummary.balanceMismatches+" 組。原始照片未上傳，餘額不會匯入交易。";
@@ -4135,7 +4136,26 @@ function renderImportMapping(suggestedMapping={}){
    const item=document.createElement("p");item.className="tiny muted";item.textContent="辨識提醒："+warning;sample.append(item);
   }
  }
- const pre=document.createElement("pre");pre.className="import-sample-data";pre.textContent=JSON.stringify(importSourceSamples.slice(0,3),null,2);sample.append(pre);
+ const sampleList=document.createElement("div");sampleList.className="import-sample-list";sampleList.setAttribute("aria-label","明細辨識樣本");
+ const sampleRows=importSourceSamples.slice(0,3);
+ if(!sampleRows.length){
+  const empty=document.createElement("p");empty.className="tiny muted";empty.textContent="目前沒有可展示的樣本資料，請檢查檔案內容或重新讀取。";sampleList.append(empty);
+ }
+ sampleRows.forEach((row,index)=>{
+  const card=document.createElement("article");card.className="import-sample-card";
+  const heading=document.createElement("h5");heading.className="import-sample-card-heading";heading.textContent="樣本 "+(index+1);card.append(heading);
+  const fields=document.createElement("dl");fields.className="import-sample-fields";
+  for(const header of importSourceHeaders){
+   const field=document.createElement("div");field.className="import-sample-field";
+   const label=document.createElement("dt");label.textContent=header;
+   const value=document.createElement("dd");
+   const rawValue=row&&Object.prototype.hasOwnProperty.call(row,header)?row[header]:"";
+   value.textContent=rawValue===null||rawValue===undefined||String(rawValue).trim()===""?"—":String(rawValue);
+   field.append(label,value);fields.append(field);
+  }
+  card.append(fields);sampleList.append(card);
+ });
+ sample.append(sampleList);
  $("bank-import-mapping-guidance").textContent=bankImportMode==="credit_card"
   ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常增加欠款，負數通常減少欠款。系統會依摘要關鍵字提示繳款、退款、手續費、分期或預借現金等性質，但只供人工核對，不代表正式會計分類。此分頁只保存帳單明細供對帳，不建立正式收支。"
   :"日期與交易說明為必填。金額可指定單一欄位；若銀行對帳單分成支出／收入兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。";
