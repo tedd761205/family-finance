@@ -139,7 +139,7 @@
         if (pageCharacters >= 8) pagesWithText += 1;
         page.cleanup();
       }
-      const requiredPages = Math.max(1, Math.ceil(pdf.numPages * 0.35));
+      const requiredPages = Math.max(1, Math.ceil(pdf.numPages * 0.8));
       const hasTextLayer = totalCharacters >= Math.max(40, pdf.numPages * 12) &&
         pagesWithText >= requiredPages;
       if (!hasTextLayer) {
