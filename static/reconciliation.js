@@ -164,7 +164,7 @@
         makeText("p","tiny muted","第 "+row.row_number+" 列 · "+dateLabel(row.transaction_date)+" · "+entryLabel+" · "+(row.external_reference||"無對帳序號"))
       );
       if(row.credit_card_entry?.needs_review){
-        card.append(makeText("p","tiny muted reconciliation-credit-card-warning",row.credit_card_entry.hint+"；請先核對原始帳單，再決定是否手動配對。"));
+        identity.append(makeText("p","tiny muted reconciliation-credit-card-warning",row.credit_card_entry.hint+"；請先核對原始帳單，再決定是否手動配對。"));
       }
       const amount=makeText("strong","reconciliation-row-amount",money(row.amount,row.currency_code));
       top.append(identity,amount);
