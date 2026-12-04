@@ -120,6 +120,9 @@ def test_scanned_pdf_is_inspected_and_ocr_processed_in_browser_only():
     assert "page.render({" in ocr_script
     assert "MAX_PDF_PAGES = 12" in ocr_script
     assert "isEvalSupported: false" in ocr_script
+    assert "async function destroyPdfDocument(file)" in ocr_script
+    assert "await task.destroy()" in ocr_script
+    assert "pdf.destroy()" not in ocr_script
     assert "fetch(" not in ocr_script
     assert "XMLHttpRequest" not in ocr_script
     assert "inspectPdf(normalFile" in app_script
