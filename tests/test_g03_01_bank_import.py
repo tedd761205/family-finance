@@ -86,7 +86,7 @@ def test_credit_card_entry_classifier_distinguishes_payment_refund_and_other_cre
 def test_credit_card_payment_keyword_requires_a_clear_payment_phrase():
     generic_merchant = _classify_credit_card_entry("PAYMENT GATEWAY COFFEE SHOP", "expense")
     payment_received = _classify_credit_card_entry("PAYMENT RECEIVED - THANK YOU", "income")
-    automatic_payment = _classify_credit_card_entry("AUTOMATIC PAYMENT", "income")
+    automatic_payment = _classify_credit_card_entry("AUTOPAY", "income")
 
     assert generic_merchant["kind"] == "charge"
     assert payment_received["kind"] == "payment"
