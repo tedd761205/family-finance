@@ -21,7 +21,7 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert 'id="einvoice-csv-view"' in page.text
     assert 'id="close-einvoice-csv"' in page.text
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
-    assert "/static/app.js?v=20261204-02" in page.text
+    assert "/static/app.js?v=20261204-03" in page.text
     assert "/static/invoice-csv-import.js?v=" in page.text
     assert "/static/invoice-csv-import.css?v=20261130-5" in page.text
 
