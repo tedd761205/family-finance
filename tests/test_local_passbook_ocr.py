@@ -17,7 +17,7 @@ def test_passbook_photo_import_is_available_inside_bank_import_workspace():
     assert 'capture="environment"' in page.text
     assert 'id="bank-import-passbook-files"' in page.text
     assert 'multiple' in page.text
-    assert '/static/local-passbook-ocr.js?v=20261204-01' in page.text
+    assert '/static/local-passbook-ocr.js?v=20261204-02' in page.text
     assert "照片不會上傳" in page.text or "原始照片不會上傳" in page.text
 
 
