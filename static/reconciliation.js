@@ -158,10 +158,14 @@
       top.className="reconciliation-row-top";
       const identity=document.createElement("div");
       identity.className="reconciliation-row-identity";
+      const entryLabel=row.credit_card_entry?.label||(row.transaction_type==="expense"?"支出":"收入");
       identity.append(
         makeText("strong",null,row.description||"（無交易說明）"),
-        makeText("p","tiny muted","第 "+row.row_number+" 列 · "+dateLabel(row.transaction_date)+" · "+(row.transaction_type==="expense"?"支出":"收入")+" · "+(row.external_reference||"無銀行序號"))
+        makeText("p","tiny muted","第 "+row.row_number+" 列 · "+dateLabel(row.transaction_date)+" · "+entryLabel+" · "+(row.external_reference||"無對帳序號"))
       );
+      if(row.credit_card_entry?.needs_review){
+        card.append(makeText("p","tiny muted reconciliation-credit-card-warning",row.credit_card_entry.hint+"；請先核對原始帳單，再決定是否手動配對。"));
+      }
       const amount=makeText("strong","reconciliation-row-amount",money(row.amount,row.currency_code));
       top.append(identity,amount);
       const meta=document.createElement("div");
@@ -205,7 +209,7 @@
             detail.className="reconciliation-candidate-info";
             detail.append(
               makeText("strong",null,candidate.description||("交易 #"+candidate.transaction_id)),
-              makeText("p","tiny muted",dateLabel(candidate.transaction_date)+" · "+money(candidate.amount,candidate.currency_code)+" · "+candidate.score+" 分 · "+({high:"高信心",medium:"中信心",low:"低信心"}[candidate.confidence]||candidate.confidence))
+              makeText("p","tiny muted",dateLabel(candidate.transaction_date)+" · "+money(candidate.amount,candidate.currency_code)+" · "+(candidate.source_label?candidate.source_label+" · ":"")+candidate.score+" 分 · "+({high:"高信心",medium:"中信心",low:"低信心"}[candidate.confidence]||candidate.confidence))
             );
             detail.append(makeText("p","tiny muted",(candidate.reasons||[]).join("；")));
             appendInvoicePaymentContext(detail,candidate);
@@ -215,7 +219,9 @@
           }
           card.append(group);
         }else{
-          card.append(makeText("p","tiny muted","目前沒有自動比對建議；可搜尋家庭帳務，或先保留待核對。"));
+          card.append(makeText("p","tiny muted",row.credit_card_entry?.kind==="other_credit"||row.credit_card_entry?.kind==="unknown"
+            ?"此筆折抵摘要無法可靠區分繳款或退款，因此不提供自動候選；請先核對原始帳單，再手動搜尋家庭帳務。"
+            :"目前沒有自動比對建議；可搜尋家庭帳務，或先保留待核對。"));
         }
         if(Number(row.remaining_amount)>0){
           const manualHost=document.createElement("div");
