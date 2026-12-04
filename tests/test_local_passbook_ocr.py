@@ -17,7 +17,7 @@ def test_passbook_photo_import_is_available_inside_bank_import_workspace():
     assert 'capture="environment"' in page.text
     assert 'id="bank-import-passbook-files"' in page.text
     assert 'multiple' in page.text
-    assert '/static/local-passbook-ocr.js?v=20261204-02' in page.text
+    assert '/static/local-passbook-ocr.js?v=20261204-03' in page.text
     assert "照片不會上傳" in page.text or "原始照片不會上傳" in page.text
 
 
@@ -47,7 +47,7 @@ def test_passbook_photo_rows_reuse_staged_import_preview_and_manual_confirmation
         ocr_script = client.get("/static/local-passbook-ocr.js").text
 
     assert 'window.FamilyPassbookOcr.recognize(passbookFiles' in app_script
-    assert 'new File([result.csv],"存摺照片辨識.csv"' in app_script
+    assert 'const csvName=passbookSourceKind==="pdf"?"存摺PDF本機辨識.csv":"存摺照片辨識.csv";' in app_script
     assert '"/imports/inspect?family_id="' in app_script
     assert '"/imports/batches?family_id="' in app_script
     assert "原始照片未上傳" in app_script
@@ -112,7 +112,7 @@ def test_scanned_pdf_is_inspected_and_ocr_processed_in_browser_only():
         ocr_script = client.get("/static/local-passbook-ocr.js").text
         app_script = client.get("/static/app.js").text
 
-    assert "pdfjs-dist@" + "6.5.438" in ocr_script
+    assert 'const PDFJS_VERSION = "6.5.438"' in ocr_script
     assert "pdf.worker.mjs" in ocr_script
     assert "async function inspectPdf(file, onProgress)" in ocr_script
     assert "async function recognizePdf(file, onProgress)" in ocr_script
