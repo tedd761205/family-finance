@@ -119,6 +119,77 @@ def _row_state(
     return result
 
 
+def _credit_card_statement_summary(
+    db: Session,
+    family_id: int,
+    batch_id: int,
+    start_utc: datetime,
+    end_utc: datetime,
+    currency_code: str,
+) -> dict:
+    """以已確認匯入列產生唯讀分類摘要；不建立或修改正式交易。"""
+    rows = db.query(
+        BankImportRow.transaction_type,
+        BankImportRow.amount,
+        BankImportRow.description,
+    ).filter(
+        BankImportRow.family_id == family_id,
+        BankImportRow.batch_id == batch_id,
+        BankImportRow.status.in_(["imported", "duplicate"]),
+        BankImportRow.transaction_date >= start_utc,
+        BankImportRow.transaction_date < end_utc,
+    ).order_by(BankImportRow.row_number.asc()).all()
+
+    labels = {
+        "charge": "消費／一般支出",
+        "installment": "分期款",
+        "cash_advance": "預借現金",
+        "fee": "手續費／年費／利息",
+        "payment": "繳款／自動扣繳",
+        "refund": "退款／退刷",
+        "needs_review": "待確認（不明折抵／方向不符）",
+    }
+    totals = {
+        kind: {"count": 0, "amount": Decimal("0")}
+        for kind in labels
+    }
+    expense_total = Decimal("0")
+    income_total = Decimal("0")
+
+    for row in rows:
+        amount = row.amount or Decimal("0")
+        if row.transaction_type == "expense":
+            expense_total += amount
+        elif row.transaction_type == "income":
+            income_total += amount
+
+        entry = classify_credit_card_entry(row.description, row.transaction_type)
+        kind = "needs_review" if entry["needs_review"] else entry["kind"]
+        if kind not in totals:
+            kind = "needs_review"
+        totals[kind]["count"] += 1
+        totals[kind]["amount"] += amount
+
+    categories = [
+        {
+            "kind": kind,
+            "label": labels[kind],
+            "count": values["count"],
+            "amount": str(values["amount"]),
+        }
+        for kind, values in totals.items()
+        if values["count"]
+    ]
+    return {
+        "currency_code": currency_code,
+        "row_count": len(rows),
+        "expense_total": str(expense_total),
+        "income_total": str(income_total),
+        "net_change": str(expense_total - income_total),
+        "categories": categories,
+    }
+
+
 def _credit_card_transaction_matches_entry(
     entry: dict | None,
     transaction: Transaction,
@@ -591,6 +662,13 @@ def get_reconciliation_session(
         "success": True,
         "session": _session_summary(session),
         "total_rows": total_rows,
+        "credit_card_summary": (
+            _credit_card_statement_summary(
+                db, family_id, session.source_batch_id, start_utc, end_utc,
+                session.currency_code,
+            )
+            if account_type == "credit_card" else None
+        ),
         "rows": row_items,
         "pagination": {"skip": skip, "limit": limit},
     }
