@@ -3276,3 +3276,12 @@ body.invoice-camera-open{overflow:hidden}
 @media (prefers-reduced-motion: reduce) {
   .workspace-back-to-top { transition: none; }
 }
+
+/* The transaction page already has its own sticky quick-add bar below workspace shortcuts. */
+@media (max-width: 760px) {
+  #app-view.workspace-mode > #transactions-view > .accounts-heading {
+    position: relative;
+    top: auto;
+    scroll-margin-top: 18px;
+  }
+}
