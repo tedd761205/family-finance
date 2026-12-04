@@ -15,6 +15,7 @@ from app.routers.bank_import import (
     _parse_type,
     _parse_account_import_type,
     _parse_mapped_amount,
+    _classify_credit_card_entry,
     _suggest_column_mapping,
     _read_csv,
     _read_pdf,
@@ -64,6 +65,52 @@ def test_import_type_inference_respects_credit_card_balance_convention():
     # An explicitly mapped type from the statement takes precedence over inference.
     assert _parse_account_import_type("支出", True, "bank") == "expense"
     assert _parse_account_import_type("收入", False, "credit_card") == "income"
+
+
+def test_credit_card_entry_classifier_distinguishes_payment_refund_and_other_credits():
+    payment = _classify_credit_card_entry("ATM/網路繳款/本行帳戶繳款", "income")
+    refund = _classify_credit_card_entry("ONLINE STORE 退款/退貨", "income")
+    other = _classify_credit_card_entry("帳單折抵調整", "income")
+
+    assert payment["kind"] == "payment"
+    assert payment["label"] == "繳款／自動扣繳"
+    assert payment["needs_review"] is False
+    assert refund["kind"] == "refund"
+    assert refund["label"] == "退款／退刷"
+    assert refund["needs_review"] is False
+    assert other["kind"] == "other_credit"
+    assert other["needs_review"] is True
+    assert "無法只靠摘要判斷" in other["hint"]
+
+
+def test_credit_card_entry_classifier_identifies_fees_installments_and_cash_advance():
+    fee = _classify_credit_card_entry("國外交易服務費", "expense")
+    installment = _classify_credit_card_entry("家電分期第 03 期", "expense")
+    advance = _classify_credit_card_entry("預借現金", "expense")
+
+    assert fee["kind"] == "fee"
+    assert fee["label"] == "手續費／年費／利息"
+    assert installment["kind"] == "installment"
+    assert installment["label"] == "分期款"
+    assert advance["kind"] == "cash_advance"
+    assert advance["label"] == "預借現金"
+
+
+def test_credit_card_entry_classifier_flags_direction_conflicts_without_changing_direction():
+    conflict = _classify_credit_card_entry("網路繳款", "expense")
+    assert conflict["kind"] == "payment"
+    assert conflict["needs_review"] is True
+    assert "方向不一致" in conflict["hint"]
+    assert conflict["label"] == "繳款／自動扣繳"
+
+
+def test_credit_card_entry_classifier_keeps_unclassified_charges_broad_and_reviewable():
+    charge = _classify_credit_card_entry("ABC STORE TAIPEI", "expense")
+    unknown = _classify_credit_card_entry("外幣折抵", None)
+    assert charge["kind"] == "charge"
+    assert charge["label"] == "消費／費用（摘要未細分）"
+    assert unknown["kind"] == "unknown"
+    assert unknown["needs_review"] is True
 
 
 def test_statement_column_suggestions_cover_common_taiwan_bank_headers():
