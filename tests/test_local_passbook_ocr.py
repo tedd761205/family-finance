@@ -117,6 +117,7 @@ def test_scanned_pdf_is_inspected_and_ocr_processed_in_browser_only():
     assert "async function inspectPdf(file, onProgress)" in ocr_script
     assert "async function recognizePdf(file, onProgress)" in ocr_script
     assert "page.getTextContent()" in ocr_script
+    assert "Math.ceil(pdf.numPages * 0.8)" in ocr_script
     assert "page.render({" in ocr_script
     assert "MAX_PDF_PAGES = 12" in ocr_script
     assert "isEvalSupported: false" in ocr_script
