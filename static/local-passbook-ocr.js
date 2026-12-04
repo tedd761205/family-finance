@@ -13,6 +13,7 @@
   let worker = null;
   let pdfJsPromise = null;
   const pdfDocuments = new WeakMap();
+  const pdfLoadingTasks = new WeakMap();
   const MAX_PDF_PAGES = 12;
   const MAX_PDF_PAGE_PIXELS = 4000000;
 
@@ -97,9 +98,23 @@
       enableXfa: false,
       useWorkerFetch: true
     });
-    const pdf = await loadingTask.promise;
-    pdfDocuments.set(file, pdf);
-    return pdf;
+    pdfLoadingTasks.set(file, loadingTask);
+    try {
+      const pdf = await loadingTask.promise;
+      pdfDocuments.set(file, pdf);
+      return pdf;
+    } catch (error) {
+      try { await loadingTask.destroy(); } catch {}
+      pdfLoadingTasks.delete(file);
+      throw error;
+    }
+  }
+
+  async function destroyPdfDocument(file) {
+    const loadingTask = pdfLoadingTasks.get(file);
+    if (loadingTask) await loadingTask.destroy();
+    pdfLoadingTasks.delete(file);
+    pdfDocuments.delete(file);
   }
 
   async function inspectPdf(file, onProgress) {
@@ -132,13 +147,11 @@
         // parsing the same PDF a second time. The document is destroyed after OCR.
         return { isScanned: true, pageCount: pdf.numPages, textCharacters: totalCharacters };
       }
-      await pdf.destroy();
-      pdfDocuments.delete(file);
+      await destroyPdfDocument(file);
       return { isScanned: false, pageCount: pdf.numPages, textCharacters: totalCharacters };
     } catch (error) {
       if (pdf) {
-        try { await pdf.destroy(); } catch {}
-        pdfDocuments.delete(file);
+        try { await destroyPdfDocument(file); } catch {}
       }
       throw error;
     }
@@ -200,15 +213,11 @@
       }
     } catch (error) {
       if (pdf) {
-        try { await pdf.destroy(); } catch {}
-        pdfDocuments.delete(file);
+        try { await destroyPdfDocument(file); } catch {}
       }
       throw error;
     }
-    if (pdf) {
-      await pdf.destroy();
-      pdfDocuments.delete(file);
-    }
+    if (pdf) await destroyPdfDocument(file);
     onProgress?.({ stage: "recognize", message: "PDF 頁面已在本機轉換完成，開始逐頁辨識。" });
     const result = await recognize(pageImages, onProgress);
     return {
