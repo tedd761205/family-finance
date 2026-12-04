@@ -122,6 +122,50 @@
       host.append(card);
     }
   }
+  function renderCreditCardSummary(summary){
+    const host=el("reconciliation-credit-card-summary");
+    if(!host)return;
+    host.replaceChildren();
+    host.classList.toggle("hidden",!summary);
+    if(!summary)return;
+
+    host.append(
+      makeText("h4",null,"信用卡帳單分類合計"),
+      makeText("p","tiny muted","涵蓋本次對帳期間全部匯入明細，不受下方明細分頁影響。分類僅供人工核對；收支方向沿用匯入資料，摘要不明或方向不一致的項目會列為待確認。")
+    );
+
+    const currency=summary.currency_code||activeReconciliationSession?.currency_code||"TWD";
+    const totals=document.createElement("div");
+    totals.className="reconciliation-credit-card-summary-totals";
+    const metrics=[
+      ["增加欠款（支出方向）",summary.expense_total],
+      ["減少欠款（收入方向）",summary.income_total],
+      ["淨變動（支出－收入）",summary.net_change]
+    ];
+    for(const [label,value] of metrics){
+      const card=document.createElement("div");
+      card.className="reconciliation-credit-card-summary-total";
+      card.append(
+        makeText("span","tiny muted",label),
+        makeText("strong",null,money(value,currency))
+      );
+      totals.append(card);
+    }
+
+    const categories=document.createElement("div");
+    categories.className="reconciliation-credit-card-summary-categories";
+    for(const item of summary.categories||[]){
+      const card=document.createElement("div");
+      card.className="reconciliation-credit-card-summary-item"+(item.kind==="needs_review"?" is-review":"");
+      card.append(
+        makeText("span","tiny muted",item.label+" · "+item.count+" 筆"),
+        makeText("strong",null,money(item.amount,currency))
+      );
+      categories.append(card);
+    }
+    host.append(totals,categories);
+  }
+
   function renderSessionActions(session,report){
     const host=el("reconciliation-session-actions");
     host.replaceChildren();
@@ -472,6 +516,7 @@
       el("reconciliation-detail-title").textContent="對帳工作階段 #"+activeReconciliationSession.id;
       el("reconciliation-detail-subtitle").textContent="帳戶 #"+activeReconciliationSession.account_id+" · "+dateLabel(activeReconciliationSession.period_start)+" 至 "+dateLabel(activeReconciliationSession.period_end)+" · "+activeReconciliationSession.currency_code;
       renderKpis(activeReconciliationSession,activeReconciliationRows);
+      renderCreditCardSummary(result.credit_card_summary);
       renderReconciliationRows(activeReconciliationRows);
       await loadReconciliationAdvanced(sessionId);
       el("reconciliation-detail-panel").scrollIntoView({behavior:"smooth",block:"start"});
