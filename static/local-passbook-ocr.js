@@ -310,7 +310,7 @@
           row.type = type;
         }
         const balance = parseMoney(cells.balance);
-        row.balance = balance ? balance.amount : null;
+        row.balance = balance ? (balance.negative ? -balance.amount : balance.amount) : null;
         row.confidence = line.words.length
           ? line.words.reduce((sum, word) => sum + (word.confidence ?? 0), 0) / line.words.length
           : 0;
