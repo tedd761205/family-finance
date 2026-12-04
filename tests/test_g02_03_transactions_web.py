@@ -292,7 +292,6 @@ def test_mobile_transaction_workspace_keeps_quick_add_and_compacts_receipt_tools
     assert 'id="local-receipt-details"' in page.text
     assert 'class="local-receipt-summary"' in page.text
     assert 'id="mobile-transaction-quick-add"' in page.text
-    assert 'id="mobile-transaction-quick-add"' in page.text
     assert 'localReceiptDetails.open=false' in javascript
     assert 'mobileTransactionQuickAdd.addEventListener("click",()=>$("add-transaction-button").click())' in javascript
     assert 'quickAddObserver.observe(transactionFormPanel' in javascript
