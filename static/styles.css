@@ -3108,3 +3108,171 @@ body.invoice-camera-open{overflow:hidden}
   .local-receipt-summary{gap:8px}
   .local-receipt-summary::after{font-size:10px}
 }
+
+
+/* G-02-04 mobile-first workspace comfort: keep primary actions reachable */
+#app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+  position: sticky;
+  top: 110px;
+  z-index: 34;
+  scroll-margin-top: 110px;
+}
+#app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions {
+  flex: 0 0 auto;
+}
+.workspace-back-to-top {
+  position: fixed;
+  right: 18px;
+  bottom: 24px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 92px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #cbded0;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, .97);
+  color: #315f48;
+  box-shadow: 0 6px 20px rgba(48, 83, 61, .16);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.workspace-back-to-top-icon {
+  display: inline-grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e5f1e7;
+  font-size: 18px;
+  line-height: 1;
+}
+.workspace-compact-fold {
+  min-width: 0;
+  margin: 10px 0;
+  border: 1px solid #dce8df;
+  border-radius: 13px;
+  background: #fff;
+  overflow: clip;
+}
+.workspace-compact-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  background: #f3f8f3;
+  color: #315d45;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.45;
+  cursor: pointer;
+  list-style: none;
+}
+.workspace-compact-fold > summary::-webkit-details-marker { display: none; }
+.workspace-compact-fold > summary::after {
+  flex: 0 0 auto;
+  content: "＋";
+  display: inline-grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2efe4;
+  color: #376b50;
+  font-size: 16px;
+  font-weight: 800;
+}
+.workspace-compact-fold[open] > summary::after { content: "－"; }
+.workspace-compact-fold > summary small {
+  margin-left: auto;
+  color: #738477;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: right;
+}
+.workspace-compact-fold-description {
+  margin: 10px 14px;
+  line-height: 1.6;
+}
+.workspace-compact-fold-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 14px 12px;
+}
+.workspace-compact-fold > :not(summary) {
+  min-width: 0;
+}
+.workspace-compact-fold-body {
+  padding: 0 12px 12px;
+}
+.workspace-compact-fold-body > .reconciliation-advanced-grid {
+  margin-top: 12px;
+}
+.workspace-compact-fold-body > .subpanel {
+  margin-top: 12px;
+}
+.report-block > .workspace-compact-fold { margin: 0; }
+.workspace-compact-fold:focus-within { border-color: #b6d2bd; }
+@media (min-width: 761px) and (max-width: 1200px) {
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+    top: 110px;
+    scroll-margin-top: 110px;
+  }
+}
+@media (max-width: 760px) {
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+    top: 88px;
+    margin-bottom: 12px;
+    padding: 10px 11px 9px;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 5px 16px rgba(51, 76, 58, .12);
+    background: rgba(250, 250, 243, .97);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    scroll-margin-top: 88px;
+  }
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading h2 {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions {
+    gap: 6px;
+  }
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions button {
+    min-height: 40px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .workspace-back-to-top {
+    right: 12px;
+    bottom: calc(91px + env(safe-area-inset-bottom));
+    min-width: 86px;
+    min-height: 44px;
+  }
+  .workspace-compact-fold > summary {
+    min-height: 50px;
+    padding: 12px;
+    font-size: 14px;
+  }
+  .workspace-compact-fold-body { padding: 0 8px 9px; }
+}
+@media (max-width: 380px) {
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions button {
+    min-height: 38px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .workspace-compact-fold > summary small { max-width: 42%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-back-to-top { transition: none; }
+}
