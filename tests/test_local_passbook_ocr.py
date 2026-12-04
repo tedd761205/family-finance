@@ -94,3 +94,13 @@ def test_switching_from_passbook_photos_to_csv_clears_old_ocr_summary():
     assert '$("bank-import-file").addEventListener("change"' in app_script
     assert 'resetBankImportSourcePreview();' in app_script
     assert 'passbookOcrSummary=null;' in app_script
+
+def test_passbook_ocr_accepts_zero_balance_but_not_zero_transaction_amount():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ocr_script = (root / "static" / "local-passbook-ocr.js").read_text(encoding="utf-8")
+
+    assert "function parseMoney(raw, allowZero = false)" in ocr_script
+    assert "(!allowZero && amount <= 0)" in ocr_script
+    assert "parseMoney(cells.balance, true)" in ocr_script
