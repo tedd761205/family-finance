@@ -4105,6 +4105,14 @@ function renderImportMapping(suggestedMapping={}){
  }
  const sample=$("bank-import-sample");sample.replaceChildren();
  const title=document.createElement("p");title.className="tiny muted";title.textContent="檔案："+(importSourceFile?importSourceFile.name:"")+" · 擷取樣本 "+importSourceSamples.length+" 筆";sample.append(title);
+ if(passbookOcrSummary){
+  const summary=document.createElement("p");summary.className="tiny muted";
+  summary.textContent="本機 OCR 候選 "+passbookOcrSummary.totalRows+" 筆；辨識字詞 "+passbookOcrSummary.totalWords+" 個；低信心字詞 "+passbookOcrSummary.lowConfidenceWords+" 個。餘額連續性檢查 "+passbookOcrSummary.balanceChecks+" 組，異常 "+passbookOcrSummary.balanceMismatches+" 組。原始照片未上傳，餘額不會匯入交易。";
+  sample.append(summary);
+  for(const warning of passbookOcrSummary.warnings){
+   const item=document.createElement("p");item.className="tiny muted";item.textContent="辨識提醒："+warning;sample.append(item);
+  }
+ }
  const pre=document.createElement("pre");pre.className="import-sample-data";pre.textContent=JSON.stringify(importSourceSamples.slice(0,3),null,2);sample.append(pre);
  $("bank-import-mapping-panel").classList.remove("hidden");
 }
@@ -4149,16 +4157,63 @@ async function openBankImports(){
 $("open-bank-imports").addEventListener("click",openBankImports);
 $("close-bank-imports").addEventListener("click",()=>$("bank-imports-view").classList.add("hidden"));
 $("refresh-bank-imports").addEventListener("click",async()=>{await loadBankImportAccounts();await loadBankImportBatches();});
+let passbookOcrSummary=null;
+let selectedPassbookFiles=[];
+const passbookPicker=$("bank-import-passbook-files");
+const passbookCamera=$("bank-import-passbook-camera");
+function showPassbookSelection(files){
+ selectedPassbookFiles=Array.from(files||[]);
+ $("bank-import-passbook-selection").textContent=selectedPassbookFiles.length
+  ? "已選擇 "+selectedPassbookFiles.length+" 張照片："+selectedPassbookFiles.map(file=>file.name).join("、")
+  : "尚未選擇存摺照片。";
+}
+$("bank-import-passbook-choose").addEventListener("click",()=>passbookPicker.click());
+$("bank-import-passbook-camera-button").addEventListener("click",()=>passbookCamera.click());
+passbookPicker.addEventListener("change",()=>{showPassbookSelection(passbookPicker.files);passbookCamera.value="";$("bank-import-file").value="";});
+passbookCamera.addEventListener("change",()=>{showPassbookSelection(passbookCamera.files);passbookPicker.value="";$("bank-import-file").value="";});
+$("bank-import-file").addEventListener("change",()=>{
+ if($("bank-import-file").files.length){selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";showPassbookSelection([]);}
+});
 $("bank-import-inspect-form").addEventListener("submit",async event=>{
- event.preventDefault();importSourceFile=$("bank-import-file").files[0];if(!importSourceFile)return;
+ event.preventDefault();
+ const normalFile=$("bank-import-file").files[0];
+ const passbookFiles=selectedPassbookFiles.length?selectedPassbookFiles:[];
+ if(!normalFile&&!passbookFiles.length){notice("bank-imports-notice","請選擇 CSV／PDF 檔案，或存摺照片。","error");return;}
+ const isPassbook=passbookFiles.length>0;
+ if(isPassbook){
+  if(!window.FamilyPassbookOcr?.recognize){notice("bank-imports-notice","存摺本機辨識模組尚未載入，請重新整理頁面後再試。","error");return;}
+  $("bank-import-inspect").disabled=true;
+  try{
+   const result=await window.FamilyPassbookOcr.recognize(passbookFiles,progress=>{
+    if(progress?.message)notice("bank-imports-notice",progress.message);
+    else if(progress?.status)notice("bank-imports-notice","本機辨識準備中："+progress.status+(progress.progress!==null&&progress.progress!==undefined?"（"+Math.round(progress.progress*100)+"%）":""));
+   });
+   passbookOcrSummary=result;
+   importSourceFile=new File([result.csv],"存摺照片辨識.csv",{type:"text/csv;charset=utf-8"});
+  }catch(error){
+   notice("bank-imports-notice","存摺照片辨識失敗："+error.message,"error");
+   $("bank-import-inspect").disabled=false;
+   return;
+  }
+ }else{
+  importSourceFile=normalFile;
+ }
  const isPdf=/\.pdf$/i.test(importSourceFile.name);const isCsv=/\.csv$/i.test(importSourceFile.name);
- if(!isPdf&&!isCsv){notice("bank-imports-notice","請選擇 CSV 或 PDF 對帳單。","error");return;}
- if(importSourceFile.size>10*1024*1024){notice("bank-imports-notice","檔案不可超過 10 MB。","error");return;}
+ if(!isPdf&&!isCsv){notice("bank-imports-notice","請選擇 CSV 或 PDF 對帳單。","error");$("bank-import-inspect").disabled=false;return;}
+ if(importSourceFile.size>10*1024*1024){notice("bank-imports-notice","檔案不可超過 10 MB。","error");$("bank-import-inspect").disabled=false;return;}
  const form=new FormData();form.append("file",importSourceFile);
- try{const response=await fetch("/imports/inspect?family_id="+selectedFamilyId,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
+ try{
+  const response=await fetch("/imports/inspect?family_id="+selectedFamilyId,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(data.detail||"讀取檔案失敗");
-  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping(data.suggested_mapping||{});notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
+  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping(data.suggested_mapping||{});
+  if(isPassbook){
+   const warningText=passbookOcrSummary.warnings.length?"；注意："+passbookOcrSummary.warnings.join("／"):"；目前沒有偵測到明顯警示";
+   notice("bank-imports-notice","存摺照片已在本機辨識，整理出 "+passbookOcrSummary.totalRows+" 筆候選資料。原始照片未上傳。請逐筆核對日期、摘要與金額"+warningText,"success");
+  }else{
+   notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
+  }
  }catch(error){notice("bank-imports-notice","讀取檔案失敗："+error.message,"error");}
+ finally{$("bank-import-inspect").disabled=false;}
 });
 $("bank-import-upload").addEventListener("click",async()=>{
  if(!importSourceFile||!$("bank-import-account").value){notice("bank-imports-notice","請先選擇帳戶及 CSV／PDF 檔案。","error");return;}
@@ -4170,7 +4225,7 @@ $("bank-import-upload").addEventListener("click",async()=>{
  $("bank-import-upload").disabled=true;
  try{const response=await fetch("/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:(data.detail?.message||"建立匯入預覽失敗"));
-  notice("bank-imports-notice","匯入預覽已建立；尚未新增正式交易。");$("bank-import-mapping-panel").classList.add("hidden");$("bank-import-inspect-form").reset();importSourceFile=null;await loadBankImportBatches();await loadBankImportBatch(data.batch.id);
+  notice("bank-imports-notice","匯入預覽已建立；尚未新增正式交易。");$("bank-import-mapping-panel").classList.add("hidden");$("bank-import-inspect-form").reset();importSourceFile=null;passbookOcrSummary=null;selectedPassbookFiles=[];$("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";await loadBankImportBatches();await loadBankImportBatch(data.batch.id);
  }catch(error){notice("bank-imports-notice","建立匯入預覽失敗："+error.message,"error");}
  finally{$("bank-import-upload").disabled=false;}
 });
