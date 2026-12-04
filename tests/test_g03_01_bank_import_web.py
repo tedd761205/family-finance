@@ -18,12 +18,16 @@ def test_bank_import_ui_defaults_to_statement_only_confirmation():
         javascript = client.get("/static/app.js").text
         html = client.get("/").text
     assert '"/imports/inspect?family_id="+selectedFamilyId' in javascript
-    assert '"/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value' in javascript
+    assert '"/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value+"&statement_kind="+bankImportMode' in javascript
     assert '"/imports/batches/"+selectedImportBatchId+"/confirm?family_id="+selectedFamilyId' in javascript
     assert "尚未新增正式交易" in javascript
-    assert "確認只匯入銀行對帳明細" in javascript
+    assert "確認只匯入銀行帳戶對帳明細" in javascript
     assert "&create_transactions=" in javascript
     assert 'id="bank-import-create-transactions"' in html
+    assert 'data-import-mode="bank"' in html and 'data-import-mode="credit_card"' in html
+    assert 'id="bank-import-card-confirm-note"' in html
+    assert 'const createTransactions=!isCard&&$("bank-import-create-transactions").checked;' in javascript
+    assert "這份信用卡 PDF 是掃描影像版" in javascript
 
 
 def test_bank_import_ui_uses_text_content_and_responsive_preview():
