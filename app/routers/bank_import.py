@@ -692,11 +692,11 @@ def create_import_batch(
         raise HTTPException(status_code=404, detail="找不到可使用的啟用中家庭帳戶")
     if statement_kind not in {"auto", "bank", "credit_card"}:
         raise HTTPException(status_code=422, detail="匯入類型不正確")
-    if statement_kind == "bank" and account.account_type not in {"bank", "time_deposit"}:
+    if statement_kind == "bank" and account.account_type not in {"bank", "time_deposit", "e_wallet"}:
         raise HTTPException(status_code=422, detail="銀行對帳單／存摺明細必須匯入銀行或定期存款帳戶")
     if statement_kind == "credit_card" and account.account_type != "credit_card":
         raise HTTPException(status_code=422, detail="信用卡帳單必須匯入信用卡帳戶")
-    if statement_kind == "auto" and account.account_type not in {"bank", "time_deposit", "credit_card"}:
+    if statement_kind == "auto" and account.account_type not in {"bank", "time_deposit", "e_wallet", "credit_card"}:
         raise HTTPException(status_code=422, detail="目前只支援銀行、定期存款及信用卡帳戶匯入")
     try:
         _, account_roles = require_permission(db, current_user.id, family_id, "accounts.view")
