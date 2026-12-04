@@ -321,3 +321,7 @@ def test_workspace_pages_keep_primary_actions_reachable_and_collapse_long_second
     assert 'class="workspace-compact-fold-summary"' in page.text
     assert ".workspace-compact-fold > summary" in stylesheet
     assert "進階核對與結案報告" in page.text
+
+    # Transaction entry keeps its dedicated sticky quick-add control, so the title is not pinned over it.
+    assert '#app-view.workspace-mode > #transactions-view > .accounts-heading' in stylesheet.text
+    assert 'position: relative;' in stylesheet.text
