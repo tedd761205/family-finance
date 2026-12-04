@@ -49,7 +49,7 @@ def test_recent_transaction_category_default_is_separate_for_income_and_expense(
     assert "saved.categories[type]" in script
     assert "item.category_type === type" in script
     assert 'populateTransactionCategories($("transaction-type").value);\n  applyRecentTransactionDefaults();' in script
-    assert "/static/app.js?v=20261204-08" in page.text
+    assert "/static/app.js?v=20261204-09" in page.text
 
 
 def test_transaction_defaults_storage_errors_do_not_block_transaction_entry():
@@ -93,7 +93,7 @@ def test_transaction_filter_has_clear_action_and_contextual_no_results_message()
     assert 'clear-transaction-filters").addEventListener("click",clearTransactionFilters)' in script
     assert "function clearTransactionFilters()" in script
     assert 'id="clear-transaction-filters"' in page.text
-    assert "/static/app.js?v=20261204-08" in page.text
+    assert "/static/app.js?v=20261204-09" in page.text
 
 
 
@@ -133,7 +133,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261204-01" in page.text
+    assert "/static/styles.css?v=20261204-02" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -275,8 +275,8 @@ def test_mobile_email_fields_are_visible_before_google_login():
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261204-08" in page.text
-    assert "/static/styles.css?v=20261204-01" in page.text
+    assert "/static/app.js?v=20261204-09" in page.text
+    assert "/static/styles.css?v=20261204-02" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #auth-form{order:2}" in styles
     assert "#auth-view #google-area{order:4;display:block;margin:0}" in styles
@@ -379,7 +379,7 @@ def test_mobile_transaction_form_pairs_common_fields_and_keeps_touch_targets_com
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261204-01" in page.text
+    assert "/static/styles.css?v=20261204-02" in page.text
     assert 'class="field transaction-field-type"' in page.text
     assert 'class="field transaction-field-account"' in page.text
     assert 'class="field transaction-field-amount"' in page.text

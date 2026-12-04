@@ -406,6 +406,18 @@ def test_bank_import_workspace_advertises_csv_and_pdf_upload():
 
 
 
+def test_bank_import_mapping_sample_uses_readable_mobile_friendly_cards():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "static" / "app.js").read_text(encoding="utf-8")
+    stylesheet = (root / "static" / "styles.css").read_text(encoding="utf-8")
+    assert 'sampleList.className="import-sample-list"' in script
+    assert 'card.className="import-sample-card"' in script
+    assert 'fields.className="import-sample-fields"' in script
+    assert "JSON.stringify(importSourceSamples.slice(0,3)" not in script
+    assert ".import-sample-card" in stylesheet
+    assert ".import-sample-fields{grid-template-columns:minmax(0,1fr)}" in stylesheet
+
+
 def test_import_mapped_amount_supports_single_and_split_debit_credit_columns():
     assert _parse_mapped_amount(
         {"金額": "-125.00"},
