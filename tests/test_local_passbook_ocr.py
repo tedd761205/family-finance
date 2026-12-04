@@ -104,3 +104,40 @@ def test_passbook_ocr_accepts_zero_balance_but_not_zero_transaction_amount():
     assert "function parseMoney(raw, allowZero = false)" in ocr_script
     assert "(!allowZero && amount <= 0)" in ocr_script
     assert "parseMoney(cells.balance, true)" in ocr_script
+
+
+def test_scanned_pdf_is_inspected_and_ocr_processed_in_browser_only():
+    with TestClient(app) as client:
+        page = client.get("/")
+        ocr_script = client.get("/static/local-passbook-ocr.js").text
+        app_script = client.get("/static/app.js").text
+
+    assert "pdfjs-dist@" + "6.5.438" in ocr_script
+    assert "pdf.worker.mjs" in ocr_script
+    assert "async function inspectPdf(file, onProgress)" in ocr_script
+    assert "async function recognizePdf(file, onProgress)" in ocr_script
+    assert "page.getTextContent()" in ocr_script
+    assert "page.render({" in ocr_script
+    assert "MAX_PDF_PAGES = 12" in ocr_script
+    assert "isEvalSupported: false" in ocr_script
+    assert "fetch(" not in ocr_script
+    assert "XMLHttpRequest" not in ocr_script
+    assert "inspectPdf(normalFile" in app_script
+    assert "recognizePdf(normalFile" in app_script
+    assert "原始 PDF／照片不會上傳" in page.text
+    assert "/static/local-passbook-ocr.js?v=20261204-03" in page.text
+
+
+def test_scanned_pdf_is_replaced_by_local_csv_before_bank_inspect_upload():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    app_script = (root / "static" / "app.js").read_text(encoding="utf-8")
+
+    local_pdf_check = app_script.index("inspectPdf(normalFile")
+    local_pdf_ocr = app_script.index("recognizePdf(normalFile")
+    upload_form = app_script.index('const form=new FormData();form.append("file",importSourceFile);', local_pdf_ocr)
+
+    assert local_pdf_check < local_pdf_ocr < upload_form
+    assert 'const csvName=passbookSourceKind==="pdf"?"存摺PDF本機辨識.csv"' in app_script
+    assert 'const sourceLabel=passbookSourceKind==="pdf"?"掃描 PDF"' in app_script
