@@ -4376,7 +4376,7 @@ $("bank-import-upload").addEventListener("click",async()=>{
  if(mapping.amount&&(mapping.debit_amount||mapping.credit_amount)){notice("bank-imports-notice","請使用單一金額欄位，或改用支出／收入分欄，不要混用。","error");return;}
  const form=new FormData();form.append("file",importSourceFile);form.append("mapping",JSON.stringify(mapping));
  $("bank-import-upload").disabled=true;
- try{const response=await fetch("/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
+ try{const response=await fetch("/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value+"&statement_kind="+bankImportMode,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:(data.detail?.message||"建立匯入預覽失敗"));
   notice("bank-imports-notice","匯入預覽已建立；尚未新增正式交易。");$("bank-import-mapping-panel").classList.add("hidden");$("bank-import-inspect-form").reset();importSourceFile=null;passbookOcrSummary=null;selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";$("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";$("bank-import-passbook-clear").disabled=true;await loadBankImportBatches();await loadBankImportBatch(data.batch.id);
  }catch(error){notice("bank-imports-notice","建立匯入預覽失敗："+error.message,"error");}
