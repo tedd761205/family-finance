@@ -399,7 +399,10 @@ def test_bank_import_workspace_advertises_csv_and_pdf_upload():
     script = (root / "static" / "app.js").read_text(encoding="utf-8")
     assert 'accept=".csv,text/csv,.pdf,application/pdf"' in html
     assert "文字型 PDF" in html
-    assert "已擷取 PDF 表格欄位" in script
+    assert "完整辨識" in script
+    assert "importSourceTotalRows=Number(data.total_rows??importSourceSamples.length)" in script
+    assert "僅展示前 " in script
+    assert "建立匯入預覽" in script
 
 
 
