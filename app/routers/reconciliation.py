@@ -31,6 +31,7 @@ from app.schemas.reconciliation import (
     ReconciliationIssueResolve,
 )
 from app.services.audit_log import add_audit_log
+from app.services.credit_card_statement import classify_credit_card_entry
 
 router = APIRouter(prefix="/reconciliations", tags=["Reconciliations"])
 TAIPEI = ZoneInfo("Asia/Taipei")
@@ -84,7 +85,11 @@ def _session_summary(session: ReconciliationSession) -> dict:
     }
 
 
-def _row_state(row: BankImportRow, allocated_amount: Decimal) -> dict:
+def _row_state(
+    row: BankImportRow,
+    allocated_amount: Decimal,
+    account_type: str | None = None,
+) -> dict:
     amount = row.amount or Decimal("0")
     allocated = allocated_amount or Decimal("0")
     remaining = amount - allocated
@@ -94,7 +99,7 @@ def _row_state(row: BankImportRow, allocated_amount: Decimal) -> dict:
         state = "matched"
     else:
         state = "partially_matched"
-    return {
+    result = {
         "id": row.id,
         "row_number": row.row_number,
         "transaction_date": row.transaction_date,
@@ -107,6 +112,31 @@ def _row_state(row: BankImportRow, allocated_amount: Decimal) -> dict:
         "matched_amount": str(allocated),
         "remaining_amount": str(remaining),
     }
+    if account_type == "credit_card":
+        result["credit_card_entry"] = classify_credit_card_entry(
+            row.description, row.transaction_type
+        )
+    return result
+
+
+def _credit_card_transaction_matches_entry(
+    entry: dict | None,
+    transaction: Transaction,
+    *,
+    allow_unclassified: bool = True,
+) -> bool:
+    """Keep card-payment liability reductions separate from merchant refunds."""
+    if entry is None:
+        return True
+    kind = entry.get("kind")
+    is_payment_transaction = transaction.credit_card_payment_id is not None
+    if kind == "payment":
+        return is_payment_transaction
+    if kind == "refund":
+        return not is_payment_transaction
+    if kind in {"other_credit", "unknown"}:
+        return allow_unclassified and True
+    return not is_payment_transaction
 
 
 def _refresh_session_counts(db: Session, session: ReconciliationSession) -> None:
@@ -472,6 +502,10 @@ def get_reconciliation_session(
     account_scope = _require_scope(db, roles, family_id, "accounts")
     transaction_scope = _require_scope(db, roles, family_id, "transactions")
     session = _get_session(db, family_id, session_id, scope, current_user)
+    account = db.query(Account).filter(
+        Account.id == session.account_id, Account.family_id == family_id,
+    ).first()
+    account_type = account.account_type if account else None
     if account_scope == "own":
         owned_account = db.query(Account.id).filter(
             Account.id == session.account_id,
@@ -540,7 +574,7 @@ def get_reconciliation_session(
 
     row_items = []
     for row in rows:
-        item = _row_state(row, allocations.get(row.id, Decimal("0")))
+        item = _row_state(row, allocations.get(row.id, Decimal("0")), account_type)
         exclusion = exclusions.get(row.id)
         if exclusion is not None:
             item["reconciliation_status"] = "excluded"
@@ -577,6 +611,10 @@ def create_reconciliation_match(
     account_scope = _require_scope(db, roles, family_id, "accounts")
     transaction_scope = _require_scope(db, roles, family_id, "transactions")
     session = _get_session(db, family_id, session_id, scope, current_user, lock=True)
+    account = db.query(Account).filter(
+        Account.id == session.account_id, Account.family_id == family_id,
+    ).first()
+    account_type = account.account_type if account else None
     if session.status != "in_progress":
         raise HTTPException(status_code=409, detail="只有進行中的對帳工作階段可以新增配對")
 
@@ -622,6 +660,18 @@ def create_reconciliation_match(
 
     if transaction.import_row_id not in (None, row.id):
         raise HTTPException(status_code=409, detail="此正式交易已連結其他銀行匯入明細")
+    card_entry = (
+        classify_credit_card_entry(row.description, row.transaction_type)
+        if account_type == "credit_card" else None
+    )
+    if card_entry and not _credit_card_transaction_matches_entry(card_entry, transaction):
+        if card_entry["kind"] == "payment":
+            detail = "此帳單列為信用卡繳款，必須配對「信用卡繳款」功能建立的信用卡端交易，不能配對退款。"
+        elif card_entry["kind"] == "refund":
+            detail = "此帳單列為退款／退刷，不能配對信用卡繳款交易；請選擇對應的退款正式交易。"
+        else:
+            detail = "此帳單列不應配對信用卡繳款交易，請核對原始帳單。"
+        raise HTTPException(status_code=422, detail=detail)
     if row.transaction_type != transaction.transaction_type:
         raise HTTPException(status_code=422, detail="銀行明細與正式交易的收支方向不同")
     if row.currency_code != session.currency_code or transaction.currency_code != session.currency_code:
@@ -712,7 +762,7 @@ def create_reconciliation_match(
             "matched_by": match.matched_by,
             "matched_at": match.matched_at,
         },
-        "bank_row": _row_state(row, allocated_before + data.allocated_amount),
+        "bank_row": _row_state(row, allocated_before + data.allocated_amount, account_type),
         "date_difference_days": date_difference_days,
         "session": _session_summary(session),
     }
@@ -734,6 +784,10 @@ def void_reconciliation_match(
     account_scope = _require_scope(db, roles, family_id, "accounts")
     transaction_scope = _require_scope(db, roles, family_id, "transactions")
     session = _get_session(db, family_id, session_id, scope, current_user, lock=True)
+    account = db.query(Account).filter(
+        Account.id == session.account_id, Account.family_id == family_id,
+    ).first()
+    account_type = account.account_type if account else None
     if session.status != "in_progress":
         raise HTTPException(status_code=409, detail="只有進行中的對帳工作階段可以解除配對")
 
@@ -836,7 +890,7 @@ def void_reconciliation_match(
             "voided_at": match.voided_at,
             "void_reason": match.void_reason,
         },
-        "bank_row": _row_state(row, allocated_after),
+        "bank_row": _row_state(row, allocated_after, account_type),
         "session": _session_summary(session),
     }
 
@@ -855,6 +909,10 @@ def suggest_reconciliation_matches(
     account_scope = _require_scope(db, roles, family_id, "accounts")
     transaction_scope = _require_scope(db, roles, family_id, "transactions")
     session = _get_session(db, family_id, session_id, scope, current_user)
+    account = db.query(Account).filter(
+        Account.id == session.account_id, Account.family_id == family_id,
+    ).first()
+    account_type = account.account_type if account else None
     if session.status != "in_progress":
         raise HTTPException(status_code=409, detail="只有進行中的對帳工作階段可以產生配對建議")
 
@@ -927,7 +985,16 @@ def suggest_reconciliation_matches(
         allocated = allocated_by_row.get(row.id, Decimal("0"))
         remaining = (row.amount or Decimal("0")) - allocated
         candidates = []
-        if remaining > 0:
+        card_entry = (
+            classify_credit_card_entry(row.description, row.transaction_type)
+            if account_type == "credit_card" else None
+        )
+        # Ambiguous card credits (e.g. generic balance adjustments) are left
+        # for an explicit manual search instead of receiving guessed matches.
+        auto_matchable = not (
+            card_entry and card_entry.get("kind") in {"other_credit", "unknown"}
+        )
+        if remaining > 0 and auto_matchable:
             for transaction in candidate_transactions:
                 if transaction.id in active_transaction_ids:
                     continue
@@ -936,6 +1003,10 @@ def suggest_reconciliation_matches(
                 if transaction.transaction_type != row.transaction_type:
                     continue
                 if transaction.currency_code != row.currency_code:
+                    continue
+                if account_type == "credit_card" and not _credit_card_transaction_matches_entry(
+                    card_entry, transaction, allow_unclassified=False
+                ):
                     continue
                 candidate = _score_reconciliation_candidate(row, transaction, remaining)
                 if candidate is None:
@@ -950,7 +1021,7 @@ def suggest_reconciliation_matches(
             )
         )
         suggestion_rows.append({
-            "bank_import_row": _row_state(row, allocated),
+            "bank_import_row": _row_state(row, allocated, account_type),
             "remaining_amount": str(remaining),
             "candidates": candidates[:5],
         })
