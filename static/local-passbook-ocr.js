@@ -103,8 +103,7 @@
   }
 
   async function inspectPdf(file, onProgress) {
-    if (!file || !/\\.pdf$/i.test(file.name || "") ||
-        !/^application\\/pdf$/i.test(file.type || "") && !/\\.pdf$/i.test(file.name || "")) {
+    if (!file || !String(file.name || "").toLowerCase().endsWith(".pdf")) {
       throw new Error("請選擇 PDF 檔案。");
     }
     if (file.size > MAX_FILE_BYTES) throw new Error("PDF 檔案不可超過 10 MB。");
