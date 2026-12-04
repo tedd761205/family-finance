@@ -335,7 +335,7 @@ def test_bank_import_workspace_advertises_csv_and_pdf_upload():
     html = (root / "static" / "index.html").read_text(encoding="utf-8")
     script = (root / "static" / "app.js").read_text(encoding="utf-8")
     assert 'accept=".csv,text/csv,.pdf,application/pdf"' in html
-    assert "可選取文字的 PDF" in html
+    assert "文字型 PDF" in html
     assert "已擷取 PDF 表格欄位" in script
 
 
