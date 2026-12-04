@@ -658,6 +658,7 @@ def inspect_csv(
 def create_import_batch(
     family_id: int = Query(..., gt=0),
     account_id: int = Query(..., gt=0),
+    statement_kind: str = Query("auto", description="匯入類型：bank、credit_card；auto 僅供舊版相容"),
     mapping: str = Form(...),
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
@@ -689,6 +690,14 @@ def create_import_batch(
     ).first()
     if account is None:
         raise HTTPException(status_code=404, detail="找不到可使用的啟用中家庭帳戶")
+    if statement_kind not in {"auto", "bank", "credit_card"}:
+        raise HTTPException(status_code=422, detail="匯入類型不正確")
+    if statement_kind == "bank" and account.account_type not in {"bank", "time_deposit", "e_wallet"}:
+        raise HTTPException(status_code=422, detail="銀行對帳單／存摺明細必須匯入銀行或定期存款帳戶")
+    if statement_kind == "credit_card" and account.account_type != "credit_card":
+        raise HTTPException(status_code=422, detail="信用卡帳單必須匯入信用卡帳戶")
+    if statement_kind == "auto" and account.account_type not in {"bank", "time_deposit", "e_wallet", "credit_card"}:
+        raise HTTPException(status_code=422, detail="目前只支援銀行、定期存款及信用卡帳戶匯入")
     try:
         _, account_roles = require_permission(db, current_user.id, family_id, "accounts.view")
         account_scope = require_data_scope(db, account_roles, family_id, "accounts")
@@ -865,6 +874,11 @@ def confirm_import_batch(
     ).first()
     if account is None:
         raise HTTPException(status_code=409, detail="匯入帳戶已停用或不存在，無法入帳")
+    if create_transactions and account.account_type == "credit_card":
+        raise HTTPException(
+            status_code=422,
+            detail="信用卡帳單明細目前只供對帳，不可直接建立正式交易；請使用一般收支記帳建立消費，並使用「信用卡繳款」功能記錄繳款，避免重複計算",
+        )
     rows = db.query(BankImportRow).filter(
         BankImportRow.family_id == family_id, BankImportRow.batch_id == batch.id,
         BankImportRow.status.in_(["ready", "duplicate"]),

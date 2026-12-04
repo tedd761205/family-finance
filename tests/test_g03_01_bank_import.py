@@ -115,6 +115,12 @@ def test_bank_import_routes_are_registered():
         schema = client.get("/openapi.json").json()
     assert "/imports/inspect" in schema["paths"]
     assert "/imports/batches" in schema["paths"]
+    batch_parameters = schema["paths"]["/imports/batches"]["post"]["parameters"]
+    statement_kind = next(
+        item for item in batch_parameters if item["name"] == "statement_kind"
+    )
+    assert statement_kind["required"] is False
+    assert statement_kind["schema"]["default"] == "auto"
     assert "/imports/batches/{batch_id}/confirm" in schema["paths"]
     assert "/imports/batches/{batch_id}/void" in schema["paths"]
     confirm_parameters = schema["paths"]["/imports/batches/{batch_id}/confirm"]["post"]["parameters"]

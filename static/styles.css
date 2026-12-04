@@ -2967,3 +2967,55 @@ body.invoice-camera-open{overflow:hidden}
     line-height: 1.5;
   }
 }
+
+
+/* Separate bank statement and credit card statement import modes. */
+.bank-import-mode-switch{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:14px 0 10px;
+}
+.bank-import-mode-tab{
+  appearance:none;
+  min-width:0;
+  min-height:54px;
+  padding:12px 14px;
+  border:1px solid #d7e3da;
+  border-radius:12px;
+  background:#fff;
+  color:#41584b;
+  font:inherit;
+  font-size:15px;
+  font-weight:750;
+  cursor:pointer;
+}
+.bank-import-mode-tab.active,
+.bank-import-mode-tab[aria-pressed="true"]{
+  border-color:#7fa890;
+  background:#eaf3ec;
+  color:#174b3d;
+  box-shadow:inset 0 0 0 1px #b9d2c0;
+}
+.bank-import-mode-tab:focus-visible{
+  outline:3px solid #9cc8aa;
+  outline-offset:2px;
+}
+.bank-import-mode-description{
+  margin:0 0 12px;
+  color:#435b4c;
+  font-size:14px;
+  line-height:1.7;
+}
+.bank-import-mode-note{
+  margin:0 0 14px;
+  padding:13px 15px;
+  border-color:#dce8df;
+  background:#f8fbf8;
+}
+.bank-import-mode-note strong{color:#245440}
+.bank-import-mode-note p{margin:5px 0 0;line-height:1.65}
+@media(max-width:520px){
+  .bank-import-mode-switch{gap:7px}
+  .bank-import-mode-tab{min-height:58px;padding:10px 8px;font-size:14px}
+}

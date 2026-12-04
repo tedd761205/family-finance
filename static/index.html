@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261202-8">
+  <link rel="stylesheet" href="/static/styles.css?v=20261204-01">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -843,14 +843,21 @@
       </section>
 
       <section id="bank-imports-view" class="panel bank-imports-panel hidden">
-<div class="accounts-heading"><div><p class="eyebrow">BANK STATEMENT IMPORT</p><h2>銀行對帳單匯入（銀行／信用卡／存摺）</h2><p class="muted">所有銀行、信用卡與存摺明細統一從這個工作區匯入：支援 CSV、可選取文字的電子 PDF，以及存摺掃描 PDF／照片本機辨識。匯入後先預覽與核對，預設不會自動新增正式收支紀錄。</p><p class="tiny muted"><strong>請使用這個統一入口：</strong>若看到「匯入銀行對帳單 CSV」、僅限 2 MB 且要求 transaction_date／direction 欄位的舊版頁面，請返回改用本工作區，不要在舊頁面上傳。</p><p class="tiny muted">辨識提醒：掃描 PDF／照片的本機 OCR 目前以存摺格式為主；信用卡掃描版尚未完成格式驗證。信用卡帳單請優先使用可選取文字的電子 PDF，並逐筆核對日期、摘要、金額及收支方向。</p></div><div class="heading-actions"><button class="secondary small" id="close-bank-imports" type="button">收起</button><button class="secondary small" id="refresh-bank-imports" type="button">重新整理</button></div></div>
+<div class="accounts-heading"><div><p class="eyebrow">BANK STATEMENT IMPORT</p><h2>銀行與信用卡帳單匯入</h2><p class="muted">銀行帳戶對帳單、存摺明細與信用卡帳單是不同文件，請先選擇正確類型，再選擇對應帳戶。兩種流程共用暫存預覽與對帳紀錄，但不混用帳戶及交易方向。</p><p class="tiny muted"><strong>舊版提醒：</strong>若看到「匯入銀行對帳單 CSV」、僅限 2 MB 且要求 transaction_date／direction 欄位的頁面，請返回使用這個新版工作區。</p></div><div class="heading-actions"><button class="secondary small" id="close-bank-imports" type="button">收起</button><button class="secondary small" id="refresh-bank-imports" type="button">重新整理</button></div></div>
 <div id="bank-imports-notice" class="notice" role="status" aria-live="polite"></div>
+<div class="bank-import-mode-switch" role="group" aria-label="選擇帳單類型">
+ <button type="button" class="bank-import-mode-tab active" data-import-mode="bank" aria-pressed="true">銀行／支付帳戶與存摺</button>
+ <button type="button" class="bank-import-mode-tab" data-import-mode="credit_card" aria-pressed="false">信用卡帳單</button>
+</div>
+<p id="bank-import-mode-description" class="bank-import-mode-description">匯入銀行帳戶、定期存款、電子支付與存摺明細。可使用 CSV、可選取文字的 PDF，或存摺掃描 PDF／照片。</p>
+<div id="bank-import-bank-mode-note" class="subpanel bank-import-mode-note"><strong>銀行帳戶／存摺</strong><p class="tiny muted">選擇銀行、定存或電子支付帳戶。存摺照片與掃描 PDF 會在目前瀏覽器本機辨識，原始照片／掃描檔不會上傳。</p></div>
+<div id="bank-import-card-mode-note" class="subpanel bank-import-mode-note hidden"><strong>信用卡帳單</strong><p class="tiny muted">請選擇信用卡帳戶，使用 CSV 或可選取文字的電子 PDF。信用卡掃描影像 PDF 尚未完成專用辨識驗證，目前不接受掃描版或照片。</p><p class="tiny muted">信用卡消費與退款會先匯入明細供核對，不會直接建立正式收支。信用卡繳款請使用「信用卡繳款」功能，避免同一筆繳款重複計算。</p></div>
 <div class="subpanel"><h3>1. 選擇帳戶與匯入來源</h3><form id="bank-import-inspect-form"><div class="account-form-grid">
 <label class="field">匯入至帳戶<select id="bank-import-account" required><option value="">載入帳戶中…</option></select></label>
-<label class="field">銀行／信用卡 CSV 或可選取文字的 PDF<input id="bank-import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf"></label>
+<label class="field"><span id="bank-import-file-label-text">銀行帳戶 CSV 或可選取文字的 PDF</span><input id="bank-import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf"></label>
 </div>
-<div class="subpanel">
- <h4>存摺拍照／掃描匯入（存摺格式）</h4>
+<div class="subpanel" id="bank-import-passbook-panel">
+ <h4>存摺拍照／掃描匯入</h4>
  <p class="tiny muted">可用手機拍照／相簿選取 JPG、PNG、WebP，或直接選擇掃描影像 PDF（單檔 10 MB、最多 12 頁）。PDF 會先在瀏覽器本機檢查文字層；掃描版逐頁轉圖並用繁體中文 OCR，原始 PDF／照片不會上傳。文字型 PDF 仍走原有表格解析。</p>
  <div class="form-actions">
   <button class="secondary small" id="bank-import-passbook-camera-button" type="button">直接拍照（可逐頁加入）</button>
@@ -862,9 +869,9 @@
  <p id="bank-import-passbook-selection" class="tiny muted" aria-live="polite">尚未選擇存摺照片。</p>
 </div>
 <div class="form-actions"><button class="primary" id="bank-import-inspect" type="submit">讀取欄位與預覽</button></div></form>
-<div id="bank-import-mapping-panel" class="subpanel hidden"><h4>2. 對應欄位</h4><p class="tiny muted">日期與交易說明為必填。金額可指定單一欄位；若對帳單分成「支出／收入」兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。</p><div class="account-form-grid" id="bank-import-mapping"></div><div id="bank-import-sample" class="import-sample"></div><div class="form-actions"><button class="primary" id="bank-import-upload" type="button">建立匯入預覽</button></div></div></div>
+<div id="bank-import-mapping-panel" class="subpanel hidden"><h4>2. 對應欄位</h4><p id="bank-import-mapping-guidance" class="tiny muted">日期與交易說明為必填。金額可指定單一欄位；若對帳單分成「支出／收入」兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。</p><div class="account-form-grid" id="bank-import-mapping"></div><div id="bank-import-sample" class="import-sample"></div><div class="form-actions"><button class="primary" id="bank-import-upload" type="button">建立匯入預覽</button></div></div></div>
 <div class="subpanel"><div class="section-heading"><h3>3. 匯入批次紀錄</h3><span class="tiny muted">疑似重複資料會保留供對帳；格式錯誤資料不會匯入</span></div><div id="bank-import-batches" class="bank-import-batches"></div><p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p></div>
-<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的明細建立為正式交易（選填；預設不勾選）</label><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th>類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
+<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對；消費、退款與繳款請先逐筆辨識。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th>類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
 </section>
 
       <section id="bank-reconciliation-view" class="panel bank-reconciliation-panel hidden">
@@ -1359,7 +1366,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-04" defer></script>
+  <script src="/static/app.js?v=20261204-05" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
