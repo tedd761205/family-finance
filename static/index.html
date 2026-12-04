@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261204-03">
+  <link rel="stylesheet" href="/static/styles.css?v=20261204-04">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -111,6 +111,9 @@
         <button class="app-nav-button hidden" type="button" data-nav-key="bank-import" data-nav-target="open-bank-imports" data-permissions="imports.view"><span class="nav-icon" aria-hidden="true">匯</span><span class="nav-label">匯入</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="more" data-nav-action="more" aria-expanded="false" aria-controls="more-tools-panel"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">更多</span></button>
       </nav>
+      <button id="workspace-back-to-top" class="workspace-back-to-top hidden" type="button" aria-label="回到本頁頂端" title="回到本頁頂端">
+        <span class="workspace-back-to-top-icon" aria-hidden="true">↑</span><span>回頂端</span>
+      </button>
       <button id="open-einvoice-csv" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
       <nav id="workspace-shortcuts" class="workspace-shortcuts hidden" aria-label="工作區快速切換">
         <span class="workspace-shortcuts-label">快速切換</span>
@@ -772,19 +775,30 @@
           <div id="monthly-report-empty" class="empty-state hidden"><h3>這個月份尚無收支資料</h3><p class="muted">新增交易後，這裡會顯示收入、支出與淨收支。</p></div>
         </section>
         <section class="report-block monthly-daily-block">
-          <div class="report-heading"><div><h3>每日收支明細</h3><p class="muted tiny">日期固定使用 YYYY-MM-DD；不同幣別分開列示。</p></div></div>
-          <div id="monthly-daily-report-list" class="monthly-daily-report-list"></div>
-          <div id="monthly-daily-report-empty" class="empty-state hidden"><h3>這個月份尚無每日收支明細</h3><p class="muted">新增收入或支出後，會依台灣當地日期列出每日金額。</p></div>
+          <details id="report-daily-fold" class="workspace-compact-fold">
+            <summary class="workspace-compact-fold-summary"><span>每日收支明細</span><small>依日期查看</small></summary>
+            <p class="muted tiny workspace-compact-fold-description">日期固定使用 YYYY-MM-DD；不同幣別分開列示。</p>
+            <div id="monthly-daily-report-list" class="monthly-daily-report-list"></div>
+            <div id="monthly-daily-report-empty" class="empty-state hidden"><h3>這個月份尚無每日收支明細</h3><p class="muted">新增收入或支出後，會依台灣當地日期列出每日金額。</p></div>
+          </details>
         </section>
         <section class="report-block">
-          <div class="report-heading"><div><h3>年度收支趨勢</h3><p class="muted tiny">依月份及幣別呈現，避免跨幣別混合加總。</p></div><button class="secondary small" id="export-yearly-report" type="button" disabled>下載 CSV</button></div>
-          <div id="yearly-report-list" class="yearly-report-list"></div>
-          <div id="yearly-report-empty" class="empty-state hidden"><h3>年度尚無收支資料</h3></div>
+          <details id="report-yearly-fold" class="workspace-compact-fold">
+            <summary class="workspace-compact-fold-summary"><span>年度收支趨勢</span><small>依月份查看</small></summary>
+            <p class="muted tiny workspace-compact-fold-description">依月份及幣別呈現，避免跨幣別混合加總。</p>
+            <div class="workspace-compact-fold-actions"><button class="secondary small" id="export-yearly-report" type="button" disabled>下載 CSV</button></div>
+            <div id="yearly-report-list" class="yearly-report-list"></div>
+            <div id="yearly-report-empty" class="empty-state hidden"><h3>年度尚無收支資料</h3></div>
+          </details>
         </section>
         <section class="report-block">
-          <div class="report-heading"><div><h3>分類收支分析</h3><p class="muted tiny" id="category-report-period"></p></div><button class="secondary small" id="export-category-report" type="button" disabled>下載 CSV</button></div>
-          <div id="category-report-list" class="category-report-list"></div>
-          <div id="category-report-empty" class="empty-state hidden"><h3>這段期間沒有分類收支資料</h3></div>
+          <details id="report-category-fold" class="workspace-compact-fold">
+            <summary class="workspace-compact-fold-summary"><span>分類收支分析</span><small>依分類查看</small></summary>
+            <p class="muted tiny workspace-compact-fold-description" id="category-report-period"></p>
+            <div class="workspace-compact-fold-actions"><button class="secondary small" id="export-category-report" type="button" disabled>下載 CSV</button></div>
+            <div id="category-report-list" class="category-report-list"></div>
+            <div id="category-report-empty" class="empty-state hidden"><h3>這段期間沒有分類收支資料</h3></div>
+          </details>
         </section>
       </section>
       <section id="categories-view" class="panel categories-panel hidden">
@@ -875,7 +889,14 @@
 </div>
 <div class="form-actions"><button class="primary" id="bank-import-inspect" type="submit">讀取欄位與預覽</button></div></form>
 <div id="bank-import-mapping-panel" class="subpanel hidden"><h4>2. 對應欄位</h4><p id="bank-import-mapping-guidance" class="tiny muted">日期與交易說明為必填。金額可指定單一欄位；若對帳單分成「支出／收入」兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。</p><div class="account-form-grid" id="bank-import-mapping"></div><div id="bank-import-sample" class="import-sample"></div><div class="form-actions"><button class="primary" id="bank-import-upload" type="button">建立匯入預覽</button></div></div></div>
-<div class="subpanel"><div class="section-heading"><h3>3. 匯入批次紀錄</h3><span class="tiny muted">疑似重複資料會保留供對帳；格式錯誤資料不會匯入</span></div><div id="bank-import-batches" class="bank-import-batches"></div><p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p></div>
+<div class="subpanel">
+  <details id="bank-import-batches-fold" class="workspace-compact-fold">
+    <summary class="workspace-compact-fold-summary"><span>3. 匯入批次紀錄</span><small>查看歷史匯入</small></summary>
+    <p class="muted tiny workspace-compact-fold-description">疑似重複資料會保留供對帳；格式錯誤資料不會匯入。</p>
+    <div id="bank-import-batches" class="bank-import-batches"></div>
+    <p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p>
+  </details>
+</div>
 <div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對。系統會依摘要關鍵字初步提示消費／費用、手續費／年費／利息、分期款、預借現金、退款／退刷或繳款；無法判定的折抵會標示待確認。這些提示不是正式會計分類，請逐筆核對原始帳單。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th id="bank-import-type-header">類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
 </section>
 
@@ -916,7 +937,10 @@
           <p class="tiny muted">配對不會建立、修改或作廢帳務交易。若交易不存在，請先到「收支紀錄」建立正確交易，再回來核對。部分配對、未核對資料不可直接完成對帳。</p>
           <div id="reconciliation-rows" class="reconciliation-rows"></div>
           <p id="reconciliation-rows-empty" class="empty-state hidden">此工作階段沒有可顯示的銀行明細。</p>
-          <div class="reconciliation-advanced-grid">
+          <details id="reconciliation-advanced-fold" class="workspace-compact-fold workspace-advanced-fold">
+            <summary class="workspace-compact-fold-summary"><span>進階核對與結案報告</span><small>未配對交易、餘額、差異與驗收</small></summary>
+            <div class="workspace-compact-fold-body">
+<div class="reconciliation-advanced-grid">
             <section class="subpanel reconciliation-advanced-card">
               <div class="section-heading"><h3>帳務端：尚未配對交易</h3><span id="reconciliation-ledger-only-count" class="count">載入中</span></div>
               <p class="tiny muted">列出本期間內尚未與任何對帳明細配對的正式收入／支出。未配對不代表錯帳；請逐筆確認是否為跨日入帳或銀行明細尚未匯入。</p>
@@ -936,7 +960,8 @@
           <section class="subpanel">
             <div class="section-heading"><h3>雙向對帳最終驗收報告</h3></div>
             <div id="reconciliation-final-report" class="reconciliation-final-report"><p class="tiny muted">載入驗收報告中…</p></div>
-          </section>
+          </section>            </div>
+          </details>
         </div>
       </section>
       <section id="accounts-view" class="panel accounts-panel hidden">
@@ -1372,7 +1397,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-10" defer></script>
+  <script src="/static/app.js?v=20261204-11" defer></script>
   <script src="/static/reconciliation.js?v=20261204-03" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
