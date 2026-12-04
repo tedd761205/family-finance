@@ -4227,7 +4227,7 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  // PDF.js checks the text layer in the browser before the PDF is sent anywhere.
  // Scanned/image-only PDFs are rendered and OCRed locally; only the generated CSV
  // candidates enter the existing staged import preview.
- if(!isPassbook&&normalFile&&/\\.pdf$/i.test(normalFile.name||"")){
+ if(!isPassbook&&normalFile&&String(normalFile.name||"").toLowerCase().endsWith(".pdf")){
   if(window.FamilyPassbookOcr?.inspectPdf&&window.FamilyPassbookOcr?.recognizePdf){
    $("bank-import-inspect").disabled=true;
    try{
@@ -4262,7 +4262,7 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  }else{
   importSourceFile=normalFile;
  }
- const isPdf=/\\.pdf$/i.test(importSourceFile.name);const isCsv=/\\.csv$/i.test(importSourceFile.name);
+ const isPdf=String(importSourceFile.name||"").toLowerCase().endsWith(".pdf");const isCsv=String(importSourceFile.name||"").toLowerCase().endsWith(".csv");
  if(!isPdf&&!isCsv){notice("bank-imports-notice","請選擇 CSV 或 PDF 對帳單。","error");$("bank-import-inspect").disabled=false;return;}
  if(importSourceFile.size>10*1024*1024){notice("bank-imports-notice","檔案不可超過 10 MB。","error");$("bank-import-inspect").disabled=false;return;}
  const form=new FormData();form.append("file",importSourceFile);
