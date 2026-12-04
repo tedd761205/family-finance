@@ -119,6 +119,7 @@
     if (/餘額|結存|餘存|balance/.test(text)) return "balance";
     if (/日期|交易日|交易日期|存摺日期|交易時間|date|postingdate/.test(text)) return "date";
     if (/摘要|明細|交易內容|交易說明|備註|說明|項目|商店|description|particular|memo/.test(text)) return "description";
+    if (/(支出|提款|提領|扣款|轉出|借方|debit|withdrawal|outflow).*(存入|存款|入款|收入|貸方|deposit|credit|inflow)|(存入|存款|入款|收入|貸方|deposit|credit|inflow).*(支出|提款|提領|扣款|轉出|借方|debit|withdrawal|outflow)/.test(text)) return "amount";
     if (/支出|提款|提領|扣款|轉出|借方|debit|withdrawal|outflow/.test(text)) return "debit";
     if (/存入|存款|入款|匯入|轉入|收入|貸方|deposit|credit|inflow/.test(text)) return "credit";
     if (/收支別|交易類別|交易類型|借貸別|交易別|收支|借貸|type/.test(text)) return "type";
