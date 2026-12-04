@@ -4211,31 +4211,58 @@ $("bank-import-file").addEventListener("change",()=>{
   resetBankImportSourcePreview();
  }
 });
+function updatePassbookOcrProgress(progress){
+ if(progress?.message)notice("bank-imports-notice",progress.message);
+ else if(progress?.status)notice("bank-imports-notice","本機辨識準備中："+progress.status+(progress.progress!==null&&progress.progress!==undefined?"（"+Math.round(progress.progress*100)+"%）":""));
+}
 $("bank-import-inspect-form").addEventListener("submit",async event=>{
  event.preventDefault();
  const normalFile=$("bank-import-file").files[0];
  const passbookFiles=selectedPassbookFiles.length?selectedPassbookFiles:[];
  if(!normalFile&&!passbookFiles.length){notice("bank-imports-notice","請選擇 CSV／PDF 檔案，或存摺照片。","error");return;}
- const isPassbook=passbookFiles.length>0;
+ let isPassbook=passbookFiles.length>0;
+ let passbookSourceKind="photo";
+ let localOcrResult=null;
+
+ // PDF.js checks the text layer in the browser before the PDF is sent anywhere.
+ // Scanned/image-only PDFs are rendered and OCRed locally; only the generated CSV
+ // candidates enter the existing staged import preview.
+ if(!isPassbook&&normalFile&&/\\.pdf$/i.test(normalFile.name||"")){
+  if(window.FamilyPassbookOcr?.inspectPdf&&window.FamilyPassbookOcr?.recognizePdf){
+   $("bank-import-inspect").disabled=true;
+   try{
+    const pdfInfo=await window.FamilyPassbookOcr.inspectPdf(normalFile,updatePassbookOcrProgress);
+    if(pdfInfo.isScanned){
+     isPassbook=true;
+     passbookSourceKind="pdf";
+     localOcrResult=await window.FamilyPassbookOcr.recognizePdf(normalFile,updatePassbookOcrProgress);
+    }else{
+     notice("bank-imports-notice","已在本機確認 PDF 含可選取文字，接著使用原有 PDF 表格解析流程。");
+    }
+   }catch(error){
+    notice("bank-imports-notice","本機 PDF 預檢未完成（"+error.message+"），將嘗試原有文字 PDF 解析流程。");
+   }finally{
+    $("bank-import-inspect").disabled=false;
+   }
+  }
+ }
  if(isPassbook){
   if(!window.FamilyPassbookOcr?.recognize){notice("bank-imports-notice","存摺本機辨識模組尚未載入，請重新整理頁面後再試。","error");return;}
   $("bank-import-inspect").disabled=true;
   try{
-   const result=await window.FamilyPassbookOcr.recognize(passbookFiles,progress=>{
-    if(progress?.message)notice("bank-imports-notice",progress.message);
-    else if(progress?.status)notice("bank-imports-notice","本機辨識準備中："+progress.status+(progress.progress!==null&&progress.progress!==undefined?"（"+Math.round(progress.progress*100)+"%）":""));
-   });
+   const result=localOcrResult||await window.FamilyPassbookOcr.recognize(passbookFiles,updatePassbookOcrProgress);
    passbookOcrSummary=result;
-   importSourceFile=new File([result.csv],"存摺照片辨識.csv",{type:"text/csv;charset=utf-8"});
+   const csvName=passbookSourceKind==="pdf"?"存摺PDF本機辨識.csv":"存摺照片辨識.csv";
+   importSourceFile=new File([result.csv],csvName,{type:"text/csv;charset=utf-8"});
   }catch(error){
-   notice("bank-imports-notice","存摺照片辨識失敗："+error.message,"error");
+   notice("bank-imports-notice","存摺本機辨識失敗："+error.message,"error");
    $("bank-import-inspect").disabled=false;
    return;
   }
  }else{
   importSourceFile=normalFile;
  }
- const isPdf=/\.pdf$/i.test(importSourceFile.name);const isCsv=/\.csv$/i.test(importSourceFile.name);
+ const isPdf=/\\.pdf$/i.test(importSourceFile.name);const isCsv=/\\.csv$/i.test(importSourceFile.name);
  if(!isPdf&&!isCsv){notice("bank-imports-notice","請選擇 CSV 或 PDF 對帳單。","error");$("bank-import-inspect").disabled=false;return;}
  if(importSourceFile.size>10*1024*1024){notice("bank-imports-notice","檔案不可超過 10 MB。","error");$("bank-import-inspect").disabled=false;return;}
  const form=new FormData();form.append("file",importSourceFile);
@@ -4245,7 +4272,8 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
   importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping(data.suggested_mapping||{});
   if(isPassbook){
    const warningText=passbookOcrSummary.warnings.length?"；注意："+passbookOcrSummary.warnings.join("／"):"；目前沒有偵測到明顯警示";
-   notice("bank-imports-notice","存摺照片已在本機辨識，整理出 "+passbookOcrSummary.totalRows+" 筆候選資料。原始照片未上傳。請逐筆核對日期、摘要與金額"+warningText,"success");
+   const sourceLabel=passbookSourceKind==="pdf"?"掃描 PDF":"存摺照片";
+   notice("bank-imports-notice",sourceLabel+"已在本機辨識，整理出 "+passbookOcrSummary.totalRows+" 筆候選資料。原始"+(passbookSourceKind==="pdf"?"PDF":"照片")+"未上傳。請逐筆核對日期、摘要與金額"+warningText,"success");
   }else{
    notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
   }
