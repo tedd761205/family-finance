@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import Base, engine
 from app.models.bank_import import BankImportBatch, BankImportRow
+from app.models.credit_card_payment import CreditCardPayment
 from app.models.permission import Permission
 from app.models.reconciliation import ReconciliationMatch
 from app.models.transaction import Transaction
@@ -372,3 +373,296 @@ def test_ledger_only_endpoint_supports_pagination(reconciliation_match_client):
     assert len(payload["transactions"]) == 1
     assert payload["transactions"][0]["id"] == second_id
     assert payload["pagination"] == {"skip": 1, "limit": 1}
+
+
+def test_credit_card_reconciliation_separates_payment_transactions_from_refunds(
+    reconciliation_match_client,
+):
+    client = reconciliation_match_client
+    headers, family_id, bank_account_id, user_id = _create_family_account(client)
+    card_response = client.post(
+        f"/accounts?family_id={family_id}",
+        headers=headers,
+        json={
+            "name": "信用卡對帳測試卡",
+            "account_type": "credit_card",
+            "currency_code": "TWD",
+        },
+    )
+    assert card_response.status_code == 201, card_response.text
+    card_account_id = card_response.json()["id"]
+
+    statement_date = datetime(2026, 11, 5, 1, 0, tzinfo=timezone.utc)
+    with Session(engine) as db:
+        batch = BankImportBatch(
+            family_id=family_id,
+            account_id=card_account_id,
+            source_filename="credit-card-match.csv",
+            status="previewed",
+            column_mapping={"date": "日期", "amount": "金額", "description": "摘要"},
+            total_rows=2,
+            ready_rows=2,
+            duplicate_rows=0,
+            invalid_rows=0,
+            imported_rows=0,
+            created_by=user_id,
+        )
+        db.add(batch)
+        db.flush()
+        payment_row = BankImportRow(
+            family_id=family_id,
+            batch_id=batch.id,
+            row_number=2,
+            fingerprint="f" * 64,
+            transaction_date=statement_date,
+            transaction_type="income",
+            amount=Decimal("1000.0000"),
+            currency_code="TWD",
+            description="ATM/網路繳款/本行帳戶繳款",
+            raw_data={"日期": "2026-11-05", "金額": "-1000", "摘要": "ATM/網路繳款"},
+            status="ready",
+        )
+        refund_row = BankImportRow(
+            family_id=family_id,
+            batch_id=batch.id,
+            row_number=3,
+            fingerprint="e" * 64,
+            transaction_date=statement_date,
+            transaction_type="income",
+            amount=Decimal("1000.0000"),
+            currency_code="TWD",
+            description="網路商店退款/退貨",
+            raw_data={"日期": "2026-11-05", "金額": "-1000", "摘要": "網路商店退款/退貨"},
+            status="ready",
+        )
+        db.add_all([payment_row, refund_row])
+        db.flush()
+
+        payment = CreditCardPayment(
+            family_id=family_id,
+            from_account_id=bank_account_id,
+            credit_card_account_id=card_account_id,
+            amount=Decimal("1000.0000"),
+            currency_code="TWD",
+            payment_date=statement_date,
+            description="網路繳款",
+            created_by=user_id,
+        )
+        db.add(payment)
+        db.flush()
+        payment_transaction = Transaction(
+            family_id=family_id,
+            account_id=card_account_id,
+            transaction_type="income",
+            amount=Decimal("1000.0000"),
+            currency_code="TWD",
+            transaction_date=statement_date,
+            description="網路商店退款/退貨",
+            credit_card_payment_id=payment.id,
+            created_by=user_id,
+        )
+        refund_transaction = Transaction(
+            family_id=family_id,
+            account_id=card_account_id,
+            transaction_type="income",
+            amount=Decimal("1000.0000"),
+            currency_code="TWD",
+            transaction_date=statement_date,
+            description="網路商店退款/退貨",
+            created_by=user_id,
+        )
+        db.add_all([payment_transaction, refund_transaction])
+        db.commit()
+        batch_id = batch.id
+        payment_row_id = payment_row.id
+        refund_row_id = refund_row.id
+        payment_transaction_id = payment_transaction.id
+        refund_transaction_id = refund_transaction.id
+
+    confirmed = client.post(
+        f"/imports/batches/{batch_id}/confirm?family_id={family_id}",
+        headers=headers,
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["statement_only"] is True
+
+    session_response = client.post(
+        f"/reconciliations/sessions?family_id={family_id}",
+        headers=headers,
+        json={
+            "account_id": card_account_id,
+            "source_batch_id": batch_id,
+            "period_start": "2026-11-01",
+            "period_end": "2026-11-30",
+        },
+    )
+    assert session_response.status_code == 201, session_response.text
+    session_id = session_response.json()["session"]["id"]
+
+    suggestions = client.post(
+        f"/reconciliations/sessions/{session_id}/suggestions?family_id={family_id}",
+        headers=headers,
+    )
+    assert suggestions.status_code == 200, suggestions.text
+    suggestions_by_row = {
+        item["bank_import_row"]["id"]: item
+        for item in suggestions.json()["suggestions"]
+    }
+    payment_suggestion = suggestions_by_row[payment_row_id]
+    refund_suggestion = suggestions_by_row[refund_row_id]
+    assert payment_suggestion["bank_import_row"]["credit_card_entry"]["kind"] == "payment"
+    assert refund_suggestion["bank_import_row"]["credit_card_entry"]["kind"] == "refund"
+    assert [item["transaction_id"] for item in payment_suggestion["candidates"]] == [
+        payment_transaction_id
+    ]
+    assert payment_suggestion["candidates"][0]["source_label"] == "信用卡繳款"
+    assert [item["transaction_id"] for item in refund_suggestion["candidates"]] == [
+        refund_transaction_id
+    ]
+
+    wrong_payment_match = client.post(
+        f"/reconciliations/sessions/{session_id}/matches?family_id={family_id}",
+        headers=headers,
+        json={
+            "bank_import_row_id": payment_row_id,
+            "transaction_id": refund_transaction_id,
+            "allocated_amount": "1000.0000",
+        },
+    )
+    assert wrong_payment_match.status_code == 422
+    assert "信用卡繳款" in wrong_payment_match.json()["detail"]
+
+    wrong_refund_match = client.post(
+        f"/reconciliations/sessions/{session_id}/matches?family_id={family_id}",
+        headers=headers,
+        json={
+            "bank_import_row_id": refund_row_id,
+            "transaction_id": payment_transaction_id,
+            "allocated_amount": "1000.0000",
+        },
+    )
+    assert wrong_refund_match.status_code == 422
+    assert "退款／退刷" in wrong_refund_match.json()["detail"]
+
+    correct_payment_match = client.post(
+        f"/reconciliations/sessions/{session_id}/matches?family_id={family_id}",
+        headers=headers,
+        json={
+            "bank_import_row_id": payment_row_id,
+            "transaction_id": payment_transaction_id,
+            "allocated_amount": "1000.0000",
+        },
+    )
+    assert correct_payment_match.status_code == 201, correct_payment_match.text
+
+    correct_refund_match = client.post(
+        f"/reconciliations/sessions/{session_id}/matches?family_id={family_id}",
+        headers=headers,
+        json={
+            "bank_import_row_id": refund_row_id,
+            "transaction_id": refund_transaction_id,
+            "allocated_amount": "1000.0000",
+        },
+    )
+    assert correct_refund_match.status_code == 201, correct_refund_match.text
+
+    detail = client.get(
+        f"/reconciliations/sessions/{session_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert detail.status_code == 200, detail.text
+    rows_by_id = {item["id"]: item for item in detail.json()["rows"]}
+    assert rows_by_id[payment_row_id]["credit_card_entry"]["label"] == "繳款／自動扣繳"
+    assert rows_by_id[refund_row_id]["credit_card_entry"]["label"] == "退款／退刷"
+
+
+def test_ambiguous_credit_card_statement_credits_do_not_receive_automatic_candidates(
+    reconciliation_match_client,
+):
+    client = reconciliation_match_client
+    headers, family_id, bank_account_id, user_id = _create_family_account(client)
+    card_response = client.post(
+        f"/accounts?family_id={family_id}",
+        headers=headers,
+        json={
+            "name": "待確認折抵測試卡",
+            "account_type": "credit_card",
+            "currency_code": "TWD",
+        },
+    )
+    assert card_response.status_code == 201, card_response.text
+    card_account_id = card_response.json()["id"]
+    statement_date = datetime(2026, 11, 5, 1, 0, tzinfo=timezone.utc)
+
+    with Session(engine) as db:
+        batch = BankImportBatch(
+            family_id=family_id,
+            account_id=card_account_id,
+            source_filename="credit-card-credit-adjustment.csv",
+            status="previewed",
+            column_mapping={"date": "日期", "amount": "金額", "description": "摘要"},
+            total_rows=1,
+            ready_rows=1,
+            duplicate_rows=0,
+            invalid_rows=0,
+            imported_rows=0,
+            created_by=user_id,
+        )
+        db.add(batch)
+        db.flush()
+        row = BankImportRow(
+            family_id=family_id,
+            batch_id=batch.id,
+            row_number=2,
+            fingerprint="a" * 64,
+            transaction_date=statement_date,
+            transaction_type="income",
+            amount=Decimal("500.0000"),
+            currency_code="TWD",
+            description="帳單折抵調整",
+            raw_data={"日期": "2026-11-05", "金額": "-500", "摘要": "帳單折抵調整"},
+            status="ready",
+        )
+        db.add(row)
+        db.add(Transaction(
+            family_id=family_id,
+            account_id=card_account_id,
+            transaction_type="income",
+            amount=Decimal("500.0000"),
+            currency_code="TWD",
+            transaction_date=statement_date,
+            description="帳單折抵調整",
+            created_by=user_id,
+        ))
+        db.commit()
+        batch_id = batch.id
+        row_id = row.id
+
+    confirmed = client.post(
+        f"/imports/batches/{batch_id}/confirm?family_id={family_id}",
+        headers=headers,
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    session_response = client.post(
+        f"/reconciliations/sessions?family_id={family_id}",
+        headers=headers,
+        json={
+            "account_id": card_account_id,
+            "source_batch_id": batch_id,
+            "period_start": "2026-11-01",
+            "period_end": "2026-11-30",
+        },
+    )
+    assert session_response.status_code == 201, session_response.text
+
+    suggestions = client.post(
+        f"/reconciliations/sessions/{session_response.json()['session']['id']}/suggestions?family_id={family_id}",
+        headers=headers,
+    )
+    assert suggestions.status_code == 200, suggestions.text
+    item = next(
+        entry for entry in suggestions.json()["suggestions"]
+        if entry["bank_import_row"]["id"] == row_id
+    )
+    assert item["bank_import_row"]["credit_card_entry"]["kind"] == "other_credit"
+    assert item["candidates"] == []
