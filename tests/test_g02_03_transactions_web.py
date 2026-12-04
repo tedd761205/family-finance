@@ -79,7 +79,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
-    assert '/static/app.js?v=20261204-09' in page.text
+    assert '/static/app.js?v=20261204-10' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -237,8 +237,8 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-name"' in page.text
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
-    assert '/static/styles.css?v=20261204-02' in page.text
-    assert '/static/app.js?v=20261204-09' in page.text
+    assert '/static/styles.css?v=20261204-03' in page.text
+    assert '/static/app.js?v=20261204-10' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
@@ -279,3 +279,22 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert "#app-view.workspace-mode .workspace-family-bar {\n  display: flex !important;" in stylesheet.text
     assert 'aria-controls="family-panel"' in page.text
     assert 'id="app-view-title"' in page.text
+
+
+
+def test_mobile_transaction_workspace_keeps_quick_add_and_compacts_receipt_tools():
+    with TestClient(app) as client:
+        page = client.get("/")
+        javascript = client.get("/static/app.js").text
+        stylesheet = client.get("/static/styles.css").text
+
+    assert page.status_code == 200
+    assert 'id="local-receipt-details"' in page.text
+    assert 'class="local-receipt-summary"' in page.text
+    assert 'id="mobile-transaction-quick-add"' in page.text
+    assert 'id="mobile-transaction-quick-add"' in page.text
+    assert 'localReceiptDetails.open=false' in javascript
+    assert 'mobileTransactionQuickAdd.addEventListener("click",()=>$("add-transaction-button").click())' in javascript
+    assert 'quickAddObserver.observe(transactionFormPanel' in javascript
+    assert '.mobile-transaction-quick-add:not(.hidden)' in stylesheet
+    assert '.transactions-panel .transaction-card-title{font-size:16px' in stylesheet
