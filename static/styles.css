@@ -3035,3 +3035,18 @@ body.invoice-camera-open{overflow:hidden}
   .bank-import-mode-switch{gap:7px}
   .bank-import-mode-tab{min-height:58px;padding:10px 8px;font-size:14px}
 }
+
+
+/* Readable bank-import sample rows: compact, mobile-first transaction cards. */
+.import-sample-help{margin:7px 0 10px;line-height:1.65}
+.import-sample-list{display:grid;gap:10px;margin-top:10px}
+.import-sample-card{min-width:0;padding:12px;border:1px solid #dce7df;border-radius:12px;background:#fbfdfb}
+.import-sample-card-heading{margin:0 0 9px;color:#28523e;font-size:.88rem;font-weight:750}
+.import-sample-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin:0}
+.import-sample-field{min-width:0;padding:8px 10px;border-radius:9px;background:#f1f6f1}
+.import-sample-field dt{color:#64746a;font-size:.76rem;font-weight:700;line-height:1.4}
+.import-sample-field dd{margin:4px 0 0;color:#243a2f;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:560px){
+ .import-sample-card{padding:10px}
+ .import-sample-fields{grid-template-columns:minmax(0,1fr)}
+}
