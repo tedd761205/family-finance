@@ -400,8 +400,8 @@ def test_credit_card_reconciliation_separates_payment_transactions_from_refunds(
             source_filename="credit-card-match.csv",
             status="previewed",
             column_mapping={"date": "日期", "amount": "金額", "description": "摘要"},
-            total_rows=2,
-            ready_rows=2,
+            total_rows=4,
+            ready_rows=4,
             duplicate_rows=0,
             invalid_rows=0,
             imported_rows=0,
@@ -435,7 +435,33 @@ def test_credit_card_reconciliation_separates_payment_transactions_from_refunds(
             raw_data={"日期": "2026-11-05", "金額": "-1000", "摘要": "網路商店退款/退貨"},
             status="ready",
         )
-        db.add_all([payment_row, refund_row])
+        charge_row = BankImportRow(
+            family_id=family_id,
+            batch_id=batch.id,
+            row_number=4,
+            fingerprint="c" * 64,
+            transaction_date=statement_date,
+            transaction_type="expense",
+            amount=Decimal("500.0000"),
+            currency_code="TWD",
+            description="便利商店消費",
+            raw_data={"日期": "2026-11-05", "金額": "500", "摘要": "便利商店消費"},
+            status="ready",
+        )
+        fee_row = BankImportRow(
+            family_id=family_id,
+            batch_id=batch.id,
+            row_number=5,
+            fingerprint="b" * 64,
+            transaction_date=statement_date,
+            transaction_type="expense",
+            amount=Decimal("100.0000"),
+            currency_code="TWD",
+            description="信用卡年費",
+            raw_data={"日期": "2026-11-05", "金額": "100", "摘要": "信用卡年費"},
+            status="ready",
+        )
+        db.add_all([payment_row, refund_row, charge_row, fee_row])
         db.flush()
 
         payment = CreditCardPayment(
@@ -574,6 +600,28 @@ def test_credit_card_reconciliation_separates_payment_transactions_from_refunds(
     rows_by_id = {item["id"]: item for item in detail.json()["rows"]}
     assert rows_by_id[payment_row_id]["credit_card_entry"]["label"] == "繳款／自動扣繳"
     assert rows_by_id[refund_row_id]["credit_card_entry"]["label"] == "退款／退刷"
+
+    summary = detail.json()["credit_card_summary"]
+    assert summary["row_count"] == 4
+    assert summary["expense_total"] == "600.0000"
+    assert summary["income_total"] == "2000.0000"
+    assert summary["net_change"] == "-1400.0000"
+    categories = {item["kind"]: item for item in summary["categories"]}
+    assert categories["payment"]["count"] == 1
+    assert categories["payment"]["amount"] == "1000.0000"
+    assert categories["refund"]["count"] == 1
+    assert categories["refund"]["amount"] == "1000.0000"
+    assert categories["charge"]["amount"] == "500.0000"
+    assert categories["fee"]["amount"] == "100.0000"
+
+    paginated_detail = client.get(
+        f"/reconciliations/sessions/{session_id}?family_id={family_id}&limit=1",
+        headers=headers,
+    )
+    assert paginated_detail.status_code == 200, paginated_detail.text
+    assert len(paginated_detail.json()["rows"]) == 1
+    assert paginated_detail.json()["credit_card_summary"]["row_count"] == 4
+    assert paginated_detail.json()["credit_card_summary"]["expense_total"] == "600.0000"
 
 
 def test_ambiguous_credit_card_statement_credits_do_not_receive_automatic_candidates(
