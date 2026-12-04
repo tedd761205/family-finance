@@ -4240,10 +4240,14 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
      notice("bank-imports-notice","已在本機確認 PDF 含可選取文字，接著使用原有 PDF 表格解析流程。");
     }
    }catch(error){
-    notice("bank-imports-notice","本機 PDF 預檢未完成（"+error.message+"），將嘗試原有文字 PDF 解析流程。");
+    notice("bank-imports-notice","本機 PDF 預檢失敗（"+error.message+"）。為避免未確認類型的掃描 PDF 被上傳，本次不會送出原始 PDF；請確認網路後重試，或改用銀行 CSV。","error");
+    return;
    }finally{
     $("bank-import-inspect").disabled=false;
    }
+  }else{
+   notice("bank-imports-notice","本機 PDF 辨識模組尚未載入。為保護原始存摺資料，本次不會上傳 PDF，請重新整理頁面後再試。","error");
+   return;
   }
  }
  if(isPassbook){
