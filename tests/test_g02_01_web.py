@@ -170,7 +170,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261204-07" in page.text
+    assert "/static/app.js?v=20261204-08" in page.text
 
 def test_google_login_preloads_family_list_without_a_second_browser_request():
     with TestClient(app) as client:
@@ -241,7 +241,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261204-07" in page.text
+    assert "/static/app.js?v=20261204-08" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():

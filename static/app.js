@@ -4086,7 +4086,7 @@ $("export-schedule-form").addEventListener("submit",async event=>{
 });
 
 /* G-03-01: staged bank statement CSV/PDF import */
-let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],selectedImportBatchId=null;
+let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],importSourceTotalRows=0,selectedImportBatchId=null;
 let bankImportMode="bank";
 let bankImportAccountsCache=[];
 function bankImportAccountMatchesMode(account,mode=bankImportMode){
@@ -4126,7 +4126,7 @@ function renderImportMapping(suggestedMapping={}){
   wrap.append(select);host.append(wrap);
  }
  const sample=$("bank-import-sample");sample.replaceChildren();
- const title=document.createElement("p");title.className="tiny muted";title.textContent="檔案："+(importSourceFile?importSourceFile.name:"")+" · 擷取樣本 "+importSourceSamples.length+" 筆";sample.append(title);
+ const title=document.createElement("p");title.className="tiny muted";title.textContent="檔案："+(importSourceFile?importSourceFile.name:"")+" · 完整辨識 "+importSourceTotalRows+" 筆明細 · 目前展示 "+importSourceSamples.length+" 筆樣本";sample.append(title);
  if(passbookOcrSummary){
   const summary=document.createElement("p");summary.className="tiny muted";
   summary.textContent="本機 OCR 候選 "+passbookOcrSummary.totalRows+" 筆；辨識字詞 "+passbookOcrSummary.totalWords+" 個；低信心字詞 "+passbookOcrSummary.lowConfidenceWords+" 個。餘額連續性檢查 "+passbookOcrSummary.balanceChecks+" 組，異常 "+passbookOcrSummary.balanceMismatches+" 組。原始照片未上傳，餘額不會匯入交易。";
@@ -4243,7 +4243,7 @@ document.querySelectorAll(".bank-import-mode-tab").forEach(button=>{
  button.addEventListener("click",()=>setBankImportMode(button.dataset.importMode));
 });
 function resetBankImportSourcePreview(){
- importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];passbookOcrSummary=null;
+ importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];importSourceTotalRows=0;passbookOcrSummary=null;
  $("bank-import-mapping-panel").classList.add("hidden");
 }
 function showPassbookSelection(files,{append=false}={}){
@@ -4361,13 +4361,14 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  try{
   const response=await fetch("/imports/inspect?family_id="+selectedFamilyId,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(data.detail||"讀取檔案失敗");
-  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];renderImportMapping(data.suggested_mapping||{});
+  importSourceHeaders=data.headers||[];importSourceSamples=data.sample_rows||[];importSourceTotalRows=Number(data.total_rows??importSourceSamples.length);renderImportMapping(data.suggested_mapping||{});
   if(isPassbook){
    const warningText=passbookOcrSummary.warnings.length?"；注意："+passbookOcrSummary.warnings.join("／"):"；目前沒有偵測到明顯警示";
    const sourceLabel=passbookSourceKind==="pdf"?"掃描 PDF":"存摺照片";
    notice("bank-imports-notice",sourceLabel+"已在本機辨識，整理出 "+passbookOcrSummary.totalRows+" 筆候選資料。原始"+(passbookSourceKind==="pdf"?"PDF":"照片")+"未上傳。請逐筆核對日期、摘要與金額"+warningText,"success");
   }else{
-   notice("bank-imports-notice",isPdf?"已擷取 PDF 表格欄位，請確認欄位對應。":"已讀取 CSV 欄位，請確認欄位對應。");
+   const sourceType=isPdf?"PDF":"CSV";
+   notice("bank-imports-notice",sourceType+" 已辨識 "+importSourceTotalRows+" 筆完整明細；欄位對應區僅展示前 "+importSourceSamples.length+" 筆樣本。按「建立匯入預覽」後，才會載入完整明細供逐筆檢查。");
   }
  }catch(error){notice("bank-imports-notice","讀取檔案失敗："+error.message,"error");}
  finally{$("bank-import-inspect").disabled=false;}

@@ -80,7 +80,7 @@ def test_passbook_ocr_preserves_signed_balances_and_supports_repeated_camera_pag
     assert "balance.negative ? -balance.amount : balance.amount" in ocr_script
     assert "function resetBankImportSourcePreview()" in app_script
     assert "showPassbookSelection(files,{append:true})" in app_script
-    assert "importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];passbookOcrSummary=null;" in app_script
+    assert "importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];importSourceTotalRows=0;passbookOcrSummary=null;" in app_script
     assert 'id="bank-import-passbook-clear"' in page
     assert 'type="button" disabled>清除照片</button>' in page
 
