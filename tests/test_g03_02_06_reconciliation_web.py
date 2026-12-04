@@ -15,7 +15,8 @@ def test_reconciliation_workspace_is_served_and_linked_from_home():
     assert 'id="reconciliation-session-form"' in home.text
     assert 'id="reconciliation-session-list"' in home.text
     assert 'id="reconciliation-detail-panel"' in home.text
-    assert 'src="/static/reconciliation.js?v=20261204-02"' in home.text
+    assert 'id="reconciliation-credit-card-summary"' in home.text
+    assert 'src="/static/reconciliation.js?v=20261204-03"' in home.text
     assert javascript.status_code == 200
     assert css.status_code == 200
 
@@ -59,6 +60,9 @@ def test_reconciliation_workspace_discloses_that_suggestions_do_not_auto_match()
     assert 'row.credit_card_entry?.kind==="other_credit"||row.credit_card_entry?.kind==="unknown"' in javascript
     assert "source_label" in javascript
     assert "reconciliation-credit-card-warning" in javascript
+    assert "renderCreditCardSummary" in javascript
+    assert "分類合計" in javascript
+    assert "待確認" in javascript
 
 
 def test_reconciliation_workspace_has_mobile_first_layout():
@@ -68,5 +72,7 @@ def test_reconciliation_workspace_has_mobile_first_layout():
     assert ".reconciliation-session-card" in css
     assert ".reconciliation-kpis" in css
     assert ".reconciliation-candidate-card" in css
+    assert ".reconciliation-credit-card-summary" in css
+    assert ".reconciliation-credit-card-summary-categories" in css
     assert "@media(max-width:760px)" in css
     assert ".reconciliation-manual-select" in css
