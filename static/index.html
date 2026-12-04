@@ -851,8 +851,9 @@
  <h4>存摺拍照／掃描匯入</h4>
  <p class="tiny muted">可用手機拍照或從相簿多選 JPG、PNG、WebP（每張 10 MB，一次最多 12 張）。辨識在本機瀏覽器執行，原始照片不會上傳；目前不支援掃描影像 PDF。</p>
  <div class="form-actions">
-  <button class="secondary small" id="bank-import-passbook-camera-button" type="button">直接拍照</button>
+  <button class="secondary small" id="bank-import-passbook-camera-button" type="button">直接拍照（可逐頁加入）</button>
   <button class="secondary small" id="bank-import-passbook-choose" type="button">從相簿選擇照片</button>
+  <button class="secondary small" id="bank-import-passbook-clear" type="button" disabled>清除照片</button>
  </div>
  <input id="bank-import-passbook-camera" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
  <input id="bank-import-passbook-files" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple>
@@ -1356,11 +1357,11 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-01" defer></script>
+  <script src="/static/app.js?v=20261204-02" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
-  <script src="/static/local-passbook-ocr.js?v=20261204-01" defer></script>
+  <script src="/static/local-passbook-ocr.js?v=20261204-02" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261203-8" defer></script>
 </body>
 </html>

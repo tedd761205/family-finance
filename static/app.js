@@ -4161,18 +4161,55 @@ let passbookOcrSummary=null;
 let selectedPassbookFiles=[];
 const passbookPicker=$("bank-import-passbook-files");
 const passbookCamera=$("bank-import-passbook-camera");
-function showPassbookSelection(files){
- selectedPassbookFiles=Array.from(files||[]);
+function resetBankImportSourcePreview(){
+ importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];passbookOcrSummary=null;
+ $("bank-import-mapping-panel").classList.add("hidden");
+}
+function showPassbookSelection(files,{append=false}={}){
+ const incoming=Array.from(files||[]);
+ const merged=append?selectedPassbookFiles.slice():[];
+ const identities=new Set(merged.map(file=>[file.name,file.size,file.lastModified].join("|")));
+ for(const file of incoming){
+  const identity=[file.name,file.size,file.lastModified].join("|");
+  if(!identities.has(identity)){merged.push(file);identities.add(identity);}
+ }
+ if(merged.length>12){notice("bank-imports-notice","存摺照片一次最多 12 張；目前照片未變更。","error");return false;}
+ const totalBytes=merged.reduce((sum,file)=>sum+Number(file.size||0),0);
+ if(totalBytes>50*1024*1024){notice("bank-imports-notice","存摺照片總容量不可超過 50 MB；目前照片未變更。","error");return false;}
+ selectedPassbookFiles=merged;
+ resetBankImportSourcePreview();
  $("bank-import-passbook-selection").textContent=selectedPassbookFiles.length
   ? "已選擇 "+selectedPassbookFiles.length+" 張照片："+selectedPassbookFiles.map(file=>file.name).join("、")
   : "尚未選擇存摺照片。";
+ $("bank-import-passbook-clear").disabled=selectedPassbookFiles.length===0;
+ return true;
 }
 $("bank-import-passbook-choose").addEventListener("click",()=>passbookPicker.click());
 $("bank-import-passbook-camera-button").addEventListener("click",()=>passbookCamera.click());
-passbookPicker.addEventListener("change",()=>{showPassbookSelection(passbookPicker.files);passbookCamera.value="";$("bank-import-file").value="";});
-passbookCamera.addEventListener("change",()=>{showPassbookSelection(passbookCamera.files);passbookPicker.value="";$("bank-import-file").value="";});
+passbookPicker.addEventListener("change",()=>{
+ const files=Array.from(passbookPicker.files||[]);
+ if(files.length){$("bank-import-file").value="";showPassbookSelection(files,{append:true});}
+ passbookPicker.value="";
+});
+passbookCamera.addEventListener("change",()=>{
+ const files=Array.from(passbookCamera.files||[]);
+ if(files.length){$("bank-import-file").value="";showPassbookSelection(files,{append:true});}
+ passbookCamera.value="";
+});
+$("bank-import-passbook-clear").addEventListener("click",()=>{
+ selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";$("bank-import-file").value="";
+ resetBankImportSourcePreview();
+ $("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";
+ $("bank-import-passbook-clear").disabled=true;
+ notice("bank-imports-notice","已清除選取的存摺照片與舊預覽。");
+});
 $("bank-import-file").addEventListener("change",()=>{
- if($("bank-import-file").files.length){selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";showPassbookSelection([]);}
+ if($("bank-import-file").files.length){
+  selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";
+  $("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";
+  $("bank-import-passbook-clear").disabled=true;
+  resetBankImportSourcePreview();
+ }
 });
 $("bank-import-inspect-form").addEventListener("submit",async event=>{
  event.preventDefault();
@@ -4225,7 +4262,7 @@ $("bank-import-upload").addEventListener("click",async()=>{
  $("bank-import-upload").disabled=true;
  try{const response=await fetch("/imports/batches?family_id="+selectedFamilyId+"&account_id="+$("bank-import-account").value,{method:"POST",headers:token()?{Authorization:"Bearer "+token()}: {},body:form});
   let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:(data.detail?.message||"建立匯入預覽失敗"));
-  notice("bank-imports-notice","匯入預覽已建立；尚未新增正式交易。");$("bank-import-mapping-panel").classList.add("hidden");$("bank-import-inspect-form").reset();importSourceFile=null;passbookOcrSummary=null;selectedPassbookFiles=[];$("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";await loadBankImportBatches();await loadBankImportBatch(data.batch.id);
+  notice("bank-imports-notice","匯入預覽已建立；尚未新增正式交易。");$("bank-import-mapping-panel").classList.add("hidden");$("bank-import-inspect-form").reset();importSourceFile=null;passbookOcrSummary=null;selectedPassbookFiles=[];passbookPicker.value="";passbookCamera.value="";$("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";$("bank-import-passbook-clear").disabled=true;await loadBankImportBatches();await loadBankImportBatch(data.batch.id);
  }catch(error){notice("bank-imports-notice","建立匯入預覽失敗："+error.message,"error");}
  finally{$("bank-import-upload").disabled=false;}
 });
