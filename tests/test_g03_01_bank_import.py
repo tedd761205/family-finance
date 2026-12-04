@@ -83,6 +83,16 @@ def test_credit_card_entry_classifier_distinguishes_payment_refund_and_other_cre
     assert "無法只靠摘要判斷" in other["hint"]
 
 
+def test_credit_card_payment_keyword_requires_a_clear_payment_phrase():
+    generic_merchant = _classify_credit_card_entry("PAYMENT GATEWAY COFFEE SHOP", "expense")
+    payment_received = _classify_credit_card_entry("PAYMENT RECEIVED - THANK YOU", "income")
+    automatic_payment = _classify_credit_card_entry("AUTOMATIC PAYMENT", "income")
+
+    assert generic_merchant["kind"] == "charge"
+    assert payment_received["kind"] == "payment"
+    assert automatic_payment["kind"] == "payment"
+
+
 def test_credit_card_entry_classifier_identifies_fees_installments_and_cash_advance():
     fee = _classify_credit_card_entry("國外交易服務費", "expense")
     installment = _classify_credit_card_entry("家電分期第 03 期", "expense")
