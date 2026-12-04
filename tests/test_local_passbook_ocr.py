@@ -67,3 +67,30 @@ def test_passbook_ocr_supports_roc_dates_and_balance_validation_warnings():
     assert "balanceMismatches" in script
     assert "lowConfidenceWords" in script
     assert "餘額與交易金額不符" in script
+
+
+def test_passbook_ocr_preserves_signed_balances_and_supports_repeated_camera_pages():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ocr_script = (root / "static" / "local-passbook-ocr.js").read_text(encoding="utf-8")
+    app_script = (root / "static" / "app.js").read_text(encoding="utf-8")
+    page = (root / "static" / "index.html").read_text(encoding="utf-8")
+
+    assert "balance.negative ? -balance.amount : balance.amount" in ocr_script
+    assert "function resetBankImportSourcePreview()" in app_script
+    assert "showPassbookSelection(files,{append:true})" in app_script
+    assert "passbookOcrSummary=null;importSourceHeaders=[];importSourceSamples=[];" in app_script
+    assert 'id="bank-import-passbook-clear"' in page
+    assert 'type="button" disabled>清除照片</button>' in page
+
+
+def test_switching_from_passbook_photos_to_csv_clears_old_ocr_summary():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    app_script = (root / "static" / "app.js").read_text(encoding="utf-8")
+
+    assert '$("bank-import-file").addEventListener("change"' in app_script
+    assert 'resetBankImportSourcePreview();' in app_script
+    assert 'passbookOcrSummary=null;' in app_script
