@@ -108,11 +108,13 @@
         <button class="app-nav-button hidden" type="button" data-nav-key="bills" data-nav-target="open-bills" data-permissions="bills.view"><span class="nav-icon" aria-hidden="true">單</span><span class="nav-label">帳單</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="invoice" data-nav-target="open-einvoice-csv" data-permissions="imports.view"><span class="nav-icon" aria-hidden="true">發</span><span class="nav-label">發票</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="reconcile" data-nav-target="open-bank-reconciliation" data-permissions="reconciliation.view"><span class="nav-icon" aria-hidden="true">對</span><span class="nav-label">對帳</span></button>
+        <button class="app-nav-button hidden" type="button" data-nav-key="bank-import" data-nav-target="open-bank-imports" data-permissions="imports.view"><span class="nav-icon" aria-hidden="true">匯</span><span class="nav-label">匯入</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="more" data-nav-action="more" aria-expanded="false" aria-controls="more-tools-panel"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">更多</span></button>
       </nav>
       <button id="open-einvoice-csv" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
       <nav id="workspace-shortcuts" class="workspace-shortcuts hidden" aria-label="工作區快速切換">
         <span class="workspace-shortcuts-label">快速切換</span>
+        <button type="button" class="workspace-shortcut" data-target="open-bank-imports" data-permissions="imports.view">對帳單匯入</button>
         <button type="button" class="workspace-shortcut" data-target="open-accounts" data-permissions="accounts.view">帳戶</button>
         <button type="button" class="workspace-shortcut" data-target="open-transactions" data-permissions="transactions.view">收支</button>
         <button type="button" class="workspace-shortcut" data-target="open-transfers" data-permissions-all="accounts.transfer,transactions.view">轉帳</button>
@@ -128,7 +130,7 @@
         <div class="more-tools-controls">
           <label class="more-tools-search">
             <span>搜尋功能</span>
-            <input id="more-tools-search" type="search" autocomplete="off" placeholder="例如：對帳、信用卡、家庭成員" aria-label="搜尋更多功能">
+            <input id="more-tools-search" type="search" autocomplete="off" placeholder="例如：銀行對帳單、信用卡、存摺、PDF、CSV" aria-label="搜尋更多功能">
           </label>
           <div class="more-category-picker" id="more-category-picker" aria-label="功能分類">
             <button type="button" class="more-category-button hidden" data-category="accounts" aria-pressed="false"><span>帳戶與收支</span><small class="more-category-count"></small></button>
@@ -161,7 +163,7 @@
         <section class="quick-tool-group" data-category="bank">
           <h3>銀行與資料工具</h3>
           <div class="quick-grid">
-            <button class="quick-card quick-card-button hidden" id="open-bank-imports" type="button" data-permissions="imports.view"><span class="quick-icon">匯</span><span class="quick-card-title">銀行／信用卡匯入</span><span class="quick-card-description">上傳對帳單 CSV／PDF、對應欄位、檢查重複資料並確認入帳。</span><span class="coming">匯入對帳單 →</span></button>
+            <button class="quick-card quick-card-button hidden" id="open-bank-imports" type="button" data-permissions="imports.view"><span class="quick-icon">匯</span><span class="quick-card-title">銀行對帳單匯入（CSV／PDF／存摺）</span><span class="quick-card-description">銀行、信用卡與存摺明細統一從這裡上傳；支援 CSV、文字型 PDF、存摺掃描 PDF／照片。</span><span class="coming">開啟統一匯入工作區 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-bank-reconciliation" type="button" data-permissions="reconciliation.view"><span class="quick-icon">對</span><span class="quick-card-title">銀行／信用卡對帳</span><span class="quick-card-description">比對銀行明細與家庭帳務、處理差異、排除及完成對帳。</span><span class="coming">開啟對帳工作區 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-attachments" type="button" data-permissions="attachments.view"><span class="quick-icon">檔</span><span class="quick-card-title">帳單附件與 OCR</span><span class="quick-card-description">上傳帳單或交易圖片、查看附件並核對 OCR 辨識結果。</span><span class="coming">管理附件 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-notifications-exports" type="button" data-permissions="notifications.view,exports.view"><span class="quick-icon">匯</span><span class="quick-card-title">通知與資料匯出</span><span class="quick-card-description">查看家庭通知、建立 CSV 匯出範本、管理匯出紀錄與排程。</span><span class="coming">管理通知與匯出 →</span></button>
@@ -841,14 +843,14 @@
       </section>
 
       <section id="bank-imports-view" class="panel bank-imports-panel hidden">
-<div class="accounts-heading"><div><p class="eyebrow">BANK STATEMENT IMPORT</p><h2>銀行／信用卡與存摺明細匯入</h2><p class="muted">支援 CSV、文字型 PDF，以及掃描存摺 PDF／照片本機辨識。掃描 PDF 會先在瀏覽器檢查文字層，只有轉換後的候選明細會送入暫存預覽；確認後預設不會自動新增正式交易。</p></div><div class="heading-actions"><button class="secondary small" id="close-bank-imports" type="button">收起</button><button class="secondary small" id="refresh-bank-imports" type="button">重新整理</button></div></div>
+<div class="accounts-heading"><div><p class="eyebrow">BANK STATEMENT IMPORT</p><h2>銀行對帳單匯入（銀行／信用卡／存摺）</h2><p class="muted">所有銀行、信用卡與存摺明細統一從這個工作區匯入：支援 CSV、可選取文字的電子 PDF，以及存摺掃描 PDF／照片本機辨識。匯入後先預覽與核對，預設不會自動新增正式收支紀錄。</p><p class="tiny muted"><strong>請使用這個統一入口：</strong>若看到「匯入銀行對帳單 CSV」、僅限 2 MB 且要求 transaction_date／direction 欄位的舊版頁面，請返回改用本工作區，不要在舊頁面上傳。</p><p class="tiny muted">辨識提醒：掃描 PDF／照片的本機 OCR 目前以存摺格式為主；信用卡掃描版尚未完成格式驗證。信用卡帳單請優先使用可選取文字的電子 PDF，並逐筆核對日期、摘要、金額及收支方向。</p></div><div class="heading-actions"><button class="secondary small" id="close-bank-imports" type="button">收起</button><button class="secondary small" id="refresh-bank-imports" type="button">重新整理</button></div></div>
 <div id="bank-imports-notice" class="notice" role="status" aria-live="polite"></div>
 <div class="subpanel"><h3>1. 選擇帳戶與匯入來源</h3><form id="bank-import-inspect-form"><div class="account-form-grid">
 <label class="field">匯入至帳戶<select id="bank-import-account" required><option value="">載入帳戶中…</option></select></label>
-<label class="field">銀行／信用卡 CSV 或電子 PDF<input id="bank-import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf"></label>
+<label class="field">銀行／信用卡 CSV 或可選取文字的 PDF<input id="bank-import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf"></label>
 </div>
 <div class="subpanel">
- <h4>存摺拍照／掃描匯入</h4>
+ <h4>存摺拍照／掃描匯入（存摺格式）</h4>
  <p class="tiny muted">可用手機拍照／相簿選取 JPG、PNG、WebP，或直接選擇掃描影像 PDF（單檔 10 MB、最多 12 頁）。PDF 會先在瀏覽器本機檢查文字層；掃描版逐頁轉圖並用繁體中文 OCR，原始 PDF／照片不會上傳。文字型 PDF 仍走原有表格解析。</p>
  <div class="form-actions">
   <button class="secondary small" id="bank-import-passbook-camera-button" type="button">直接拍照（可逐頁加入）</button>
@@ -1357,7 +1359,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-03" defer></script>
+  <script src="/static/app.js?v=20261204-04" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
