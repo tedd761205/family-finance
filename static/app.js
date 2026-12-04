@@ -4136,6 +4136,9 @@ function renderImportMapping(suggestedMapping={}){
   }
  }
  const pre=document.createElement("pre");pre.className="import-sample-data";pre.textContent=JSON.stringify(importSourceSamples.slice(0,3),null,2);sample.append(pre);
+ $("bank-import-mapping-guidance").textContent=bankImportMode==="credit_card"
+  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常代表消費／費用，負數可能是退款、繳款或其他折抵，請依摘要逐筆確認。此分頁只保存帳單明細供對帳，不建立正式收支。"
+  :"日期與交易說明為必填。金額可指定單一欄位；若銀行對帳單分成支出／收入兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。";
  $("bank-import-mapping-panel").classList.remove("hidden");
 }
 async function loadBankImportAccounts(){
@@ -4180,7 +4183,7 @@ async function loadBankImportBatch(id){
 async function openBankImports(){
  if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭。","error");return;}
  $("bank-imports-view").classList.remove("hidden");$("bank-imports-view").scrollIntoView({behavior:"smooth",block:"start"});
- try{await loadBankImportAccounts();await loadBankImportBatches();}catch(error){notice("bank-imports-notice","載入匯入功能失敗："+error.message,"error");}
+ try{await loadBankImportAccounts();updateBankImportModeUI();await loadBankImportBatches();}catch(error){notice("bank-imports-notice","載入匯入功能失敗："+error.message,"error");}
 }
 $("open-bank-imports").addEventListener("click",openBankImports);
 $("close-bank-imports").addEventListener("click",()=>$("bank-imports-view").classList.add("hidden"));
@@ -4189,6 +4192,51 @@ let passbookOcrSummary=null;
 let selectedPassbookFiles=[];
 const passbookPicker=$("bank-import-passbook-files");
 const passbookCamera=$("bank-import-passbook-camera");
+function updateBankImportModeUI(){
+ const isCard=bankImportMode==="credit_card";
+ document.querySelectorAll(".bank-import-mode-tab").forEach(button=>{
+  const active=button.dataset.importMode===bankImportMode;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+ $("bank-import-mode-description").textContent=isCard
+  ?"匯入信用卡消費與退款明細。請選擇信用卡帳戶，使用 CSV 或可選取文字的電子 PDF。掃描影像 PDF／照片目前不支援信用卡辨識。"
+  :"匯入銀行帳戶交易、存摺明細及定期存款紀錄。可使用 CSV、可選取文字的 PDF，或存摺掃描 PDF／照片。";
+ $("bank-import-bank-mode-note").classList.toggle("hidden",isCard);
+ $("bank-import-card-mode-note").classList.toggle("hidden",!isCard);
+ $("bank-import-passbook-panel").classList.toggle("hidden",isCard);
+ $("bank-import-file-label-text").textContent=isCard
+  ?"信用卡消費明細 CSV 或可選取文字的 PDF"
+  :"銀行帳戶 CSV 或可選取文字的 PDF";
+ $("bank-import-mapping-guidance").textContent=isCard
+  ?"日期與交易說明為必填。若信用卡檔案提供單一帶正負號金額欄，請優先選用該欄：正數通常代表消費／費用，負數可能是退款、繳款或其他折抵，請依摘要逐筆確認。此分頁只保存帳單明細供對帳，不建立正式收支。"
+  :"日期與交易說明為必填。金額可指定單一欄位；若銀行對帳單分成支出／收入兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。";
+ $("bank-import-create-transactions-wrap").classList.toggle("hidden",isCard);
+ $("bank-import-card-confirm-note").classList.toggle("hidden",!isCard);
+ $("bank-import-confirm").textContent=isCard?"確認匯入信用卡明細":"確認匯入銀行明細";
+}
+async function setBankImportMode(mode){
+ if(!["bank","credit_card"].includes(mode)||mode===bankImportMode)return;
+ bankImportMode=mode;
+ $("bank-import-inspect-form").reset();
+ $("bank-import-file").value="";
+ selectedPassbookFiles=[];
+ passbookPicker.value="";
+ passbookCamera.value="";
+ $("bank-import-passbook-selection").textContent="尚未選擇存摺照片。";
+ $("bank-import-passbook-clear").disabled=true;
+ $("bank-import-create-transactions").checked=false;
+ selectedImportBatchId=null;
+ $("bank-import-detail-panel").classList.add("hidden");
+ resetBankImportSourcePreview();
+ renderBankImportAccountOptions();
+ updateBankImportModeUI();
+ try{await loadBankImportBatches();}
+ catch(error){notice("bank-imports-notice","切換匯入類型後，載入批次紀錄失敗："+error.message,"error");}
+}
+document.querySelectorAll(".bank-import-mode-tab").forEach(button=>{
+ button.addEventListener("click",()=>setBankImportMode(button.dataset.importMode));
+});
 function resetBankImportSourcePreview(){
  importSourceFile=null;importSourceHeaders=[];importSourceSamples=[];passbookOcrSummary=null;
  $("bank-import-mapping-panel").classList.add("hidden");
@@ -4247,6 +4295,9 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  event.preventDefault();
  const normalFile=$("bank-import-file").files[0];
  const passbookFiles=selectedPassbookFiles.length?selectedPassbookFiles:[];
+ const selectedAccount=bankImportAccountsCache.find(account=>String(account.id)===$("bank-import-account").value);
+ if(!bankImportAccountMatchesMode(selectedAccount)){notice("bank-imports-notice",bankImportMode==="credit_card"?"請先選擇信用卡帳戶。":"請先選擇銀行帳戶或定期存款帳戶。","error");return;}
+ if(bankImportMode==="credit_card"&&passbookFiles.length){notice("bank-imports-notice","信用卡帳單照片／掃描 OCR 尚未支援，請改用 CSV 或可選取文字的電子 PDF。","error");return;}
  if(!normalFile&&!passbookFiles.length){notice("bank-imports-notice","請選擇 CSV／PDF 檔案，或存摺照片。","error");return;}
  let isPassbook=passbookFiles.length>0;
  let passbookSourceKind="photo";
@@ -4261,6 +4312,10 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
    try{
     const pdfInfo=await window.FamilyPassbookOcr.inspectPdf(normalFile,updatePassbookOcrProgress);
     if(pdfInfo.isScanned){
+     if(bankImportMode==="credit_card"){
+      notice("bank-imports-notice","這份信用卡 PDF 是掃描影像版，目前尚未支援信用卡專用 OCR。原始檔未上傳，請改用可選取文字的電子 PDF 或銀行提供的 CSV。","error");
+      return;
+     }
      isPassbook=true;
      passbookSourceKind="pdf";
      localOcrResult=await window.FamilyPassbookOcr.recognizePdf(normalFile,updatePassbookOcrProgress);
@@ -4313,7 +4368,8 @@ $("bank-import-inspect-form").addEventListener("submit",async event=>{
  finally{$("bank-import-inspect").disabled=false;}
 });
 $("bank-import-upload").addEventListener("click",async()=>{
- if(!importSourceFile||!$("bank-import-account").value){notice("bank-imports-notice","請先選擇帳戶及 CSV／PDF 檔案。","error");return;}
+ const selectedAccount=bankImportAccountsCache.find(account=>String(account.id)===$("bank-import-account").value);
+ if(!importSourceFile||!bankImportAccountMatchesMode(selectedAccount)){notice("bank-imports-notice",bankImportMode==="credit_card"?"請先選擇信用卡帳戶及信用卡帳單檔案。":"請先選擇銀行帳戶及 CSV／PDF 檔案。","error");return;}
  const mapping={};for(const select of $("bank-import-mapping").querySelectorAll("select"))if(select.value)mapping[select.dataset.importField]=select.value;
  for(const key of ["date","description"])if(!mapping[key]){notice("bank-imports-notice","日期及交易說明欄位皆須指定。","error");return;}
  if(!mapping.amount&&!mapping.debit_amount&&!mapping.credit_amount){notice("bank-imports-notice","請指定單一金額欄位，或至少指定支出／收入其中一欄。","error");return;}
@@ -4327,14 +4383,17 @@ $("bank-import-upload").addEventListener("click",async()=>{
  finally{$("bank-import-upload").disabled=false;}
 });
 $("bank-import-confirm").addEventListener("click",async()=>{
- const createTransactions=$("bank-import-create-transactions").checked;
- const prompt=createTransactions
-  ?"確認匯入銀行明細，並將所有有效且非重複的資料建立為正式交易？疑似重複資料仍會保留供對帳。"
-  :"確認只匯入銀行對帳明細，不自動新增正式交易？這是避免重複記帳的建議方式。";
+ const isCard=bankImportMode==="credit_card";
+ const createTransactions=!isCard&&$("bank-import-create-transactions").checked;
+ const prompt=isCard
+  ?"確認只匯入信用卡帳單明細供對帳？這不會新增正式支出或收入。信用卡繳款請透過「信用卡繳款」功能記錄，避免重複計算。"
+  :createTransactions
+   ?"確認匯入銀行明細，並將所有有效且非重複的資料建立為正式交易？疑似重複資料仍會保留供對帳。"
+   :"確認只匯入銀行帳戶對帳明細，不自動新增正式交易？這是避免重複記帳的建議方式。";
  if(!selectedImportBatchId||!window.confirm(prompt))return;
  try{
   const result=await api("/imports/batches/"+selectedImportBatchId+"/confirm?family_id="+selectedFamilyId+"&create_transactions="+(createTransactions?"true":"false"),{method:"POST"});
-  notice("bank-imports-notice",result.message||"銀行明細已確認。");
+  notice("bank-imports-notice",result.message||(isCard?"信用卡帳單明細已確認。":"銀行明細已確認。"));
   $("bank-import-create-transactions").checked=false;
   await loadBankImportBatches();await loadBankImportBatch(selectedImportBatchId);
  }catch(error){notice("bank-imports-notice","確認匯入失敗："+error.message,"error");}
