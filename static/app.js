@@ -4689,6 +4689,35 @@ function setCompactWorkspaceMode(enabled){
   });
 })();
 
+
+// Keep a one-tap route back to the active workspace heading on long screens.
+(() => {
+  const button=document.getElementById("workspace-back-to-top");
+  if(!button)return;
+  const getActiveWorkspace=()=>[...document.querySelectorAll("#app-view > .panel[id$='-view']")]
+    .find(panel=>!panel.classList.contains("hidden"));
+  let framePending=false;
+  const updateVisibility=()=>{
+    if(framePending)return;
+    framePending=true;
+    window.requestAnimationFrame(()=>{
+      framePending=false;
+      const activeWorkspace=getActiveWorkspace();
+      button.classList.toggle("hidden",!activeWorkspace||window.scrollY<320);
+    });
+  };
+  button.addEventListener("click",()=>{
+    const activeWorkspace=getActiveWorkspace();
+    const target=activeWorkspace?.querySelector(".accounts-heading")||activeWorkspace;
+    if(!target)return;
+    const reduceMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+    target.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});
+  });
+  window.addEventListener("scroll",updateVisibility,{passive:true});
+  window.addEventListener("resize",updateVisibility);
+  updateVisibility();
+})();
+
 // Keep one main workspace visible at a time and provide direct cross-workspace shortcuts.
 // Hidden workspaces retain their form state; switching never discards unsaved input.
 (() => {
