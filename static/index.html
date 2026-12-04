@@ -871,7 +871,7 @@
 <div class="form-actions"><button class="primary" id="bank-import-inspect" type="submit">讀取欄位與預覽</button></div></form>
 <div id="bank-import-mapping-panel" class="subpanel hidden"><h4>2. 對應欄位</h4><p id="bank-import-mapping-guidance" class="tiny muted">日期與交易說明為必填。金額可指定單一欄位；若對帳單分成「支出／收入」兩欄，也可分別指定。存摺餘額僅用於辨識提醒，不會匯入為交易金額。</p><div class="account-form-grid" id="bank-import-mapping"></div><div id="bank-import-sample" class="import-sample"></div><div class="form-actions"><button class="primary" id="bank-import-upload" type="button">建立匯入預覽</button></div></div></div>
 <div class="subpanel"><div class="section-heading"><h3>3. 匯入批次紀錄</h3><span class="tiny muted">疑似重複資料會保留供對帳；格式錯誤資料不會匯入</span></div><div id="bank-import-batches" class="bank-import-batches"></div><p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p></div>
-<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對；消費、退款與繳款請先逐筆辨識。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th>類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
+<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對。系統會依摘要關鍵字初步提示消費／費用、手續費／年費／利息、分期款、預借現金、退款／退刷或繳款；無法判定的折抵會標示待確認。這些提示不是正式會計分類，請逐筆核對原始帳單。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th id="bank-import-type-header">類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
 </section>
 
       <section id="bank-reconciliation-view" class="panel bank-reconciliation-panel hidden">
@@ -1366,7 +1366,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-05" defer></script>
+  <script src="/static/app.js?v=20261204-06" defer></script>
   <script src="/static/reconciliation.js" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
