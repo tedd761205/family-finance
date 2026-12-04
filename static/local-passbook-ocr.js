@@ -120,7 +120,7 @@
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
         const pageCharacters = (content.items || []).reduce((sum, item) =>
-          sum + (typeof item.str === "string" ? item.str.replace(/\\s+/g, "").length : 0), 0);
+          sum + (typeof item.str === "string" ? item.str.replace(/\s+/g, "").length : 0), 0);
         totalCharacters += pageCharacters;
         if (pageCharacters >= 8) pagesWithText += 1;
         page.cleanup();
@@ -155,7 +155,7 @@
   }
 
   async function recognizePdf(file, onProgress) {
-    if (!file || !/\\.pdf$/i.test(file.name || "")) throw new Error("請選擇 PDF 檔案。");
+    if (!file || !String(file.name || "").toLowerCase().endsWith(".pdf")) throw new Error("請選擇 PDF 檔案。");
     if (file.size > MAX_FILE_BYTES) throw new Error("PDF 檔案不可超過 10 MB。");
     let pdf = null;
     const pageImages = [];
@@ -192,7 +192,7 @@
         }
         pageImages.push(new File(
           [blob],
-          (file.name || "存摺").replace(/\\.pdf$/i, "") + "-第" + pageNumber + "頁.png",
+          String(file.name || "存摺").slice(0, -4) + "-第" + pageNumber + "頁.png",
           { type: "image/png" }
         ));
         canvas.width = 0;
