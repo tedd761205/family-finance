@@ -241,6 +241,7 @@ def _score_reconciliation_candidate(
         "currency_code": transaction.currency_code,
         "description": transaction.description,
         "external_reference": transaction.external_reference,
+        "source_label": "信用卡繳款" if transaction.credit_card_payment_id is not None else "一般交易",
         "allocated_amount": str(transaction.amount),
         "date_difference_days": date_difference_days,
         "score": score,
