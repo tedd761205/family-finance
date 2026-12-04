@@ -611,7 +611,7 @@ def _classify_credit_card_entry(description: str | None, transaction_type: str |
     This is descriptive only: it never changes the imported amount or accounting
     direction, and it is not a substitute for issuer-specific validation.
     """
-    text = re.sub(r"\\s+", " ", (description or "").casefold()).strip()
+    text = re.sub(r"\s+", " ", (description or "").casefold()).strip()
     rules = (
         ("payment", r"繳款|繳卡費|卡費繳款|自動扣繳|自動轉帳繳款|網路繳款|本行帳戶繳款|他行帳戶繳款|臨櫃繳款|超商繳款|payment(?: received| thank you)?", "繳款／自動扣繳", "income"),
         ("refund", r"退款|退貨|退刷|刷退|退回|沖正|沖銷|取消交易|refund|chargeback|reversal|reversed", "退款／退刷", "income"),
