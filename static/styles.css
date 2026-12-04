@@ -3050,3 +3050,61 @@ body.invoice-camera-open{overflow:hidden}
  .import-sample-card{padding:10px}
  .import-sample-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Mobile-first transaction workspace: collapse occasional tools and keep entry close. */
+.local-receipt-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  cursor:pointer;
+  list-style:none;
+}
+.local-receipt-summary::-webkit-details-marker{display:none}
+.local-receipt-summary::after{
+  content:"展開工具";
+  flex:0 0 auto;
+  color:#315f4b;
+  font-size:12px;
+  font-weight:750;
+  white-space:nowrap;
+}
+.local-receipt-tool[open]>.local-receipt-summary::after{content:"收合工具"}
+.local-receipt-body{margin-top:14px}
+.mobile-transaction-quick-add{display:none}
+@media(max-width:760px){
+  .local-receipt-tool{margin:8px 0 12px;padding:12px 13px}
+  .local-receipt-summary{align-items:center}
+  .local-receipt-heading h3{font-size:15px;margin-bottom:4px}
+  .local-receipt-heading p{font-size:12px;line-height:1.55}
+  .local-receipt-tag{margin-top:6px}
+  .local-receipt-summary::after{font-size:11px}
+  .local-receipt-body{margin-top:12px}
+  .mobile-transaction-quick-add:not(.hidden){
+    display:flex;
+    position:sticky;
+    top:94px;
+    z-index:28;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:50px;
+    margin:10px 0 12px;
+    border-radius:12px;
+    box-shadow:0 4px 14px rgba(35,73,55,.14);
+    font-size:16px;
+    font-weight:800;
+  }
+  .transactions-panel .transaction-card-title{font-size:16px;line-height:1.5}
+  .transactions-panel .transaction-card-meta{font-size:12px;line-height:1.5;gap:6px 10px}
+  .transactions-panel .transaction-amount{font-size:19px;max-width:50%;line-height:1.35}
+  .transactions-panel .transaction-card{padding:15px;gap:11px}
+  .transactions-panel .transaction-card-actions button{min-height:42px;padding-inline:12px}
+}
+@media(max-width:380px){
+  .transactions-panel .transaction-card-title{font-size:15px}
+  .transactions-panel .transaction-amount{font-size:18px;max-width:48%}
+  .local-receipt-summary{gap:8px}
+  .local-receipt-summary::after{font-size:10px}
+}

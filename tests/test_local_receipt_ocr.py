@@ -574,7 +574,7 @@ def test_carrier_invoice_card_can_correct_items_before_import():
     assert script.status_code == 200
     assert styles.status_code == 200
     assert '/static/local-receipt-ocr.js?v=20261201-8' in page.text
-    assert '/static/styles.css?v=20261204-02' in page.text
+    assert '/static/styles.css?v=20261204-03' in page.text
     assert 'id="local-receipt-item-edit-toggle"' in page.text
     assert 'id="local-receipt-item-editor-list"' in page.text
     assert 'id="local-receipt-item-add"' in page.text

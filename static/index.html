@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261204-02">
+  <link rel="stylesheet" href="/static/styles.css?v=20261204-03">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -256,14 +256,17 @@
           <div class="heading-actions"><button class="secondary small" id="close-transactions" type="button">收起</button><button class="primary small" id="add-transaction-button" type="button">＋ 新增收支</button></div>
         </div>
         <div id="transaction-notice" class="notice" role="status" aria-live="polite"></div>
-        <section class="local-receipt-tool" aria-labelledby="local-receipt-title">
-          <div class="local-receipt-heading">
-            <div>
-              <h3 id="local-receipt-title">發票／收據辨識（本機處理）</h3>
-              <p>電子發票以左右雙 QR Code 即時掃描；一般收據拍攝整張照片辨識。所有影像處理都在目前裝置，不會上傳照片。</p>
+        <details id="local-receipt-details" class="local-receipt-tool" aria-labelledby="local-receipt-title" open>
+          <summary class="local-receipt-summary">
+            <div class="local-receipt-heading">
+              <div>
+                <h3 id="local-receipt-title">發票／收據辨識</h3>
+                <p>掃描電子發票雙 QR，或拍照辨識一般收據；照片只在此裝置處理，不會上傳。</p>
+              </div>
+              <span class="local-receipt-tag">本機處理・免付費 OCR API</span>
             </div>
-            <span class="local-receipt-tag">不產生 OCR API 費用</span>
-          </div>
+          </summary>
+          <div class="local-receipt-body">
           <div class="local-receipt-actions">
             <button class="primary" id="local-receipt-invoice-scan" type="button">紙本電子發票：雙 QR 掃描</button>
             <button class="secondary" id="local-receipt-camera" type="button">一般收據：拍照辨識</button>
@@ -478,7 +481,9 @@
             </div>
             <p class="tiny muted">照片及辨識都在目前裝置進行，不會上傳或保存原圖，也不會自動建立支出。帶入後仍須選擇帳戶、分類並按「新增紀錄」才會正式入帳。</p>
           </div>
-        </section>
+          </div>
+        </details>
+        <button type="button" id="mobile-transaction-quick-add" class="primary mobile-transaction-quick-add hidden">＋ 快速新增收支</button>
         <div class="transaction-searchbar">
           <label class="field transaction-search-field">搜尋收支
             <input id="transaction-search" type="search" maxlength="100" autocomplete="off" placeholder="說明、單號、備註、帳戶或分類">
@@ -1367,7 +1372,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261204-09" defer></script>
+  <script src="/static/app.js?v=20261204-10" defer></script>
   <script src="/static/reconciliation.js?v=20261204-03" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>

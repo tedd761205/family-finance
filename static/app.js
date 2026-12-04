@@ -1347,6 +1347,23 @@ $("add-transaction-button").addEventListener("click",()=>{
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 });
+
+const mobileTransactionQuickAdd=$("mobile-transaction-quick-add");
+const transactionFormPanel=$("transaction-form-panel");
+if(mobileTransactionQuickAdd&&transactionFormPanel){
+  mobileTransactionQuickAdd.addEventListener("click",()=>$("add-transaction-button").click());
+  const syncMobileQuickAdd=()=>mobileTransactionQuickAdd.classList.toggle("hidden",!transactionFormPanel.classList.contains("hidden"));
+  if("MutationObserver" in window){
+    const quickAddObserver=new MutationObserver(syncMobileQuickAdd);
+    quickAddObserver.observe(transactionFormPanel,{attributes:true,attributeFilter:["class"]});
+  }
+  syncMobileQuickAdd();
+}
+const localReceiptDetails=$("local-receipt-details");
+if(localReceiptDetails&&typeof window.matchMedia==="function"&&window.matchMedia("(max-width: 760px)").matches){
+  localReceiptDetails.open=false;
+}
+
 $("transaction-cancel").addEventListener("click",()=>{
   if (!confirmDiscardTransactionForm("取消")) return;
   resetTransactionForm();
