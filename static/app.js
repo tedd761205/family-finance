@@ -4093,7 +4093,7 @@ function bankImportAccountMatchesMode(account,mode=bankImportMode){
  if(!account)return false;
  return mode==="credit_card"
   ? account.account_type==="credit_card"
-  : ["bank","time_deposit"].includes(account.account_type);
+  : ["bank","time_deposit","e_wallet"].includes(account.account_type);
 }
 function renderBankImportAccountOptions(){
  const select=$("bank-import-account");
@@ -4101,7 +4101,7 @@ function renderBankImportAccountOptions(){
  select.replaceChildren(new Option(bankImportMode==="credit_card"?"請選擇信用卡帳戶":"請選擇銀行／定期存款帳戶",""));
  const accounts=bankImportAccountsCache.filter(account=>bankImportAccountMatchesMode(account));
  for(const account of accounts){
-  const typeLabel=account.account_type==="time_deposit"?"定期存款":"";
+  const typeLabel=account.account_type==="time_deposit"?"定期存款":account.account_type==="e_wallet"?"電子支付":"";
   select.add(new Option(account.name+"（"+account.currency_code+(typeLabel?" · "+typeLabel:"")+"）",String(account.id)));
  }
  if(accounts.some(account=>String(account.id)===current))select.value=current;
