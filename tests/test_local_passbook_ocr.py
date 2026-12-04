@@ -141,3 +141,14 @@ def test_scanned_pdf_is_replaced_by_local_csv_before_bank_inspect_upload():
     assert local_pdf_check < local_pdf_ocr < upload_form
     assert 'const csvName=passbookSourceKind==="pdf"?"存摺PDF本機辨識.csv"' in app_script
     assert 'const sourceLabel=passbookSourceKind==="pdf"?"掃描 PDF"' in app_script
+
+
+def test_pdf_preflight_fails_closed_instead_of_uploading_unknown_pdf():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    app_script = (root / "static" / "app.js").read_text(encoding="utf-8")
+
+    assert "本機 PDF 預檢失敗" in app_script
+    assert "本次不會送出原始 PDF" in app_script
+    assert "本機 PDF 辨識模組尚未載入" in app_script
