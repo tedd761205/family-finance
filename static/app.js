@@ -4087,6 +4087,28 @@ $("export-schedule-form").addEventListener("submit",async event=>{
 
 /* G-03-01: staged bank statement CSV/PDF import */
 let importSourceFile=null,importSourceHeaders=[],importSourceSamples=[],selectedImportBatchId=null;
+let bankImportMode="bank";
+let bankImportAccountsCache=[];
+function bankImportAccountMatchesMode(account,mode=bankImportMode){
+ if(!account)return false;
+ return mode==="credit_card"
+  ? account.account_type==="credit_card"
+  : ["bank","time_deposit"].includes(account.account_type);
+}
+function renderBankImportAccountOptions(){
+ const select=$("bank-import-account");
+ const current=select.value;
+ select.replaceChildren(new Option(bankImportMode==="credit_card"?"請選擇信用卡帳戶":"請選擇銀行／定期存款帳戶",""));
+ const accounts=bankImportAccountsCache.filter(account=>bankImportAccountMatchesMode(account));
+ for(const account of accounts){
+  const typeLabel=account.account_type==="time_deposit"?"定期存款":"";
+  select.add(new Option(account.name+"（"+account.currency_code+(typeLabel?" · "+typeLabel:"")+"）",String(account.id)));
+ }
+ if(accounts.some(account=>String(account.id)===current))select.value=current;
+ if(!accounts.length){
+  select.replaceChildren(new Option(bankImportMode==="credit_card"?"尚未建立信用卡帳戶":"尚未建立銀行／定期存款帳戶",""));
+ }
+}
 const importFields=[["date","交易日期",true],["amount","單一金額欄位（選填）",false],["debit_amount","支出金額欄位（選填）",false],["credit_amount","收入金額欄位（選填）",false],["description","交易說明",true],["type","交易類型",false],["currency_code","幣別",false],["external_reference","銀行交易序號",false]];
 function renderImportMapping(suggestedMapping={}){
  const host=$("bank-import-mapping");host.replaceChildren();
@@ -4117,17 +4139,21 @@ function renderImportMapping(suggestedMapping={}){
  $("bank-import-mapping-panel").classList.remove("hidden");
 }
 async function loadBankImportAccounts(){
- const result=await api("/accounts?family_id="+selectedFamilyId);const select=$("bank-import-account");select.replaceChildren(new Option("請選擇帳戶",""));
- for(const account of result.accounts||[])select.add(new Option(account.name+"（"+account.currency_code+"）",String(account.id)));
+ const result=await api("/accounts?family_id="+selectedFamilyId);
+ bankImportAccountsCache=result.accounts||[];
+ renderBankImportAccountOptions();
 }
 async function loadBankImportBatches(){
  const result=await api("/imports/batches?family_id="+selectedFamilyId+"&limit=100");
- const host=$("bank-import-batches");host.replaceChildren();$("bank-import-batches-empty").classList.toggle("hidden",(result.batches||[]).length>0);
+ const allowedAccountIds=new Set(bankImportAccountsCache.filter(account=>bankImportAccountMatchesMode(account)).map(account=>Number(account.id)));
+ const visibleBatches=(result.batches||[]).filter(item=>allowedAccountIds.has(Number(item.account_id)));
+ const host=$("bank-import-batches");host.replaceChildren();$("bank-import-batches-empty").classList.toggle("hidden",visibleBatches.length>0);
+ $("bank-import-batches-empty").textContent=bankImportMode==="credit_card"?"目前沒有信用卡帳單匯入批次。":"目前沒有銀行帳戶／存摺匯入批次。";
  const labels={previewed:"待確認",confirmed:"已確認匯入",cancelled:"已取消"};
- for(const item of result.batches||[]){
+ for(const item of visibleBatches){
   const card=document.createElement("article");card.className="import-batch-card";
   const info=document.createElement("div");const title=document.createElement("strong");title.textContent=item.source_filename;
-  const meta=document.createElement("p");meta.className="tiny muted";meta.textContent="批次 #"+item.id+" · "+(labels[item.status]||item.status)+" · 總計 "+item.total_rows+" 筆 · 待確認 "+item.ready_rows+" · 重複 "+item.duplicate_rows+" · 錯誤 "+item.invalid_rows+" · 已匯入對帳 "+item.imported_rows;
+  const meta=document.createElement("p");meta.className="tiny muted";meta.textContent="批次 #"+item.id+" · "+(labels[item.status]||item.status)+" · 總計 "+item.total_rows+" 筆 · 待確認 "+item.ready_rows+" · 重複 "+item.duplicate_rows+" · 錯誤 "+item.invalid_rows+" · 已匯入明細 "+item.imported_rows;
   info.append(title,meta);card.append(info);
   const view=document.createElement("button");view.type="button";view.className="secondary small";view.textContent="查看明細";view.addEventListener("click",()=>loadBankImportBatch(item.id));card.append(view);host.append(card);
  }
@@ -4140,10 +4166,12 @@ async function loadBankImportBatch(id){
   const statusLabels={ready:"待確認",duplicate:"疑似重複，仍保留對帳",invalid:"格式錯誤",imported:"已匯入對帳",skipped:"已略過"};
   for(const row of result.rows||[]){
    const tr=document.createElement("tr");
-   for(const value of [row.row_number,row.transaction_date?new Date(row.transaction_date).toLocaleDateString("zh-TW"):"—",row.transaction_type==="income"?"收入":row.transaction_type==="expense"?"支出":"—",row.amount?(row.amount+" "+(row.currency_code||"")):"—",row.description||"—",(statusLabels[row.status]||row.status)+(row.error_message?" · "+row.error_message:"")]){
+   const rowTypeLabel=bankImportMode==="credit_card"?(row.transaction_type==="expense"?"消費／費用":row.transaction_type==="income"?"退款／繳款折抵":"—"):(row.transaction_type==="income"?"收入":row.transaction_type==="expense"?"支出":"—");
+   for(const value of [row.row_number,row.transaction_date?new Date(row.transaction_date).toLocaleDateString("zh-TW"):"—",rowTypeLabel,row.amount?(row.amount+" "+(row.currency_code||"")):"—",row.description||"—",(statusLabels[row.status]||row.status)+(row.error_message?" · "+row.error_message:"")]){
     const td=document.createElement("td");td.textContent=String(value);tr.append(td);
    }body.append(tr);
   }
+  $("bank-import-confirm").textContent=bankImportMode==="credit_card"?"確認匯入信用卡明細":"確認匯入銀行明細";
   $("bank-import-confirm").disabled=batch.status!=="previewed"||(batch.ready_rows+batch.duplicate_rows)===0;
   $("bank-import-void").disabled=batch.status!=="previewed";
   $("bank-import-detail-panel").classList.remove("hidden");$("bank-import-detail-panel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -4152,7 +4180,7 @@ async function loadBankImportBatch(id){
 async function openBankImports(){
  if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭。","error");return;}
  $("bank-imports-view").classList.remove("hidden");$("bank-imports-view").scrollIntoView({behavior:"smooth",block:"start"});
- try{await Promise.all([loadBankImportAccounts(),loadBankImportBatches()]);}catch(error){notice("bank-imports-notice","載入匯入功能失敗："+error.message,"error");}
+ try{await loadBankImportAccounts();await loadBankImportBatches();}catch(error){notice("bank-imports-notice","載入匯入功能失敗："+error.message,"error");}
 }
 $("open-bank-imports").addEventListener("click",openBankImports);
 $("close-bank-imports").addEventListener("click",()=>$("bank-imports-view").classList.add("hidden"));
