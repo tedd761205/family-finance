@@ -11,7 +11,7 @@ def classify_credit_card_entry(description: str | None, transaction_type: str | 
     rules = (
         (
             "payment",
-            r"繳款|繳卡費|卡費繳款|自動扣繳|自動轉帳繳款|網路繳款|本行帳戶繳款|他行帳戶繳款|臨櫃繳款|超商繳款|payment(?: received| thank you)?",
+            r"繳款|繳卡費|卡費繳款|信用卡繳款|自動扣繳|自動扣款|自動轉帳繳款|網路繳款|本行帳戶繳款|他行帳戶繳款|臨櫃繳款|超商繳款|auto(?:matic)? payment|payment received|payment thank you|payment applied",
             "繳款／自動扣繳",
             "income",
         ),
