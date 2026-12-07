@@ -237,7 +237,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-name"' in page.text
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
-    assert '/static/styles.css?v=20261204-04' in page.text
+    assert '/static/styles.css?v=20261207-02' in page.text
     assert '/static/app.js?v=20261207-01' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
@@ -315,6 +315,9 @@ def test_workspace_pages_keep_primary_actions_reachable_and_collapse_long_second
     assert 'target.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});' in javascript
     assert 'activeWorkspace?.querySelector(".accounts-heading")' not in javascript
     assert '#app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading' in stylesheet
+    assert '#app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {\n  position: relative;\n  top: auto;\n  z-index: auto;' in stylesheet
+    assert '#app-view.workspace-mode > .panel[id$="-view"] {\n  scroll-margin-top: 110px;' in stylesheet
+    assert 'scroll-margin-top: 96px;' in stylesheet
     assert ".workspace-back-to-top" in stylesheet
     assert 'id="report-daily-fold"' in page.text
     assert 'id="report-yearly-fold"' in page.text

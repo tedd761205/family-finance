@@ -3285,3 +3285,27 @@ body.invoice-camera-open{overflow:hidden}
     scroll-margin-top: 18px;
   }
 }
+
+
+/* Keep decorative workspace title cards in document flow so they cannot cover content. */
+#app-view.workspace-mode > .panel[id$="-view"] {
+  scroll-margin-top: 110px;
+}
+#app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  scroll-margin-top: 110px;
+}
+@media (max-width: 760px) {
+  #app-view.workspace-mode > .panel[id$="-view"] {
+    scroll-margin-top: 96px;
+  }
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+    position: relative;
+    top: auto;
+    z-index: auto;
+    scroll-margin-top: 96px;
+    box-shadow: 0 4px 14px rgba(51, 76, 58, .08);
+  }
+}
