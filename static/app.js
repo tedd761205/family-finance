@@ -2217,6 +2217,7 @@ function resetBillForm() {
   editingBillId=null;
   editingBillPaymentHistory=false;
   $("bill-form").reset();
+  $("bill-advanced-fields").open=false;
   $("bill-form-title").textContent="新增帳單";
   $("bill-submit").textContent="新增帳單";
   $("bill-currency").disabled=false;
@@ -2249,6 +2250,12 @@ async function startEditBill(item) {
   $("bill-currency").value=item.currency_code;
   $("bill-currency").disabled=editingBillPaymentHistory;
   $("bill-note").value=item.note||"";
+  const hasSupplementalFields=Boolean(
+    item.bill_number||item.billing_period_start||item.billing_period_end||
+    Number(item.tax_amount||0)!==0||Number(item.discount_amount||0)!==0||
+    String(item.note||"").trim()
+  );
+  $("bill-advanced-fields").open=hasSupplementalFields;
   populateBillCategories(item.category_id);
   $("bill-currency-hint").textContent="正在確認付款／退款歷史…";
   $("bill-form-panel").classList.remove("hidden");

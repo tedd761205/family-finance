@@ -170,7 +170,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261207-01" in page.text
+    assert "/static/app.js?v=20261207-02" in page.text
 
 def test_google_login_preloads_family_list_without_a_second_browser_request():
     with TestClient(app) as client:
@@ -241,7 +241,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261207-01" in page.text
+    assert "/static/app.js?v=20261207-02" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
@@ -337,6 +337,32 @@ def test_login_diagnostic_inline_script_has_valid_line_breaks():
         "const value = output.textContent || status.textContent;\n"
         "            await navigator.clipboard.writeText(value);"
     ) in page.text
+
+
+def test_bill_workspace_compacts_filters_and_optional_fields_without_hiding_existing_values():
+    with TestClient(app) as client:
+        page = client.get("/")
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+
+    assert page.status_code == 200
+    assert 'id="bill-filter-fold"' in page.text
+    assert 'id="apply-bill-filters"' in page.text
+    assert 'id="bill-advanced-fields"' in page.text
+    for field_id in (
+        "bill-number",
+        "bill-period-start",
+        "bill-period-end",
+        "bill-tax",
+        "bill-discount",
+        "bill-note",
+    ):
+        assert f'id="{field_id}"' in page.text
+    assert '$("bill-advanced-fields").open=false;' in javascript
+    assert 'const hasSupplementalFields=Boolean(' in javascript
+    assert '$("bill-advanced-fields").open=hasSupplementalFields;' in javascript
+    assert ".workspace-filter-fold > summary" in css
+    assert ".workspace-form-fold > summary" in css
 
 
 def test_home_sets_google_popup_compatible_coop_policy():

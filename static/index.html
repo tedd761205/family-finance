@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261207-02">
+  <link rel="stylesheet" href="/static/styles.css?v=20261207-03">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -657,12 +657,17 @@
           <div class="heading-actions"><button class="secondary small" id="close-bills" type="button">收起</button><button class="primary small" id="add-bill-button" type="button">＋ 新增帳單</button></div>
         </div>
         <div id="bill-notice" class="notice" role="status" aria-live="polite"></div>
-        <div class="transaction-filters">
-          <label class="field">帳單日期（起）<input id="bill-filter-start" type="date"></label>
-          <label class="field">帳單日期（迄）<input id="bill-filter-end" type="date"></label>
-          <label class="field transaction-void-filter"><span>顯示已作廢</span><input id="bill-include-voided" type="checkbox"></label>
-          <button class="secondary small" id="apply-bill-filters" type="button">套用篩選</button>
-        </div>
+        <details class="workspace-filter-fold" id="bill-filter-fold">
+          <summary><span>篩選帳單</span><small>日期範圍、已作廢</small></summary>
+          <div class="workspace-filter-fold-body">
+            <div class="transaction-filters">
+              <label class="field">帳單日期（起）<input id="bill-filter-start" type="date"></label>
+              <label class="field">帳單日期（迄）<input id="bill-filter-end" type="date"></label>
+              <label class="field transaction-void-filter"><span>顯示已作廢</span><input id="bill-include-voided" type="checkbox"></label>
+              <button class="secondary small" id="apply-bill-filters" type="button">套用篩選</button>
+            </div>
+          </div>
+        </details>
         <div class="accounts-summary"><strong id="bills-count">0 張帳單</strong><span class="muted tiny">依帳單日期排序；不同幣別分開顯示。</span></div>
         <p id="bills-loading" class="muted hidden">正在載入帳單…</p>
         <div id="bills-list" class="bills-list"></div>
@@ -672,19 +677,26 @@
           <form id="bill-form">
             <div class="account-form-grid">
               <label class="field">帳單名稱<input id="bill-title" required maxlength="200" placeholder="例如：電費、水費、房租"></label>
-              <label class="field">帳單編號<input id="bill-number" maxlength="100" placeholder="選填，帳單上的編號"></label>
               <label class="field">支出分類<select id="bill-category"><option value="">未指定分類</option></select></label>
               <label class="field">帳單日期<input id="bill-date" type="date" required></label>
-              <label class="field">帳單期間起日<input id="bill-period-start" type="date"></label>
-              <label class="field">帳單期間迄日<input id="bill-period-end" type="date"></label>
               <label class="field">繳款到期日<input id="bill-due-date" type="date"></label>
               <label class="field">原始金額<input id="bill-original-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入金額"></label>
-              <label class="field">稅額<input id="bill-tax" type="number" min="0" step="0.0001" value="0"></label>
-              <label class="field">折扣<input id="bill-discount" type="number" min="0" step="0.0001" value="0"></label>
               <label class="field">幣別<input id="bill-currency" required minlength="3" maxlength="3" pattern="[A-Za-z]{3}" value="TWD"></label>
             </div>
             <p class="tiny muted" id="bill-currency-hint">若帳單已有付款／退款紀錄，幣別將無法變更。</p>
-            <label class="field">備註<textarea id="bill-note" rows="2" maxlength="2000" placeholder="選填"></textarea></label>
+            <details class="workspace-form-fold" id="bill-advanced-fields">
+              <summary><span>補充資料</span><small>編號、帳單期間、稅額、折扣與備註</small></summary>
+              <div class="workspace-filter-fold-body">
+                <div class="account-form-grid">
+                  <label class="field">帳單編號<input id="bill-number" maxlength="100" placeholder="選填，帳單上的編號"></label>
+                  <label class="field">帳單期間起日<input id="bill-period-start" type="date"></label>
+                  <label class="field">帳單期間迄日<input id="bill-period-end" type="date"></label>
+                  <label class="field">稅額<input id="bill-tax" type="number" min="0" step="0.0001" value="0"></label>
+                  <label class="field">折扣<input id="bill-discount" type="number" min="0" step="0.0001" value="0"></label>
+                </div>
+                <label class="field">備註<textarea id="bill-note" rows="2" maxlength="2000" placeholder="選填"></textarea></label>
+              </div>
+            </details>
             <div class="form-actions"><button class="primary" id="bill-submit" type="submit">新增帳單</button><button class="secondary" id="bill-cancel" type="button">取消</button></div>
           </form>
         </div>
@@ -1397,7 +1409,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261207-01" defer></script>
+  <script src="/static/app.js?v=20261207-02" defer></script>
   <script src="/static/reconciliation.js?v=20261204-03" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
