@@ -4708,7 +4708,9 @@ function setCompactWorkspaceMode(enabled){
   };
   button.addEventListener("click",()=>{
     const activeWorkspace=getActiveWorkspace();
-    const target=activeWorkspace?.querySelector(".accounts-heading")||activeWorkspace;
+    // The workspace heading is sticky; scrolling it into view can be a no-op
+    // because it remains visible while the user is deep in the page.
+    const target=activeWorkspace;
     if(!target)return;
     const reduceMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
     target.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});
