@@ -3309,3 +3309,106 @@ body.invoice-camera-open{overflow:hidden}
     box-shadow: 0 4px 14px rgba(51, 76, 58, .08);
   }
 }
+
+
+/* Compact bill controls while keeping optional accounting fields available. */
+.workspace-filter-fold,
+.workspace-form-fold {
+  min-width: 0;
+  margin: 12px 0 16px;
+  border: 1px solid #dce8df;
+  border-radius: 13px;
+  background: #fff;
+  overflow: clip;
+}
+.workspace-filter-fold > summary,
+.workspace-form-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 14px;
+  color: #315d45;
+  background: #f3f8f3;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.workspace-filter-fold > summary::-webkit-details-marker,
+.workspace-form-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.workspace-filter-fold > summary::after,
+.workspace-form-fold > summary::after {
+  content: "＋";
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2efe4;
+  color: #376b50;
+  font-size: 16px;
+}
+.workspace-filter-fold[open] > summary::after,
+.workspace-form-fold[open] > summary::after {
+  content: "－";
+}
+.workspace-filter-fold > summary small,
+.workspace-form-fold > summary small {
+  margin-left: auto;
+  color: #738477;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: right;
+}
+.workspace-filter-fold-body {
+  min-width: 0;
+  padding: 0 10px 10px;
+}
+.workspace-filter-fold-body .transaction-filters {
+  margin: 8px 0 0;
+}
+.workspace-form-fold {
+  margin-top: 10px;
+  margin-bottom: 16px;
+}
+.workspace-form-fold .account-form-grid {
+  padding-top: 12px;
+}
+.workspace-form-fold .field {
+  min-width: 0;
+}
+.workspace-form-fold textarea {
+  box-sizing: border-box;
+}
+.workspace-filter-fold:focus-within,
+.workspace-form-fold:focus-within {
+  border-color: #a8c8b1;
+}
+@media (max-width: 760px) {
+  .workspace-filter-fold,
+  .workspace-form-fold {
+    margin: 9px 0 13px;
+    border-radius: 12px;
+  }
+  .workspace-filter-fold > summary,
+  .workspace-form-fold > summary {
+    min-height: 50px;
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .workspace-filter-fold-body {
+    padding: 0 7px 8px;
+  }
+}
+@media (max-width: 380px) {
+  .workspace-filter-fold > summary small,
+  .workspace-form-fold > summary small {
+    max-width: 48%;
+    line-height: 1.4;
+  }
+}
