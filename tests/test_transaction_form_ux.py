@@ -133,7 +133,7 @@ def test_soft_jade_space_theme_stylesheet_cache_is_refreshed():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261204-04" in page.text
+    assert "/static/styles.css?v=20261207-02" in page.text
 
 
 def test_soft_jade_theme_keeps_champagne_as_a_small_accent_and_semantic_colors():
@@ -276,7 +276,7 @@ def test_mobile_email_fields_are_visible_before_google_login():
 
     assert page.status_code == 200
     assert "/static/app.js?v=20261207-01" in page.text
-    assert "/static/styles.css?v=20261204-04" in page.text
+    assert "/static/styles.css?v=20261207-02" in page.text
     assert "#auth-view > .auth-panel{" in styles
     assert "#auth-view #auth-form{order:2}" in styles
     assert "#auth-view #google-area{order:4;display:block;margin:0}" in styles
@@ -379,7 +379,7 @@ def test_mobile_transaction_form_pairs_common_fields_and_keeps_touch_targets_com
         styles = client.get("/static/styles.css").text
 
     assert page.status_code == 200
-    assert "/static/styles.css?v=20261204-04" in page.text
+    assert "/static/styles.css?v=20261207-02" in page.text
     assert 'class="field transaction-field-type"' in page.text
     assert 'class="field transaction-field-account"' in page.text
     assert 'class="field transaction-field-amount"' in page.text
