@@ -1,0 +1,266 @@
+/* Family administration pages: compact, touch-friendly collapsible work areas. */
+.family-admin-fold {
+  margin: 10px 0 14px;
+}
+.family-admin-fold > summary {
+  min-height: 50px;
+  padding: 11px 13px;
+}
+.family-admin-fold > summary span,
+.family-admin-export-fold > summary span {
+  min-width: 0;
+}
+.family-admin-fold > summary small,
+.family-admin-export-fold > summary small {
+  max-width: 54%;
+  line-height: 1.45;
+}
+.family-admin-fold .workspace-form-fold-body {
+  padding: 12px 13px 13px;
+}
+.family-admin-fold .member-invite-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.family-admin-help {
+  margin: 10px 0 2px;
+  line-height: 1.65;
+}
+#family-invite-link-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #dce8df;
+  border-radius: 11px;
+  background: #f7faf7;
+}
+#family-invite-link-panel.hidden {
+  display: none !important;
+}
+#family-invite-link-panel .field {
+  min-width: 0;
+  margin: 0;
+}
+#family-invite-link-panel input {
+  font-size: 13px;
+}
+#family-invitations-fold {
+  margin-top: 16px;
+}
+#family-invitations-fold .family-invitations-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+}
+.family-admin-fold .workspace-compact-fold-body {
+  padding: 10px 12px 12px;
+}
+#family-role-form > .family-admin-fold {
+  margin: 13px 0;
+}
+#family-role-form > .family-admin-fold .role-permission-groups {
+  margin: 8px 0 0;
+}
+#family-role-form > .family-admin-fold .role-scope-grid {
+  margin-top: 8px;
+}
+#family-role-members-fold {
+  margin: 17px 0;
+}
+#family-role-members-fold .family-role-members {
+  margin-top: 9px;
+}
+#family-role-members-fold .family-role-member-card {
+  min-width: 0;
+}
+#family-role-members-fold .family-role-member-controls {
+  min-width: 0;
+}
+#family-role-members-fold .family-role-member-controls select {
+  min-height: 116px;
+}
+.family-admin-notification-panel {
+  margin-top: 12px;
+}
+.family-admin-notification-panel .section-heading {
+  align-items: center;
+}
+.family-admin-notification-panel .empty-state {
+  margin: 0;
+  padding: 14px 8px;
+}
+.family-admin-export-fold {
+  margin: 13px 0;
+}
+.family-admin-export-fold > summary {
+  min-height: 52px;
+}
+.family-admin-export-inner {
+  min-width: 0;
+  padding: 2px 3px 5px;
+}
+.family-admin-export-inner > .section-heading {
+  align-items: center;
+  margin: 4px 0 10px;
+}
+.family-admin-export-inner > .section-heading h3 {
+  margin: 0;
+}
+.family-admin-export-inner > .tiny {
+  margin: 0 0 12px;
+}
+.family-admin-export-form {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #dce8df;
+  border-radius: 12px;
+  background: #fbfdfb;
+}
+.family-admin-export-form h4 {
+  margin: 0 0 13px;
+}
+.family-admin-export-inner .export-columns-field {
+  margin-top: 12px;
+}
+.family-admin-export-inner .export-schedules-list,
+.family-admin-export-inner .export-runs-list {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .family-admin-fold {
+    margin: 9px 0 12px;
+  }
+  .family-admin-fold > summary,
+  .family-admin-export-fold > summary {
+    min-height: 52px;
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .family-admin-fold > summary small,
+  .family-admin-export-fold > summary small {
+    max-width: 48%;
+    font-size: 10px;
+  }
+  .family-admin-fold .workspace-form-fold-body,
+  .family-admin-fold .workspace-compact-fold-body {
+    padding: 9px 9px 11px;
+  }
+  #family-invite-link-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+  #family-invite-link-panel button {
+    width: 100%;
+    min-height: 43px;
+  }
+  .family-member-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    gap: 8px 10px;
+    padding: 12px;
+  }
+  .family-member-identity {
+    min-width: 0;
+  }
+  .family-member-roles {
+    justify-content: flex-end;
+  }
+  .family-member-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .family-member-actions button {
+    min-height: 40px;
+  }
+  #family-role-members-fold .family-role-member-card {
+    gap: 10px;
+    padding: 12px;
+  }
+  #family-role-members-fold .family-role-member-card > div:first-child {
+    min-width: 0;
+  }
+  #family-role-members-fold .family-role-member-controls select {
+    min-height: 126px;
+    font-size: 15px;
+  }
+  .family-admin-notification-panel {
+    margin-top: 9px;
+    padding-top: 15px;
+  }
+  .notification-admin-card {
+    gap: 9px;
+    padding: 12px;
+  }
+  .notification-admin-card > button {
+    width: auto !important;
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  .family-admin-export-inner {
+    padding-inline: 0;
+  }
+  .family-admin-export-inner > .section-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .family-admin-export-inner > .section-heading button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+  .export-admin-card {
+    gap: 9px;
+    padding: 12px;
+  }
+  .export-admin-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .export-admin-actions button,
+  .export-admin-card > button {
+    width: auto !important;
+    min-height: 40px;
+  }
+  .export-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .export-column-option {
+    min-height: 40px;
+    align-items: flex-start;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 380px) {
+  .family-admin-fold > summary small,
+  .family-admin-export-fold > summary small {
+    max-width: 43%;
+  }
+  .family-admin-fold > summary,
+  .family-admin-export-fold > summary {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .family-member-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .family-member-roles {
+    justify-content: flex-start;
+  }
+  .family-member-actions {
+    grid-column: 1;
+  }
+  .family-admin-export-inner > .section-heading button {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+}
