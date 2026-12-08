@@ -79,7 +79,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
-    assert '/static/app.js?v=20261207-02' in page.text
+    assert '/static/app.js?v=20261208-01' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -237,8 +237,8 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-name"' in page.text
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
-    assert '/static/styles.css?v=20261207-03' in page.text
-    assert '/static/app.js?v=20261207-02' in page.text
+    assert '/static/styles.css?v=20261208-01' in page.text
+    assert '/static/app.js?v=20261208-01' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
