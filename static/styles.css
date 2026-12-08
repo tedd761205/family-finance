@@ -3372,6 +3372,24 @@ body.invoice-camera-open{overflow:hidden}
 .workspace-filter-fold-body .transaction-filters {
   margin: 8px 0 0;
 }
+.credit-payment-filter-bar {
+  max-width: 520px;
+  margin: 10px 0 8px;
+}
+.credit-payment-filter-bar .field {
+  margin-bottom: 0;
+}
+.credit-payment-filter-bar .field select {
+  padding: 10px 12px;
+}
+#credit-fields.workspace-form-fold {
+  margin-top: 8px;
+}
+#account-optional-fields .field,
+#credit-payment-optional-fields .field,
+#bill-payment-optional-fields .field {
+  margin: 12px 0 4px;
+}
 .workspace-form-fold {
   margin-top: 10px;
   margin-bottom: 16px;

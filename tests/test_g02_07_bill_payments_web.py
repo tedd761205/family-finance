@@ -72,6 +72,17 @@ def test_bill_payment_ui_has_voided_history_and_mobile_layout():
     assert "@media(max-width:760px)" in css
 
 
+def test_bill_payment_filters_and_optional_note_are_collapsible():
+    with TestClient(app) as client:
+        page = client.get("/")
+        javascript = client.get("/static/app.js").text
+
+    assert 'id="bill-payment-filter-fold"' in page.text
+    assert 'id="bill-payment-optional-fields"' in page.text
+    assert 'id="bill-payment-include-voided"' in page.text
+    assert 'id="bill-payment-note"' in page.text
+    assert '$("bill-payment-optional-fields").open=false;' in javascript
+
 def test_transaction_actions_do_not_reference_bill_payment_button():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text

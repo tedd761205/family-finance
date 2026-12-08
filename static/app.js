@@ -334,10 +334,10 @@ async function loadFamilies(preloadedResult=null){
 }
 function accountTypeLabel(type){return({bank:"銀行帳戶",time_deposit:"定期存款",cash:"現金",credit_card:"信用卡",e_wallet:"電子支付",other:"其他"})[type]||type;}
 function money(value,currency){const amount=Number(value||0);try{return new Intl.NumberFormat("zh-TW",{style:"currency",currency:currency||"TWD",minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);}catch{return amount.toFixed(2)+" "+(currency||"");}}
-function toggleCreditFields(){const isCard=$("account-type").value==="credit_card";$("credit-fields").classList.toggle("hidden",!isCard);}
-function resetAccountForm(){editingAccountId=null;$("account-form").reset();$("account-form-title").textContent="新增帳戶";$("account-submit").textContent="新增帳戶";$("account-form-panel").classList.add("hidden");$("account-number-last4").value="";toggleCreditFields();}
+function toggleCreditFields(){const isCard=$("account-type").value==="credit_card";$("credit-fields").classList.toggle("hidden",!isCard);if(!isCard)$("credit-fields").open=false;}
+function resetAccountForm(){editingAccountId=null;$("account-form").reset();$("account-form-title").textContent="新增帳戶";$("account-submit").textContent="新增帳戶";$("account-form-panel").classList.add("hidden");$("account-number-last4").value="";$("credit-fields").open=false;$("account-optional-fields").open=false;toggleCreditFields();}
 function accountPayload(){const isCard=$("account-type").value==="credit_card";return{name:$("account-name").value.trim(),account_type:$("account-type").value,currency_code:$("account-currency").value.trim().toUpperCase(),institution_name:$("account-institution").value.trim()||null,account_number_last4:$("account-number-last4").value.trim()||null,credit_limit:isCard&&$("credit-limit").value?$("credit-limit").value:null,statement_day:isCard&&$("statement-day").value?Number($("statement-day").value):null,payment_due_day:isCard&&$("payment-due-day").value?Number($("payment-due-day").value):null,note:$("account-note").value.trim()||null};}
-function startEditAccount(account){editingAccountId=account.id;$("account-form-title").textContent="修改帳戶";$("account-submit").textContent="儲存修改";$("account-name").value=account.name;$("account-type").value=account.account_type;$("account-currency").value=account.currency_code;$("account-institution").value=account.institution_name||"";$("account-number-last4").value=account.account_number_last4||"";$("credit-limit").value=account.credit_limit??"";$("statement-day").value=account.statement_day??"";$("payment-due-day").value=account.payment_due_day??"";$("account-note").value=account.note||"";toggleCreditFields();$("account-form-panel").classList.remove("hidden");$("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});}
+function startEditAccount(account){editingAccountId=account.id;$("account-form-title").textContent="修改帳戶";$("account-submit").textContent="儲存修改";$("account-name").value=account.name;$("account-type").value=account.account_type;$("account-currency").value=account.currency_code;$("account-institution").value=account.institution_name||"";$("account-number-last4").value=account.account_number_last4||"";$("credit-limit").value=account.credit_limit??"";$("statement-day").value=account.statement_day??"";$("payment-due-day").value=account.payment_due_day??"";$("account-note").value=account.note||"";toggleCreditFields();$("account-optional-fields").open=Boolean(account.account_number_last4||String(account.note||"").trim());$("credit-fields").open=account.account_type==="credit_card"&&Boolean(account.credit_limit!==null&&account.credit_limit!==undefined||account.statement_day||account.payment_due_day);$("account-form-panel").classList.remove("hidden");$("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});}
 function renderAccounts(){const list=$("accounts-list");list.replaceChildren();$("accounts-count").textContent=accounts.length+" 個帳戶";if(!accounts.length){$("accounts-empty").classList.remove("hidden");return;}$("accounts-empty").classList.add("hidden");for(const account of accounts){const balance=accountBalances.get(account.id);const card=document.createElement("article");card.className="account-card";const top=document.createElement("div");top.className="account-card-top";const titleWrap=document.createElement("div");const title=document.createElement("h3");title.textContent=account.name;const meta=document.createElement("p");meta.className="muted";meta.textContent=accountTypeLabel(account.account_type)+" · "+account.currency_code+(account.institution_name?" · "+account.institution_name:"");titleWrap.append(title,meta);const amount=document.createElement("strong");amount.className="account-balance";amount.textContent=balance?money(balance.balance,account.currency_code):"餘額暫不可用";const amountLabel=document.createElement("span");amountLabel.className="tiny muted balance-label";amountLabel.textContent=account.account_type==="credit_card"?"目前欠款":"目前餘額";const amountWrap=document.createElement("div");amountWrap.className="balance-wrap";amountWrap.append(amountLabel,amount);top.append(titleWrap,amountWrap);card.append(top);if(account.account_number_last4){const last4=document.createElement("p");last4.className="account-detail";last4.textContent="帳號末四碼：•••• "+account.account_number_last4;card.append(last4);}if(account.account_type==="credit_card"&&(account.credit_limit!==null||account.statement_day||account.payment_due_day)){const extra=document.createElement("p");extra.className="account-detail";extra.textContent=["額度 "+(account.credit_limit?money(account.credit_limit,account.currency_code):"未設定"),account.statement_day?"結帳日 "+account.statement_day+" 日":"",account.payment_due_day?"繳款日 "+account.payment_due_day+" 日":""].filter(Boolean).join(" · ");card.append(extra);}const actions=document.createElement("div");actions.className="account-actions";const edit=document.createElement("button");edit.type="button";edit.className="secondary small";edit.textContent="修改";edit.addEventListener("click",()=>startEditAccount(account));const opening=document.createElement("button");opening.type="button";opening.className="secondary small";opening.textContent="設定期初餘額";opening.addEventListener("click",()=>openOpeningBalance(account));const voidButton=document.createElement("button");voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";voidButton.addEventListener("click",()=>voidAccount(account));actions.append(edit,opening,voidButton);card.append(actions);list.append(card);}}
 async function loadAccounts(){if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理帳戶。","error");return;}clearNotice("account-notice");$("accounts-list").replaceChildren();$("accounts-loading").classList.remove("hidden");try{const [accountResult,balanceResult]=await Promise.all([api("/accounts?family_id="+selectedFamilyId),api("/accounts/balances?family_id="+selectedFamilyId).catch(error=>({__error:error}))]);accounts=accountResult.accounts||[];accountBalances=new Map();if(balanceResult.__error){notice("account-notice","帳戶清單已載入，但餘額讀取失敗："+balanceResult.__error.message,"error");}else{for(const item of balanceResult.balances||[]){accountBalances.set(item.account_id,item);}}renderAccounts();}catch(error){notice("account-notice","帳戶清單載入失敗："+error.message,"error");}finally{$("accounts-loading").classList.add("hidden");}}
 function showAccounts(){if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理帳戶。","error");return;}$("accounts-view").classList.remove("hidden");$("accounts-view").scrollIntoView({behavior:"smooth",block:"start"});loadAccounts();}
@@ -1966,6 +1966,7 @@ async function showCreditCardPayments() {
 function resetCreditCardPaymentForm() {
   editingCreditCardPaymentId=null;
   $("credit-payment-form").reset();
+  $("credit-payment-optional-fields").open=false;
   $("credit-payment-form-title").textContent="新增信用卡繳款";
   $("credit-payment-submit").textContent="新增繳款";
   $("credit-payment-source").disabled=false;
@@ -1988,6 +1989,7 @@ function startEditCreditCardPayment(item) {
   $("credit-payment-date").value=paymentDateInput(item.payment_date);
   $("credit-payment-description").value=item.description||"";
   $("credit-payment-note").value=item.note||"";
+  $("credit-payment-optional-fields").open=Boolean(String(item.note||"").trim());
   $("credit-payment-form-panel").classList.remove("hidden");
   $("credit-payment-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -2531,6 +2533,7 @@ function resetBillPaymentForm() {
   billPaymentMode="payment";
   billPaymentOriginalId=null;
   $("bill-payment-form").reset();
+  $("bill-payment-optional-fields").open=false;
   $("bill-payment-date").value=localDateString();
   $("bill-payment-exchange-rate").value="";
   $("bill-payment-form-title").textContent="新增帳單付款";
@@ -2554,6 +2557,7 @@ function startBillPaymentCreate() {
   }
   billPaymentMode="payment";
   billPaymentOriginalId=null;
+  $("bill-payment-optional-fields").open=false;
   $("bill-payment-form-title").textContent="新增帳單付款";
   $("bill-payment-submit").textContent="確認付款";
   $("bill-payment-amount").value="";
@@ -2575,6 +2579,7 @@ function startBillRefund(original) {
   }
   billPaymentMode="refund";
   billPaymentOriginalId=original.id;
+  $("bill-payment-optional-fields").open=false;
   $("bill-payment-form-title").textContent="建立帳單退款（原付款 #"+original.id+"）";
   $("bill-payment-submit").textContent="確認退款";
   $("bill-payment-amount").value="";

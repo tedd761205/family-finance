@@ -61,6 +61,19 @@ def test_credit_card_payment_workspace_has_mobile_responsive_styles():
     assert "@media(max-width:760px)" in css
 
 
+def test_credit_card_payment_filters_and_note_are_collapsible_without_losing_edit_values():
+    with TestClient(app) as client:
+        page = client.get("/")
+        javascript = client.get("/static/app.js").text
+
+    assert 'id="credit-payment-filter-fold"' in page.text
+    assert 'id="credit-payment-optional-fields"' in page.text
+    assert 'id="credit-payment-filter-account"' in page.text
+    assert 'id="credit-payment-filter-start"' in page.text
+    assert 'id="credit-payment-filter-end"' in page.text
+    assert '$("credit-payment-optional-fields").open=false;' in javascript
+    assert '$("credit-payment-optional-fields").open=Boolean(String(item.note||"").trim());' in javascript
+
 def test_credit_card_payment_date_filters_cover_full_taiwan_local_days():
     with TestClient(app) as client:
         javascript = client.get("/static/app.js").text
