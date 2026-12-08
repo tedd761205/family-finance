@@ -58,3 +58,14 @@ def test_notifications_exports_mobile_layout():
     assert ".notification-admin-card" in css
     assert ".export-admin-card" in css
     assert ".export-columns" in css
+
+def test_export_workspaces_are_independently_collapsible():
+    with TestClient(app) as client:
+        response = client.get("/")
+
+    assert 'id="export-templates-fold"' in response.text
+    assert 'id="export-schedules-fold"' in response.text
+    assert 'id="export-runs-fold"' in response.text
+    assert 'id="notifications-list"' in response.text
+    assert 'id="export-template-form"' in response.text
+    assert 'id="export-schedule-form"' in response.text

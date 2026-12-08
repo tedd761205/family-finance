@@ -70,3 +70,23 @@ def test_family_member_removal_ui_explains_soft_removal_and_reinvite():
     assert "使用者帳號、既有帳務及歷史紀錄都會保留" in javascript
     assert "重新邀請" in javascript
     assert "member.can_remove" in javascript
+
+def test_family_invitation_and_pending_invites_are_collapsible():
+    with TestClient(app) as client:
+        response = client.get("/")
+
+    assert 'id="family-invite-fold"' in response.text
+    assert 'id="family-invitations-fold"' in response.text
+    assert 'id="family-member-invite-form"' in response.text
+    assert 'id="family-invite-link-panel"' in response.text
+    assert response.text.index('id="family-invite-fold"') < response.text.index('id="family-invite-link-panel"')
+    assert 'href="/static/family-admin-mobile.css?v=20261208-01"' in response.text
+
+
+def test_family_admin_mobile_styles_are_served():
+    with TestClient(app) as client:
+        css = client.get("/static/family-admin-mobile.css").text
+
+    assert ".family-admin-fold" in css
+    assert "#family-invite-link-panel" in css
+    assert ".family-member-card" in css
