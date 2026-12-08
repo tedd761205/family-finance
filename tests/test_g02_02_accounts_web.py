@@ -44,6 +44,21 @@ def test_account_management_frontend_uses_existing_protected_apis():
     assert "selectedFamilyId" in javascript
 
 
+def test_account_form_collapses_optional_fields_and_reopens_existing_values():
+    with TestClient(app) as client:
+        page = client.get("/")
+        javascript = client.get("/static/app.js").text
+
+    assert 'id="account-optional-fields"' in page.text
+    assert 'id="credit-fields"' in page.text
+    assert 'id="account-number-last4"' in page.text
+    assert 'id="account-note"' in page.text
+    assert 'id="credit-limit"' in page.text
+    assert '$("account-optional-fields").open=false;' in javascript
+    assert '$("credit-fields").open=false;' in javascript
+    assert '$("account-optional-fields").open=Boolean(account.account_number_last4||String(account.note||"").trim());' in javascript
+    assert '$("credit-fields").open=account.account_type==="credit_card"&&Boolean(' in javascript
+
 def test_account_management_styles_include_mobile_layout():
     with TestClient(app) as client:
         css = client.get("/static/styles.css").text
