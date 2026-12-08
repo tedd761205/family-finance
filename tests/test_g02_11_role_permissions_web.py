@@ -110,3 +110,12 @@ def test_more_tools_have_searchable_categories_and_permission_metadata():
     assert ".more-category-picker" in css
     assert "var(--visible-nav-items,5)" in css
 
+def test_role_permissions_scopes_and_member_assignment_are_collapsible():
+    with TestClient(app) as client:
+        response = client.get("/")
+
+    assert 'id="family-role-permissions-fold"' in response.text
+    assert 'id="family-role-scopes-fold"' in response.text
+    assert 'id="family-role-members-fold"' in response.text
+    assert 'id="family-role-permissions"' in response.text
+    assert 'id="family-role-scopes"' in response.text
