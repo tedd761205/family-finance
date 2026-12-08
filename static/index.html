@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261208-01">
+  <link rel="stylesheet" href="/static/family-admin-mobile.css?v=20261208-01">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
   <style>
@@ -190,18 +191,27 @@
           <div class="heading-actions"><button class="secondary small" id="close-family-members" type="button">收起</button><button class="primary small" id="refresh-family-members" type="button">重新整理</button></div>
         </div>
         <div id="family-members-notice" class="notice" role="status" aria-live="polite"></div>
-        <form id="family-member-invite-form" class="member-invite-form">
-          <label class="field">家人的 Google Email<input id="family-member-email" type="email" required maxlength="254" placeholder="name@gmail.com"></label>
-          <button class="primary" id="family-member-invite-submit" type="submit">邀請加入家庭</button>
-        </form>
-        <p class="tiny muted">可邀請尚未註冊的家人。建立後請複製邀請連結傳給對方；連結 7 天有效、僅能使用一次，且必須由該 Email 對應的 Google 帳號登入接受。接受後預設為「一般成員」，你可再統一調整角色與細項權限。</p>
-        <div id="family-invite-link-panel" class="invite-link-panel hidden"><label class="field">新邀請連結（僅建立時顯示）<input id="family-invite-url" type="url" readonly></label><button class="secondary small" id="copy-family-invite-link" type="button">複製邀請連結</button></div>
+        <details id="family-invite-fold" class="workspace-form-fold family-admin-fold">
+          <summary><span>邀請新成員</span><small>輸入 Google Email，建立 7 天有效的邀請連結</small></summary>
+          <div class="workspace-form-fold-body">
+            <form id="family-member-invite-form" class="member-invite-form">
+              <label class="field">家人的 Google Email<input id="family-member-email" type="email" required maxlength="254" placeholder="name@gmail.com"></label>
+              <button class="primary" id="family-member-invite-submit" type="submit">邀請加入家庭</button>
+            </form>
+            <p class="tiny muted family-admin-help">可邀請尚未註冊的家人。建立後請複製邀請連結傳給對方；連結 7 天有效、僅能使用一次，且必須由該 Email 對應的 Google 帳號登入接受。接受後預設為「一般成員」，你可再統一調整角色與細項權限。</p>
+            <div id="family-invite-link-panel" class="invite-link-panel hidden"><label class="field">新邀請連結（僅建立時顯示）<input id="family-invite-url" type="url" readonly></label><button class="secondary small" id="copy-family-invite-link" type="button">複製邀請連結</button></div>
+          </div>
+        </details>
         <div class="section-heading"><h3>成員名單</h3><span class="count" id="family-members-count">0 位成員</span></div>
         <div id="family-members-loading" class="muted hidden">正在載入家庭成員…</div>
         <div id="family-members-list" class="family-members-list"></div>
-        <div class="section-heading"><h3>待接受邀請</h3></div>
-        <div id="family-invitations-list" class="family-invitations-list"></div>
-        <p id="family-invitations-empty" class="tiny muted">目前沒有待接受的邀請。</p>
+        <details id="family-invitations-fold" class="workspace-compact-fold family-admin-fold">
+          <summary><span>待接受邀請</span><small>查看、撤銷尚未使用的邀請</small></summary>
+          <div class="workspace-compact-fold-body">
+            <div id="family-invitations-list" class="family-invitations-list"></div>
+            <p id="family-invitations-empty" class="tiny muted">目前沒有待接受的邀請。</p>
+          </div>
+        </details>
         <div id="family-members-empty" class="empty-state hidden"><h3>目前沒有可顯示的成員</h3><p class="muted">請確認目前登入帳號已加入此家庭。</p></div>
       </section>
 
@@ -218,16 +228,27 @@
           <h3 id="family-role-form-title">建立自訂角色</h3>
           <label class="field">角色名稱<input id="family-role-name" maxlength="100" required placeholder="例如：家庭採購人員"></label>
           <label class="field">角色說明<input id="family-role-description" maxlength="1000" placeholder="說明此角色負責的工作"></label>
-          <div class="section-heading"><h3>功能權限</h3><span class="tiny muted">只能授予目前登入者本身擁有的權限</span></div>
-          <div id="family-role-permissions" class="role-permission-groups"></div>
-          <div class="section-heading"><h3>資料範圍</h3><span class="tiny muted">僅自己建立的資料；整個家庭的資料</span></div>
-          <div id="family-role-scopes" class="role-scope-grid"></div>
+          <details id="family-role-permissions-fold" class="workspace-compact-fold family-admin-fold">
+            <summary><span>功能權限設定</span><small>展開勾選可使用的操作項目</small></summary>
+            <div class="workspace-compact-fold-body">
+              <p class="tiny muted family-admin-help">只能授予目前登入者本身擁有的權限。</p>
+              <div id="family-role-permissions" class="role-permission-groups"></div>
+            </div>
+          </details>
+          <details id="family-role-scopes-fold" class="workspace-compact-fold family-admin-fold">
+            <summary><span>資料範圍設定</span><small>選擇僅自己建立或整個家庭的資料</small></summary>
+            <div class="workspace-compact-fold-body">
+              <div id="family-role-scopes" class="role-scope-grid"></div>
+            </div>
+          </details>
           <div class="form-actions"><button class="primary" id="save-family-role" type="submit">儲存角色</button><button class="secondary" id="cancel-family-role" type="button">取消</button></div>
         </form>
-        <div class="subpanel">
-          <div class="section-heading"><h3>成員角色指派</h3><span class="tiny muted">每位成員可同時擁有多個角色</span></div>
-          <div id="family-role-members" class="family-role-members"></div>
-        </div>
+        <details id="family-role-members-fold" class="workspace-compact-fold family-admin-fold">
+          <summary><span>成員角色指派</span><small>每位成員可同時擁有多個角色</small></summary>
+          <div class="workspace-compact-fold-body">
+            <div id="family-role-members" class="family-role-members"></div>
+          </div>
+        </details>
         <p class="tiny muted">安全保護：系統預設角色不可修改或作廢；自訂角色不能授予超出管理者自身權限的權限；每個家庭至少保留一位家庭管理員。</p>
       </section>
 
@@ -881,11 +902,27 @@
       <section id="notifications-exports-view" class="panel notifications-exports-panel hidden">
 <div class="accounts-heading"><div><p class="eyebrow">NOTIFICATIONS & EXPORTS</p><h2>通知與資料匯出</h2><p class="muted">通知僅顯示目前登入者收到的內容；匯出檔案仍受家庭權限與資料範圍控管。</p></div><div class="heading-actions"><button class="secondary small" id="close-notifications-exports" type="button">收起</button><button class="secondary small" id="refresh-notifications-exports" type="button">重新整理</button></div></div>
 <div id="notifications-exports-notice" class="notice" role="status" aria-live="polite"></div>
-<div class="subpanel"><div class="section-heading"><h3>家庭通知</h3><span id="notification-unread-count" class="tiny muted">未讀 0 則</span></div><div id="notifications-list" class="notifications-list"></div><p id="notifications-empty" class="empty-state hidden">目前沒有通知。</p></div>
-<div class="subpanel"><div class="section-heading"><h3>匯出範本</h3><button class="primary small" id="new-export-template" type="button">＋ 新增範本</button></div><p class="tiny muted">可匯出交易或帳單 CSV。欄位為固定白名單；發布後才能立即執行或建立排程。</p><div id="export-templates-list" class="export-templates-list"></div><p id="export-templates-empty" class="empty-state hidden">尚無匯出範本。</p>
-<div id="export-template-form-panel" class="subpanel hidden"><h4 id="export-template-form-title">新增匯出範本</h4><form id="export-template-form"><div class="account-form-grid"><label class="field">範本名稱<input id="export-template-name" maxlength="120" required></label><label class="field">資料類型<select id="export-template-dataset"><option value="transactions">交易資料</option><option value="bills">帳單資料</option></select></label></div><label class="field">說明<textarea id="export-template-description" rows="2" maxlength="2000"></textarea></label><fieldset class="export-columns-field"><legend>匯出欄位（至少選一項）</legend><div id="export-template-columns" class="export-columns"></div></fieldset><div class="form-actions"><button class="primary" type="submit" id="export-template-submit">建立草稿</button><button class="secondary" type="button" id="export-template-cancel">取消</button></div></form></div></div>
-<div class="subpanel"><div class="section-heading"><h3>定期匯出排程</h3></div><form id="export-schedule-form"><div class="account-form-grid"><label class="field">已發布範本<select id="export-schedule-template" required><option value="">請先發布範本</option></select></label><label class="field">排程名稱<input id="export-schedule-name" maxlength="120" required></label><label class="field">頻率<select id="export-schedule-frequency"><option value="daily">每日</option><option value="weekly">每週</option><option value="monthly">每月</option></select></label><label class="field" id="export-schedule-weekday-wrap">星期<select id="export-schedule-weekday"><option value="0">星期一</option><option value="1">星期二</option><option value="2">星期三</option><option value="3">星期四</option><option value="4">星期五</option><option value="5">星期六</option><option value="6">星期日</option></select></label><label class="field hidden" id="export-schedule-monthday-wrap">每月日期<input id="export-schedule-monthday" type="number" min="1" max="28" value="1"></label><label class="field">台灣時間（小時）<input id="export-schedule-hour" type="number" min="0" max="23" value="8" required></label><label class="field">分鐘<input id="export-schedule-minute" type="number" min="0" max="59" value="0" required></label></div><div class="form-actions"><button class="primary" type="submit">建立排程</button></div></form><p class="tiny muted">排程設定使用 Asia/Taipei。定時自動執行仍需啟用排程 Worker；目前不會因建立排程而自動啟用任何付費服務。</p><div id="export-schedules-list" class="export-schedules-list"></div><p id="export-schedules-empty" class="empty-state hidden">尚無排程。</p></div>
-<div class="subpanel"><div class="section-heading"><h3>匯出執行紀錄</h3><span id="export-runs-summary" class="tiny muted"></span></div><div id="export-runs-list" class="export-runs-list"></div><p id="export-runs-empty" class="empty-state hidden">尚無匯出紀錄。</p></div>
+<div class="subpanel family-admin-notification-panel"><div class="section-heading"><h3>家庭通知</h3><span id="notification-unread-count" class="tiny muted">未讀 0 則</span></div><div id="notifications-list" class="notifications-list"></div><p id="notifications-empty" class="empty-state hidden">目前沒有通知。</p></div>
+<details id="export-templates-fold" class="workspace-compact-fold family-admin-export-fold">
+  <summary><span>匯出範本</span><small>建立、編輯及發布 CSV 欄位設定</small></summary>
+  <div class="workspace-compact-fold-body">
+    <div class="family-admin-export-inner"><div class="section-heading"><h3>匯出範本</h3><button class="primary small" id="new-export-template" type="button">＋ 新增範本</button></div><p class="tiny muted">可匯出交易或帳單 CSV。欄位為固定白名單；發布後才能立即執行或建立排程。</p><div id="export-templates-list" class="export-templates-list"></div><p id="export-templates-empty" class="empty-state hidden">尚無匯出範本。</p>
+      <div id="export-template-form-panel" class="family-admin-export-form hidden"><h4 id="export-template-form-title">新增匯出範本</h4><form id="export-template-form"><div class="account-form-grid"><label class="field">範本名稱<input id="export-template-name" maxlength="120" required></label><label class="field">資料類型<select id="export-template-dataset"><option value="transactions">交易資料</option><option value="bills">帳單資料</option></select></label></div><label class="field">說明<textarea id="export-template-description" rows="2" maxlength="2000"></textarea></label><fieldset class="export-columns-field"><legend>匯出欄位（至少選一項）</legend><div id="export-template-columns" class="export-columns"></div></fieldset><div class="form-actions"><button class="primary" type="submit" id="export-template-submit">建立草稿</button><button class="secondary" type="button" id="export-template-cancel">取消</button></div></form></div>
+    </div>
+  </div>
+</details>
+<details id="export-schedules-fold" class="workspace-compact-fold family-admin-export-fold">
+  <summary><span>定期匯出排程</span><small>查看已建立排程，或新增執行時間</small></summary>
+  <div class="workspace-compact-fold-body">
+    <div class="family-admin-export-inner"><form id="export-schedule-form"><div class="account-form-grid"><label class="field">已發布範本<select id="export-schedule-template" required><option value="">請先發布範本</option></select></label><label class="field">排程名稱<input id="export-schedule-name" maxlength="120" required></label><label class="field">頻率<select id="export-schedule-frequency"><option value="daily">每日</option><option value="weekly">每週</option><option value="monthly">每月</option></select></label><label class="field" id="export-schedule-weekday-wrap">星期<select id="export-schedule-weekday"><option value="0">星期一</option><option value="1">星期二</option><option value="2">星期三</option><option value="3">星期四</option><option value="4">星期五</option><option value="5">星期六</option><option value="6">星期日</option></select></label><label class="field hidden" id="export-schedule-monthday-wrap">每月日期<input id="export-schedule-monthday" type="number" min="1" max="28" value="1"></label><label class="field">台灣時間（小時）<input id="export-schedule-hour" type="number" min="0" max="23" value="8" required></label><label class="field">分鐘<input id="export-schedule-minute" type="number" min="0" max="59" value="0" required></label></div><div class="form-actions"><button class="primary" type="submit">建立排程</button></div></form><p class="tiny muted family-admin-help">排程設定使用 Asia/Taipei。定時自動執行仍需啟用排程 Worker；目前不會因建立排程而自動啟用任何付費服務。</p><div id="export-schedules-list" class="export-schedules-list"></div><p id="export-schedules-empty" class="empty-state hidden">尚無排程。</p></div>
+  </div>
+</details>
+<details id="export-runs-fold" class="workspace-compact-fold family-admin-export-fold">
+  <summary><span>匯出執行紀錄</span><small>查看最近匯出結果與下載狀態</small></summary>
+  <div class="workspace-compact-fold-body">
+    <div class="family-admin-export-inner"><div class="section-heading"><h3>匯出執行紀錄</h3><span id="export-runs-summary" class="tiny muted"></span></div><div id="export-runs-list" class="export-runs-list"></div><p id="export-runs-empty" class="empty-state hidden">尚無匯出紀錄。</p></div>
+  </div>
+</details>
 </section>
       <section id="einvoice-csv-view" class="panel einvoice-csv-view hidden">
         <div class="einvoice-workspace-heading">
