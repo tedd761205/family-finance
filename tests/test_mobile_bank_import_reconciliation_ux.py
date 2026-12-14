@@ -79,3 +79,30 @@ def test_mobile_import_preview_explains_horizontal_table_scrolling():
     assert "display: block" in css
     assert "-webkit-overflow-scrolling: touch" in css
     assert "overscroll-behavior-x: contain" in css
+
+
+
+def test_import_batch_statuses_are_separate_and_have_distinct_mobile_styles():
+    html, css = _bank_mobile_assets()
+    with TestClient(app) as client:
+        app_script = client.get("/static/app.js").text
+
+    assert "狀態說明：待確認匯入＝仍是預覽" in html
+    assert "已匯入明細＝可供建立對帳工作階段（不代表已完成配對）" in html
+    assert 'const labels={previewed:"待確認匯入",confirmed:"已匯入明細",cancelled:"已取消"}' in app_script
+    assert 'const statusClasses={previewed:"import-batch-status-previewed",confirmed:"import-batch-status-confirmed",cancelled:"import-batch-status-cancelled"}' in app_script
+    assert 'info.append(title,status,meta)' in app_script
+    assert "待確認明細 "+'"+item.ready_rows' in app_script
+    assert "#bank-imports-view .import-batch-status-previewed" in css
+    assert "#bank-imports-view .import-batch-status-confirmed" in css
+    assert "#bank-imports-view .import-batch-status-cancelled" in css
+
+
+def test_reconciliation_session_draft_and_cancelled_states_are_visually_distinct():
+    _, css = _bank_mobile_assets()
+
+    assert "#bank-reconciliation-view .reconciliation-status-draft" in css
+    assert "#bank-reconciliation-view .reconciliation-status-cancelled" in css
+    assert "#bank-reconciliation-view .reconciliation-status-draft" in css
+    assert "#bank-reconciliation-view .reconciliation-status-cancelled" in css
+    assert "justify-self: start" in css
