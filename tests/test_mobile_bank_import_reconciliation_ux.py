@@ -12,7 +12,7 @@ def _bank_mobile_assets():
 
 def test_bank_import_reconciliation_mobile_stylesheet_is_loaded():
     html, css = _bank_mobile_assets()
-    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-01"'
+    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-02"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
@@ -66,3 +66,16 @@ def test_bank_mobile_styles_do_not_add_fixed_or_sticky_overlays():
 
     assert "position: sticky" not in css
     assert "position: fixed" not in css
+
+
+
+def test_mobile_import_preview_explains_horizontal_table_scrolling():
+    html, css = _bank_mobile_assets()
+
+    assert 'class="tiny muted import-preview-scroll-hint"' in html
+    assert "手機上可左右滑動預覽表格，查看全部欄位。" in html
+    assert "#bank-imports-view .import-preview-scroll-hint" in css
+    assert "display: none" in css
+    assert "display: block" in css
+    assert "-webkit-overflow-scrolling: touch" in css
+    assert "overscroll-behavior-x: contain" in css
