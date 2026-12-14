@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/static/mobile-bill-report-refinements.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-family-access-attachments.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-audit-notification-export.css?v=20261214-01">
-  <link rel="stylesheet" href="/static/mobile-bank-import-reconciliation.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/mobile-bank-import-reconciliation.css?v=20261214-02">
   <link rel="stylesheet" href="/static/mobile-receipt-einvoice.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-entry.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-list-actions.css?v=20261214-01">
@@ -1048,7 +1048,7 @@
     <p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p>
   </details>
 </div>
-<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對。系統會依摘要關鍵字初步提示消費／費用、手續費／年費／利息、分期款、預借現金、退款／退刷或繳款；無法判定的折抵會標示待確認。這些提示不是正式會計分類，請逐筆核對原始帳單。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th id="bank-import-type-header">類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
+<div id="bank-import-detail-panel" class="subpanel hidden"><div class="section-heading"><h3 id="bank-import-detail-title">匯入批次明細</h3><div class="heading-actions"><button class="primary small" id="bank-import-confirm" type="button">確認匯入對帳資料</button><button class="secondary small" id="bank-import-void" type="button">取消批次</button></div></div><div id="bank-import-counts" class="accounts-summary"></div><label class="tiny muted" id="bank-import-create-transactions-wrap"><input type="checkbox" id="bank-import-create-transactions"> 同時將有效且非重複的銀行明細建立為正式交易（選填；預設不勾選）</label><p id="bank-import-card-confirm-note" class="tiny muted hidden">信用卡帳單只匯入明細供核對。系統會依摘要關鍵字初步提示消費／費用、手續費／年費／利息、分期款、預借現金、退款／退刷或繳款；無法判定的折抵會標示待確認。這些提示不是正式會計分類，請逐筆核對原始帳單。不要在這裡新增正式交易，信用卡繳款請使用「信用卡繳款」功能。</p><p class="tiny muted import-preview-scroll-hint">手機上可左右滑動預覽表格，查看全部欄位。</p><div class="import-table-wrap"><table class="import-preview-table"><thead><tr><th>來源列</th><th>日期</th><th id="bank-import-type-header">類型</th><th>金額</th><th>說明</th><th>狀態／原因</th></tr></thead><tbody id="bank-import-rows"></tbody></table></div><p class="tiny muted">僅顯示解析後欄位；原始對帳單檔案未被公開。已確認的銀行原始明細會保留供對帳；若選擇同步建立交易，正式交易須透過一般交易作廢流程處理。</p></div>
 </section>
 
       <section id="bank-reconciliation-view" class="panel bank-reconciliation-panel hidden">

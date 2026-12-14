@@ -18,7 +18,7 @@ def test_receipt_invoice_mobile_stylesheet_loads_after_existing_workspace_styles
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
-        'href="/static/mobile-bank-import-reconciliation.css?v=20261214-01"'
+        'href="/static/mobile-bank-import-reconciliation.css?v=20261214-02"'
     )
     assert "@media (max-width: 760px)" in css
     assert "@media (max-width: 380px)" in css
