@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from main import app
 
 
-def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts():
+def test_einvoice_workspace_is_reachable_from_more_tools_and_shortcuts():
     with TestClient(app) as client:
         page = client.get("/")
         script = client.get("/static/app.js")
@@ -15,8 +15,11 @@ def test_einvoice_workspace_is_reachable_from_primary_navigation_and_shortcuts()
     assert invoice_script.status_code == 200
     assert styles.status_code == 200
 
-    assert 'data-nav-key="invoice"' in page.text
-    assert 'data-nav-target="open-einvoice-csv"' in page.text
+    navigation = page.text.split('<nav class="app-navigation hidden" id="app-navigation"', 1)[1].split("</nav>", 1)[0]
+    assert 'data-nav-key="invoice"' not in navigation
+    assert 'data-nav-target="open-einvoice-csv"' not in navigation
+    assert 'id="more-tools-panel"' in page.text
+    assert 'id="open-einvoice-csv" type="button" data-permissions="imports.view"' in page.text
     assert 'data-target="open-einvoice-csv"' in page.text
     assert 'id="einvoice-csv-view"' in page.text
     assert 'id="close-einvoice-csv"' in page.text
