@@ -1,0 +1,168 @@
+/*
+ * Mobile transaction edit flow.
+ * Display-only styling for the existing edit form; the DOM order, validation,
+ * field values, confirmation flow, and API submission remain unchanged.
+ */
+
+@media (max-width: 760px) {
+  /*
+   * The edit review is shown only while editing an existing transaction.
+   * Keep the editable values and key review fields in an easy scan order;
+   * the locked account field follows the editable financial fields.
+   */
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "type amount"
+      "date category"
+      "account account"
+      "description description"
+      "suggestions suggestions"
+      "reference reference";
+    column-gap: 12px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-type {
+    grid-area: type;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-amount {
+    grid-area: amount;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-date {
+    grid-area: date;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-category {
+    grid-area: category;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-account {
+    grid-area: account;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-description {
+    grid-area: description;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-description-suggestions {
+    grid-area: suggestions;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-reference {
+    grid-area: reference;
+  }
+
+  /* The account is locked during edit; visually communicate its read-only state. */
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-account:disabled {
+    border-color: #dfe7df;
+    background: #f1f5f1;
+    color: #66766b;
+    opacity: 1;
+  }
+
+  /* Keep Save and Cancel together, clearly separated from the form fields. */
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, .8fr);
+    gap: 10px;
+    margin: 15px 0 0;
+    padding: 13px 0 calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e1e9e2;
+    background: #fffefa;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 54px;
+    padding: 10px 9px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions #transaction-submit {
+    min-height: 56px;
+    font-size: 16px;
+    box-shadow: 0 3px 9px rgba(41, 91, 66, .12);
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions button:focus-visible {
+    outline: 3px solid #478a72;
+    outline-offset: 2px;
+  }
+}
+
+/* Narrow phones: one field per row, retaining the same logical edit order. */
+@media (max-width: 380px) {
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .account-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "type"
+      "amount"
+      "date"
+      "category"
+      "account"
+      "description"
+      "suggestions"
+      "reference";
+    column-gap: 0;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-category,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-description,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-description-suggestions,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form .transaction-field-reference {
+    grid-column: auto;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr);
+    gap: 8px;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions button {
+    min-height: 52px;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions #transaction-submit {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review:not(.hidden))
+    #transaction-form > .form-actions button {
+    transition: none;
+  }
+}
