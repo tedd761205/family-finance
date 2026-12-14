@@ -10,7 +10,7 @@ def test_family_creation_form_is_collapsible_but_keeps_the_existing_form_contrac
         css = client.get("/static/compact-family-overview.css").text
 
     assert 'id="create-family-details"' in html
-    assert '<summary>＋ 建立另一個家庭</summary>' in html
+    assert '<summary>＋ 新增家庭</summary>' in html
     assert 'id="create-family-form"' in html
     assert 'id="family-name"' in html
     assert 'id="family-currency"' in html
