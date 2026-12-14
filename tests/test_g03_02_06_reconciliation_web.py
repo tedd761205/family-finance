@@ -16,7 +16,7 @@ def test_reconciliation_workspace_is_served_and_linked_from_home():
     assert 'id="reconciliation-session-list"' in home.text
     assert 'id="reconciliation-detail-panel"' in home.text
     assert 'id="reconciliation-credit-card-summary"' in home.text
-    assert 'src="/static/reconciliation.js?v=20261204-03"' in home.text
+    assert 'src="/static/reconciliation.js?v=20261214-01"' in home.text
     assert javascript.status_code == 200
     assert css.status_code == 200
 
@@ -76,3 +76,21 @@ def test_reconciliation_workspace_has_mobile_first_layout():
     assert ".reconciliation-credit-card-summary-categories" in css
     assert "@media(max-width:760px)" in css
     assert ".reconciliation-manual-select" in css
+
+
+def test_reconciliation_progress_summary_explains_each_statement_row_state():
+    with TestClient(app) as client:
+        javascript = client.get("/static/reconciliation.js").text
+        mobile_css = client.get("/static/mobile-bank-import-reconciliation.css").text
+
+    assert "本次對帳進度" in javascript
+    assert "部分配對與待核對仍屬未完成；已排除不代表已核對。" in javascript
+    assert "本期匯入列數" in javascript
+    assert "金額已完整配對" in javascript
+    assert "仍有金額尚未配對" in javascript
+    assert "尚未配對任何金額" in javascript
+    assert "人工排除，不列入配對" in javascript
+    assert "#bank-reconciliation-view .reconciliation-kpi-matched" in mobile_css
+    assert "#bank-reconciliation-view .reconciliation-kpi-partial" in mobile_css
+    assert "#bank-reconciliation-view .reconciliation-kpi-unmatched" in mobile_css
+    assert "#bank-reconciliation-view .reconciliation-kpi-excluded" in mobile_css

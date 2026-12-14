@@ -12,7 +12,7 @@ def _bank_mobile_assets():
 
 def test_bank_import_reconciliation_mobile_stylesheet_is_loaded():
     html, css = _bank_mobile_assets()
-    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-03"'
+    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-04"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
@@ -106,3 +106,13 @@ def test_reconciliation_session_draft_and_cancelled_states_are_visually_distinct
     assert "#bank-reconciliation-view .reconciliation-status-draft" in css
     assert "#bank-reconciliation-view .reconciliation-status-cancelled" in css
     assert "justify-self: start" in css
+
+
+def test_reconciliation_progress_summary_is_readable_on_mobile():
+    _, css = _bank_mobile_assets()
+
+    assert "#bank-reconciliation-view .reconciliation-kpi-heading" in css
+    assert "#bank-reconciliation-view .reconciliation-kpi-note" in css
+    assert "#bank-reconciliation-view .reconciliation-kpi-description" in css
+    assert "min-height: 88px" in css
+    assert "@media (max-width: 760px)" in css

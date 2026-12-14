@@ -452,3 +452,80 @@
     font-size: 12px;
   }
 }
+
+
+/* Clearer reconciliation progress summary across desktop and mobile. */
+#bank-reconciliation-view .reconciliation-kpi-heading {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #285342;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-note {
+  grid-column: 1 / -1;
+  margin: -5px 0 0;
+  line-height: 1.5;
+}
+
+#bank-reconciliation-view .reconciliation-kpi {
+  align-content: start;
+  gap: 6px;
+}
+
+#bank-reconciliation-view .reconciliation-kpi strong {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-description {
+  color: #68776d;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-matched {
+  border-color: #d3e8da;
+  background: #f4faf6;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-matched strong {
+  color: #276a49;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-partial,
+#bank-reconciliation-view .reconciliation-kpi-unmatched {
+  border-color: #f1dfc2;
+  background: #fffaf2;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-partial strong,
+#bank-reconciliation-view .reconciliation-kpi-unmatched strong {
+  color: #8a5b1d;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-excluded {
+  border-color: #e5d9d7;
+  background: #faf6f5;
+}
+
+#bank-reconciliation-view .reconciliation-kpi-excluded strong {
+  color: #89534d;
+}
+
+@media (max-width: 760px) {
+  #bank-reconciliation-view .reconciliation-kpi {
+    min-height: 88px;
+    padding: 10px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi strong {
+    font-size: 20px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi-description {
+    font-size: 11px;
+  }
+}

@@ -109,16 +109,24 @@
     host.replaceChildren();
     const partial=(rows||[]).filter(item=>item.reconciliation_status==="partially_matched").length;
     const metrics=[
-      ["銀行明細",session.statement_row_count||0],
-      ["已核對",session.matched_row_count||0],
-      ["部分配對",partial],
-      ["待核對",Math.max(0,(session.difference_row_count||0)-partial)],
-      ["已排除",session.excluded_row_count||0]
+      ["銀行明細",session.statement_row_count||0,"本期匯入列數","total"],
+      ["已核對",session.matched_row_count||0,"金額已完整配對","matched"],
+      ["部分配對",partial,"仍有金額尚未配對","partial"],
+      ["待核對",Math.max(0,(session.difference_row_count||0)-partial),"尚未配對任何金額","unmatched"],
+      ["已排除",session.excluded_row_count||0,"人工排除，不列入配對","excluded"]
     ];
-    for(const [label,value] of metrics){
+    host.append(
+      makeText("h4","reconciliation-kpi-heading","本次對帳進度"),
+      makeText("p","tiny muted reconciliation-kpi-note","部分配對與待核對仍屬未完成；已排除不代表已核對。")
+    );
+    for(const [label,value,description,state] of metrics){
       const card=document.createElement("div");
-      card.className="reconciliation-kpi";
-      card.append(makeText("span","tiny muted",label),makeText("strong",null,String(value)));
+      card.className="reconciliation-kpi reconciliation-kpi-"+state;
+      card.append(
+        makeText("span","tiny muted",label),
+        makeText("strong",null,String(value)),
+        makeText("small","reconciliation-kpi-description",description)
+      );
       host.append(card);
     }
   }
