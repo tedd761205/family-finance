@@ -766,7 +766,7 @@
               <label class="field" id="bill-payment-amount-label">帳單幣別金額<input id="bill-payment-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入帳單幣別金額"></label>
               <label class="field mobile-field-full hidden" id="bill-payment-rate-field">實際付款／退款匯率<input id="bill-payment-exchange-rate" type="number" min="0.0000000001" step="0.0000000001" placeholder="例如 32.1"></label>
               <label class="field">日期<input id="bill-payment-date" type="date" required></label>
-              <label class="field mobile-field-full">說明<input id="bill-payment-description" maxlength="200" placeholder="選填"></label>
+              <label class="field">說明<input id="bill-payment-description" maxlength="200" placeholder="選填"></label>
             </div>
             <p class="tiny muted" id="bill-payment-currency-summary">同幣別付款不需要輸入匯率；跨幣別會依實際付款匯率計算帳戶扣款金額。</p>
             <details class="workspace-form-fold" id="bill-payment-optional-fields">
@@ -797,7 +797,7 @@
           <form id="recurring-bill-form">
             <div class="account-form-grid mobile-paired-fields">
               <label class="field mobile-field-full">規則名稱<input id="recurring-bill-title" required maxlength="200" placeholder="例如：每月電費"></label>
-              <label class="field">支出分類<select id="recurring-bill-category"><option value="">未指定分類</option></select></label>
+              <label class="field mobile-field-full">支出分類<select id="recurring-bill-category"><option value="">未指定分類</option></select></label>
               <label class="field">週期<select id="recurring-bill-frequency"><option value="weekly">每週</option><option value="monthly" selected>每月</option><option value="yearly">每年</option></select></label>
               <label class="field">間隔週期數<input id="recurring-bill-interval" type="number" min="1" max="120" value="1" required></label>
               <label class="field">開始日期<input id="recurring-bill-start" type="date" required></label>
