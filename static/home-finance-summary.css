@@ -1,0 +1,179 @@
+/* Home monthly financial summary: presentation of the existing report API only. */
+.home-finance-summary {
+  margin: 18px 0 24px;
+  padding: 24px 28px;
+  min-width: 0;
+}
+
+.home-finance-summary-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.home-finance-summary-copy {
+  min-width: 0;
+}
+
+.home-finance-summary-copy .eyebrow {
+  margin-bottom: 7px;
+}
+
+.home-finance-summary-copy h2 {
+  margin: 0 0 6px;
+  color: #315b49;
+}
+
+.home-finance-summary-copy p {
+  margin: 0;
+}
+
+.home-finance-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-finance-summary-actions button {
+  min-height: 42px;
+}
+
+.home-finance-summary-status {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.home-finance-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-finance-currency-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e1eae3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.home-finance-currency-card h3 {
+  margin: 0 0 9px;
+  color: #315b49;
+  font-size: 16px;
+  letter-spacing: .02em;
+}
+
+.home-finance-metric {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px 0;
+  border-top: 1px solid #edf1ee;
+  font-size: 14px;
+}
+
+.home-finance-metric span {
+  flex: 0 0 auto;
+  color: #60756a;
+}
+
+.home-finance-metric strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 72%;
+  color: #315b49;
+  text-align: right;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-finance-metric.income strong {
+  color: #24764f;
+}
+
+.home-finance-metric.expense strong {
+  color: #a34a40;
+}
+
+.home-finance-metric.net {
+  margin-top: 2px;
+  padding-top: 11px;
+  font-weight: 750;
+}
+
+.home-finance-metric.net strong {
+  color: #205b4b;
+}
+
+#app-view.workspace-mode #home-finance-summary {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .home-finance-summary {
+    margin: 12px 0 18px;
+    padding: 19px 16px;
+    border-radius: 16px;
+  }
+
+  .home-finance-summary-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .home-finance-summary-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .home-finance-summary-actions button {
+    flex: 1 1 130px;
+    min-height: 46px;
+  }
+
+  .home-finance-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .home-finance-currency-card {
+    padding: 14px;
+  }
+
+  .home-finance-metric {
+    gap: 8px;
+  }
+
+  .home-finance-metric strong {
+    max-width: 70%;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .home-finance-summary {
+    padding: 16px 12px;
+  }
+
+  .home-finance-summary-actions {
+    flex-direction: column;
+  }
+
+  .home-finance-summary-actions button {
+    width: 100%;
+  }
+
+  .home-finance-metric strong {
+    max-width: 66%;
+    font-size: 13px;
+  }
+}
