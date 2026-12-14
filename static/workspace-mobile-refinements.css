@@ -1,0 +1,236 @@
+/*
+ * Mobile workspace finishing pass for accounts, bills, and reconciliation.
+ * Presentation only: no changes to account data, bill calculations, matching,
+ * permissions, API calls, or transaction workflows.
+ */
+@media (max-width: 760px) {
+  #accounts-view .accounts-heading,
+  #bills-view .accounts-heading,
+  #bank-reconciliation-view .accounts-heading {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  #accounts-view .accounts-heading .heading-actions,
+  #bills-view .accounts-heading .heading-actions,
+  #bank-reconciliation-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #accounts-view .accounts-heading .heading-actions button,
+  #bills-view .accounts-heading .heading-actions button,
+  #bank-reconciliation-view .accounts-heading .heading-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #accounts-view .accounts-summary,
+  #bills-view .accounts-summary {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #accounts-view .accounts-summary > strong,
+  #bills-view .accounts-summary > strong {
+    flex: 0 0 auto;
+  }
+
+  #accounts-view .accounts-summary > span,
+  #bills-view .accounts-summary > span {
+    min-width: 0;
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  #accounts-view .accounts-list,
+  #bills-view .bills-list {
+    gap: 9px;
+  }
+
+  #accounts-view .account-card {
+    display: grid;
+    gap: 0;
+    padding: 13px;
+  }
+
+  #accounts-view .account-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(106px, 42%);
+    align-items: start;
+    gap: 8px;
+  }
+
+  #accounts-view .account-card-top > div:first-child {
+    min-width: 0;
+  }
+
+  #accounts-view .account-card h3 {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  #accounts-view .account-card-top > div:first-child > p {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  #accounts-view .balance-wrap {
+    max-width: 100%;
+    text-align: right;
+  }
+
+  #accounts-view .account-balance {
+    display: block;
+    font-size: clamp(13px, 3.8vw, 16px);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #accounts-view .account-detail {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #accounts-view .account-actions,
+  #bills-view .bill-card .account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 11px;
+    padding-top: 10px;
+  }
+
+  #accounts-view .account-actions button,
+  #bills-view .bill-card .account-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #bills-view .bill-card {
+    display: grid;
+    gap: 0;
+    padding: 13px;
+  }
+
+  #bills-view .bill-card-details {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+
+  #bills-view #bill-filter-fold {
+    margin-bottom: 12px;
+  }
+
+  #bills-view #bill-filter-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 46px;
+  }
+
+  #bills-view #bill-filter-fold > summary small {
+    text-align: right;
+    line-height: 1.35;
+  }
+
+  #bank-reconciliation-view > .subpanel {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+
+  #bank-reconciliation-view > .subpanel > form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #bank-reconciliation-view > .subpanel > form .form-actions button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi {
+    padding: 11px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi strong {
+    font-size: clamp(18px, 5vw, 22px);
+    overflow-wrap: anywhere;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions button {
+    min-height: 44px;
+  }
+
+  #bank-reconciliation-view #reconciliation-detail-panel > .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  #accounts-view .account-card-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #accounts-view .balance-wrap {
+    justify-items: start;
+    margin-top: 7px;
+    text-align: left;
+  }
+
+  #accounts-view .accounts-summary,
+  #bills-view .accounts-summary {
+    align-items: flex-start;
+  }
+
+  #accounts-view .accounts-summary > span,
+  #bills-view .accounts-summary > span {
+    text-align: left;
+  }
+
+  #accounts-view .account-actions button,
+  #bills-view .bill-card .account-actions button {
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #accounts-view *,
+  #bills-view *,
+  #bank-reconciliation-view * {
+    scroll-behavior: auto;
+  }
+}
