@@ -361,3 +361,94 @@
     overscroll-behavior-x: contain;
   }
 }
+
+
+/* Clear, distinct labels for import batches and reconciliation sessions. */
+#bank-imports-view .import-batch-info {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+#bank-imports-view .import-batch-info > strong {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+#bank-imports-view .import-batch-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#bank-imports-view .import-batch-status-previewed {
+  background: #fff4e5;
+  border-color: #f1dfc2;
+  color: #80551b;
+}
+
+#bank-imports-view .import-batch-status-confirmed {
+  background: #e8f4ed;
+  border-color: #d3e8da;
+  color: #276a49;
+}
+
+#bank-imports-view .import-batch-status-cancelled,
+#bank-imports-view .import-batch-status-unknown {
+  background: #edf1ef;
+  border-color: #dfe6e2;
+  color: #59675f;
+}
+
+#bank-imports-view .import-batch-meta {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#bank-reconciliation-view .reconciliation-status-draft {
+  background: #f2f0e8;
+  color: #746843;
+}
+
+#bank-reconciliation-view .reconciliation-status-cancelled {
+  background: #edf1ef;
+  color: #59675f;
+}
+
+@media (max-width: 760px) {
+  #bank-imports-view .import-batch-info {
+    width: 100%;
+    gap: 8px;
+  }
+
+  #bank-imports-view .import-batch-status {
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  #bank-imports-view .import-batch-meta {
+    font-size: 12px;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions {
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions .reconciliation-status {
+    justify-self: start;
+    min-height: 30px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
