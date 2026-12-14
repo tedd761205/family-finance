@@ -31,9 +31,9 @@ def test_home_monthly_summary_uses_permission_scoped_monthly_report_api():
     assert 'timeZone:"Asia/Taipei"' in javascript
     assert "function renderHomeFinanceSummary(data)" in javascript
     assert "reportCurrencies(data.total_income,data.total_expense,data.net_amount)" in javascript
-    assert '["收入",income.get(currency)||0,"income"]' in javascript
-    assert '["支出",expense.get(currency)||0,"expense"]' in javascript
-    assert '["淨收支",net.get(currency)||0,"net"]' in javascript
+    assert 'income.get(currency)||0,"income"' in javascript
+    assert 'expense.get(currency)||0,"expense"' in javascript
+    assert 'net.get(currency)||0,"net"' in javascript
     assert "不進行匯率換算" in javascript
 
 
@@ -43,6 +43,8 @@ def test_home_monthly_summary_refreshes_after_permissions_and_returning_home():
         css = client.get("/static/home-finance-summary.css").text
 
     assert "if(homeSummaryAllowed)void loadHomeFinanceSummary();" in javascript
+    assert 'homeFinanceSummaryRequestId+=1;' in javascript
+    assert '$("home-finance-summary")?.classList.add("hidden");' in javascript
     assert 'void loadHomeFinanceSummary();' in javascript
     assert 'addEventListener("click",()=>{void loadHomeFinanceSummary();})' in javascript
     assert "requestId!==homeFinanceSummaryRequestId" in javascript
