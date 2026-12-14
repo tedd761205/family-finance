@@ -1,0 +1,274 @@
+/*
+ * Mobile finishing styles for bill payments/refunds, recurring bills, and reports.
+ * Presentation only: keep all accounting, payment, refund and report logic intact.
+ */
+@media (max-width: 760px) {
+  #bill-payments-view .accounts-heading,
+  #recurring-bills-view .accounts-heading,
+  #reports-view .accounts-heading {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  #bill-payments-view .accounts-heading .heading-actions,
+  #recurring-bills-view .accounts-heading .heading-actions,
+  #reports-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #bill-payments-view .accounts-heading .heading-actions button,
+  #recurring-bills-view .accounts-heading .heading-actions button,
+  #reports-view .accounts-heading .heading-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #bill-payments-view #bill-payment-filter-fold {
+    margin: 8px 0 12px;
+  }
+
+  #bill-payments-view #bill-payment-filter-fold > summary {
+    min-height: 48px;
+    padding: 11px 12px;
+  }
+
+  #bill-payments-view #bill-payment-filter-fold .transaction-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 8px 12px 12px;
+  }
+
+  #bill-payments-view #bill-payment-filter-fold .transaction-void-filter {
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  #bill-payments-view .accounts-summary,
+  #recurring-bills-view .accounts-summary {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  #bill-payments-view .accounts-summary > strong,
+  #recurring-bills-view .accounts-summary > strong {
+    flex: 0 0 auto;
+  }
+
+  #bill-payments-view .accounts-summary > span,
+  #recurring-bills-view .accounts-summary > span {
+    min-width: 0;
+    text-align: right;
+    line-height: 1.45;
+  }
+
+  #bill-payments-view .bill-payment-card,
+  #recurring-bills-view .recurring-bill-card {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #bill-payments-view .bill-payment-card > p,
+  #recurring-bills-view .recurring-bill-card > p {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  #bill-payments-view .bill-payment-card .account-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  #bill-payments-view .bill-payment-card .account-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 10px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #recurring-bills-view > .transaction-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 8px 0 12px;
+    padding: 9px 12px;
+  }
+
+  #recurring-bills-view > .transaction-filters .transaction-void-filter {
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  #recurring-bills-view .recurring-bill-card .account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  #recurring-bills-view .recurring-bill-card .account-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 7px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #recurring-bills-view .recurring-bill-card .account-actions button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  #recurring-bills-view .recurring-bill-card .bill-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
+
+  #reports-view .report-filter-grid {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+
+  #reports-view .report-filter-grid .field {
+    min-width: 0;
+    line-height: 1.45;
+  }
+
+  #reports-view .report-filter-grid input,
+  #reports-view .report-filter-grid select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #reports-view .report-filter-button {
+    min-height: 46px;
+  }
+
+  #reports-view .report-block {
+    padding: 16px 0;
+  }
+
+  #reports-view .report-heading {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  #reports-view .report-heading-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #reports-view .report-heading-actions button,
+  #reports-view .workspace-compact-fold-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 11px;
+    white-space: normal;
+  }
+
+  #reports-view .workspace-compact-fold > summary {
+    min-height: 52px;
+    padding: 12px;
+  }
+
+  #reports-view .workspace-compact-fold > summary > span {
+    min-width: 0;
+    line-height: 1.4;
+  }
+
+  #reports-view .workspace-compact-fold > summary > small {
+    max-width: 38%;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  #reports-view .workspace-compact-fold-actions {
+    display: flex;
+    justify-content: stretch;
+    margin: 8px 12px 10px;
+  }
+
+  #reports-view .workspace-compact-fold-actions button {
+    width: 100%;
+  }
+
+  #reports-view .monthly-daily-report-list,
+  #reports-view .yearly-report-list,
+  #reports-view .category-report-list {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  #bill-payments-view .accounts-summary,
+  #recurring-bills-view .accounts-summary {
+    align-items: flex-start;
+  }
+
+  #bill-payments-view .accounts-summary > span,
+  #recurring-bills-view .accounts-summary > span {
+    text-align: left;
+  }
+
+  #recurring-bills-view .recurring-bill-card .account-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #recurring-bills-view .recurring-bill-card .account-actions button:first-child {
+    grid-column: auto;
+  }
+
+  #reports-view .report-heading-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #reports-view .report-heading-actions button {
+    width: 100%;
+  }
+
+  #reports-view .workspace-compact-fold > summary {
+    gap: 7px;
+  }
+
+  #reports-view .workspace-compact-fold > summary > small {
+    max-width: 34%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bill-payments-view *,
+  #recurring-bills-view *,
+  #reports-view * {
+    scroll-behavior: auto;
+  }
+}
