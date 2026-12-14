@@ -7,6 +7,7 @@ let googleButtonResizeObserver = null;
 let currentUser = null;
 let selectedFamilyId = null;
 let currentFamilyPermissionCodes = new Set();
+let homeFinanceSummaryRequestId = 0;
 let activeMoreCategory = null;
 let accounts = [];
 let accountBalances = new Map();
@@ -2948,6 +2949,84 @@ function reportAmountMap(rows) {
   return new Map((rows||[]).map(row=>[row.currency_code,Number(row.amount||0)]));
 }
 
+function renderHomeFinanceSummary(data) {
+  const host=$("home-finance-summary-cards");
+  host.replaceChildren();
+  const currencies=reportCurrencies(data.total_income,data.total_expense,data.net_amount);
+  const income=reportAmountMap(data.total_income);
+  const expense=reportAmountMap(data.total_expense);
+  const net=reportAmountMap(data.net_amount);
+  $("home-finance-summary-empty").classList.toggle("hidden",currencies.length!==0);
+
+  for(const currency of currencies) {
+    const card=document.createElement("article");
+    card.className="home-finance-currency-card";
+    const title=document.createElement("h3");
+    title.textContent=currency;
+    card.append(title);
+
+    for(const [label,value,kind] of [
+      ["收入",income.get(currency)||0,"income"],
+      ["支出",expense.get(currency)||0,"expense"],
+      ["淨收支",net.get(currency)||0,"net"]
+    ]) {
+      const row=document.createElement("div");
+      row.className="home-finance-metric "+kind;
+      const name=document.createElement("span");
+      name.textContent=label;
+      const amount=document.createElement("strong");
+      amount.textContent=money(value,currency);
+      row.append(name,amount);
+      card.append(row);
+    }
+    host.append(card);
+  }
+
+  $("home-finance-summary-period").textContent=data.year+" 年 "+data.month+" 月";
+}
+
+async function loadHomeFinanceSummary() {
+  const section=$("home-finance-summary");
+  if(!section)return false;
+  const requestId=++homeFinanceSummaryRequestId;
+  const familyId=selectedFamilyId;
+
+  if(!familyId||!currentFamilyPermissionCodes.has("reports.view")) {
+    section.classList.add("hidden");
+    $("home-finance-summary-cards").replaceChildren();
+    return false;
+  }
+
+  section.classList.remove("hidden");
+  $("home-finance-summary-cards").replaceChildren();
+  $("home-finance-summary-empty").classList.add("hidden");
+  $("home-finance-summary-status").textContent="正在載入本月摘要…";
+
+  try {
+    const parts=new Intl.DateTimeFormat("en-US",{
+      timeZone:"Asia/Taipei",
+      year:"numeric",
+      month:"numeric"
+    }).formatToParts(new Date());
+    const year=Number(parts.find(part=>part.type==="year")?.value);
+    const month=Number(parts.find(part=>part.type==="month")?.value);
+    const data=await api("/reports/monthly-summary?family_id="+familyId+"&year="+year+"&month="+month);
+
+    if(requestId!==homeFinanceSummaryRequestId||selectedFamilyId!==familyId)return false;
+    renderHomeFinanceSummary(data);
+    $("home-finance-summary-status").textContent=
+      "依台灣時間及您目前可查看的交易資料統計；不同幣別分開顯示，不進行匯率換算。";
+    return true;
+  } catch(error) {
+    if(requestId!==homeFinanceSummaryRequestId||selectedFamilyId!==familyId)return false;
+    $("home-finance-summary-cards").replaceChildren();
+    $("home-finance-summary-empty").classList.add("hidden");
+    $("home-finance-summary-status").textContent=
+      "摘要載入失敗，請按「重新整理」再試。";
+    return false;
+  }
+}
+
 function reportCurrencies(...groups) {
   return [...new Set(groups.flatMap(rows=>(rows||[]).map(row=>row.currency_code)))].sort();
 }
@@ -3213,6 +3292,8 @@ function openFinancialReports() {
 }
 
 $("open-reports").addEventListener("click",openFinancialReports);
+$("home-finance-summary-refresh").addEventListener("click",()=>{void loadHomeFinanceSummary();});
+$("home-finance-summary-open-reports").addEventListener("click",()=>{$("open-reports").click();});
 $("close-reports").addEventListener("click",()=>{$("reports-view").classList.add("hidden");});
 $("refresh-reports").addEventListener("click",loadFinancialReports);
 $("apply-reports").addEventListener("click",loadFinancialReports);
@@ -4538,6 +4619,12 @@ function applyFamilyNavigationPermissions(){
   const hasMoreTools=[...document.querySelectorAll(".quick-card-button")].some(card=>card.dataset.permissionAllowed==="true");
   moreButton?.classList.toggle("hidden",!hasMoreTools);
   $("more-tools-panel")?.classList.toggle("no-authorized-tools",!hasMoreTools);
+  const homeSummaryAllowed=Boolean(
+    selectedFamilyId&&currentFamilyPermissionCodes.has("reports.view")
+  );
+  $("home-finance-summary")?.classList.toggle("hidden",!homeSummaryAllowed);
+  if(homeSummaryAllowed)void loadHomeFinanceSummary();
+
   const navigation=$("app-navigation");
   if(navigation){
     const visibleButtons=[...navigation.querySelectorAll(".app-nav-button")].filter(button=>!button.classList.contains("hidden"));
@@ -4659,6 +4746,7 @@ function setCompactWorkspaceMode(enabled){
     });
     setCompactWorkspaceMode(false);
     setActive("overview");
+    void loadHomeFinanceSummary();
     document.querySelector(".family-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
