@@ -1,0 +1,68 @@
+/*
+ * Keep the most-used household finance destinations reachable in one tap.
+ * The navigation contains six concise destinations; lower-frequency import
+ * tools remain available in the permission-aware More panel.
+ */
+.app-navigation {
+  --visible-nav-items: 6;
+}
+
+@media (max-width: 760px) {
+  .app-navigation {
+    grid-template-columns: repeat(var(--visible-nav-items, 6), minmax(0, 1fr));
+    gap: 2px;
+    padding-inline: 6px;
+  }
+
+  .app-nav-button {
+    min-width: 0;
+    min-height: 60px;
+    padding: 5px 0;
+  }
+
+  .app-nav-button .nav-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 18px;
+  }
+
+  .app-nav-button .nav-label {
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .app-nav-button.active .nav-label {
+    font-weight: 800;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-navigation {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+
+  .app-nav-button {
+    min-height: 56px;
+    border-radius: 9px;
+  }
+
+  .app-nav-button .nav-icon {
+    width: 31px;
+    height: 31px;
+    font-size: 17px;
+  }
+
+  .app-nav-button .nav-label {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-nav-button {
+    transition: none;
+  }
+}
