@@ -12,7 +12,7 @@ def _bank_mobile_assets():
 
 def test_bank_import_reconciliation_mobile_stylesheet_is_loaded():
     html, css = _bank_mobile_assets()
-    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-02"'
+    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-03"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
