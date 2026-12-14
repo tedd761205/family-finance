@@ -1,0 +1,150 @@
+/*
+ * Read-only transaction details: inspect the full record before choosing Edit.
+ * The disclosure uses already-loaded list fields; it does not call or mutate APIs.
+ */
+#transactions-view .transaction-card-detail {
+  min-width: 0;
+  width: 100%;
+  margin: 2px 0 4px;
+  border: 1px solid #dce8e0;
+  border-radius: 12px;
+  background: #f8fbf8;
+}
+
+#transactions-view .transaction-card-detail > summary {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  color: #315d49;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+#transactions-view .transaction-card-detail[open] > summary {
+  border-bottom: 1px solid #e3ece5;
+}
+
+#transactions-view .transaction-card-detail > summary:focus-visible {
+  outline: 3px solid #478a72;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+#transactions-view .transaction-card-detail-content {
+  min-width: 0;
+  padding: 11px;
+}
+
+#transactions-view .transaction-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+#transactions-view .transaction-detail-field {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #e6eee8;
+  border-radius: 9px;
+  background: #fff;
+}
+
+#transactions-view .transaction-detail-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+#transactions-view .transaction-detail-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #718078;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+#transactions-view .transaction-detail-value {
+  min-width: 0;
+  color: #2d4539;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#transactions-view .transaction-detail-purchase-items {
+  min-width: 0;
+  margin-top: 11px;
+}
+
+#transactions-view .transaction-detail-section-heading {
+  display: block;
+  margin-bottom: 7px;
+  color: #315d49;
+  font-size: 13px;
+}
+
+#transactions-view .transaction-detail-purchase-list {
+  display: grid;
+  gap: 7px;
+}
+
+#transactions-view .transaction-detail-purchase-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e6eee8;
+  border-radius: 9px;
+  background: #fff;
+}
+
+#transactions-view .transaction-detail-purchase-name {
+  min-width: 0;
+  color: #2d4539;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+#transactions-view .transaction-detail-purchase-values {
+  color: #68776e;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  #transactions-view .transaction-card-detail > summary {
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  #transactions-view .transaction-card-detail-content {
+    padding: 10px;
+  }
+
+  #transactions-view .transaction-detail-grid {
+    gap: 7px;
+  }
+
+  #transactions-view .transaction-detail-field {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  #transactions-view .transaction-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #transactions-view .transaction-detail-field.is-wide {
+    grid-column: auto;
+  }
+}
