@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/static/mobile-report-readability.css?v=20261214-01">
   <link rel="stylesheet" href="/static/home-finance-summary.css?v=20261214-01">
   <link rel="stylesheet" href="/static/compact-family-overview.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/mobile-primary-navigation.css?v=20261214-01">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
     .browser-help-title{margin:0 0 8px;color:#1b5142;font-size:17px;font-weight:750}
@@ -138,10 +139,9 @@
       <nav class="app-navigation hidden" id="app-navigation" aria-label="主要功能">
         <button class="app-nav-button active hidden" type="button" data-nav-key="overview" data-nav-action="overview" data-permissions="dashboard.view" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">總覽</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="entry" data-nav-target="open-transactions" data-permissions="transactions.view"><span class="nav-icon" aria-hidden="true">＋</span><span class="nav-label">記帳</span></button>
+        <button class="app-nav-button hidden" type="button" data-nav-key="accounts" data-nav-target="open-accounts" data-permissions="accounts.view"><span class="nav-icon" aria-hidden="true">帳</span><span class="nav-label">帳戶</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="bills" data-nav-target="open-bills" data-permissions="bills.view"><span class="nav-icon" aria-hidden="true">單</span><span class="nav-label">帳單</span></button>
-        <button class="app-nav-button hidden" type="button" data-nav-key="invoice" data-nav-target="open-einvoice-csv" data-permissions="imports.view"><span class="nav-icon" aria-hidden="true">發</span><span class="nav-label">發票</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="reconcile" data-nav-target="open-bank-reconciliation" data-permissions="reconciliation.view"><span class="nav-icon" aria-hidden="true">對</span><span class="nav-label">對帳</span></button>
-        <button class="app-nav-button hidden" type="button" data-nav-key="bank-import" data-nav-target="open-bank-imports" data-permissions="imports.view"><span class="nav-icon" aria-hidden="true">匯</span><span class="nav-label">匯入</span></button>
         <button class="app-nav-button hidden" type="button" data-nav-key="more" data-nav-action="more" aria-expanded="false" aria-controls="more-tools-panel"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">更多</span></button>
       </nav>
       <button id="workspace-back-to-top" class="workspace-back-to-top hidden" type="button" aria-label="回到本頁頂端" title="回到本頁頂端">
