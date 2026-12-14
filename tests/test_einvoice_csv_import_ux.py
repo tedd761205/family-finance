@@ -19,8 +19,9 @@ def test_einvoice_workspace_is_reachable_from_more_tools_and_shortcuts():
     assert 'data-nav-key="invoice"' not in navigation
     assert 'data-nav-target="open-einvoice-csv"' not in navigation
     assert 'id="more-tools-panel"' in page.text
-    assert 'id="open-einvoice-csv" type="button" data-permissions="imports.view"' in page.text
+    assert 'class="quick-card quick-card-button hidden" id="open-einvoice-csv" type="button" data-permissions="imports.view"' in page.text
     assert 'data-target="open-einvoice-csv"' in page.text
+    assert page.text.count('id="open-einvoice-csv"') == 1
     assert 'id="einvoice-csv-view"' in page.text
     assert 'id="close-einvoice-csv"' in page.text
     assert '"open-einvoice-csv":"einvoice-csv-view"' in script.text
