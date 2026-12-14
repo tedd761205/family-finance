@@ -1,0 +1,116 @@
+/*
+ * Mobile list-card readability:
+ * Keep bill, payment, and recurring-rule names and metadata readable;
+ * give monetary values their own predictable row on narrow screens.
+ */
+@media (max-width: 600px) {
+  .bill-card-top,
+  .bill-payment-top,
+  .recurring-bill-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+
+  .bill-card-top > div:first-child,
+  .bill-payment-top > div:first-child,
+  .recurring-bill-top > div:first-child {
+    min-width: 0;
+  }
+
+  .bill-card-top > div:first-child > strong,
+  .bill-payment-top > div:first-child > strong,
+  .recurring-bill-top > div:first-child > strong {
+    display: block;
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-card-top > div:first-child > p,
+  .bill-payment-top > div:first-child > p,
+  .recurring-bill-top > div:first-child > p {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-amount-wrap,
+  .recurring-bill-amount {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    text-align: left;
+  }
+
+  .bill-total,
+  .recurring-bill-amount > strong {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bill-amount-wrap > .tiny,
+  .recurring-bill-amount > span {
+    max-width: 100%;
+    margin-left: auto;
+    text-align: right;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-card-details {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .bill-card-details > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-card-details .bill-status {
+    flex: 0 0 auto;
+  }
+
+  .bill-payment-amount {
+    justify-self: end;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bill-payment-card > p,
+  .recurring-bill-card > p {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .bill-amount-wrap,
+  .recurring-bill-amount {
+    justify-content: flex-start;
+    gap: 3px 8px;
+  }
+
+  .bill-amount-wrap > .tiny,
+  .recurring-bill-amount > span {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .bill-card-details {
+    gap: 7px 9px;
+  }
+}
