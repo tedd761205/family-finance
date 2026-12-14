@@ -1,0 +1,181 @@
+/*
+ * Transaction edit review: make important before/after changes easier to verify.
+ * Presentation only. No transaction values, comparison rules, validation, or writes are changed.
+ */
+#transactions-view #transaction-edit-review {
+  gap: 11px;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid #dccb9f;
+  border-inline-start: 4px solid #c2a15b;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fffaf0 0%, #fffefa 72%);
+  box-shadow: 0 3px 12px rgba(91, 75, 39, .06);
+}
+
+#transactions-view .transaction-edit-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #365644;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+#transactions-view .transaction-edit-review-heading::after {
+  flex: 0 0 auto;
+  content: "儲存前核對";
+  padding: 4px 8px;
+  border: 1px solid #e3d3aa;
+  border-radius: 999px;
+  background: #fff4d9;
+  color: #795d25;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+#transactions-view .transaction-edit-review-rows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+#transactions-view .transaction-edit-review-item {
+  gap: 7px;
+  padding: 11px 12px;
+  border: 1px solid #dfe8e1;
+  border-radius: 11px;
+  background: #fff;
+}
+
+#transactions-view .transaction-edit-review-item.is-changed {
+  border-color: #d8b96d;
+  background: #fff9e9;
+  box-shadow: inset 3px 0 0 #c49a42;
+}
+
+#transactions-view .transaction-edit-review-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #4e6558;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+#transactions-view .transaction-edit-review-label::after {
+  flex: 0 0 auto;
+  content: "未變更";
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf4ee;
+  color: #58715f;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#transactions-view .transaction-edit-review-item.is-changed .transaction-edit-review-label::after {
+  content: "已變更";
+  background: #f5e7c6;
+  color: #76541b;
+}
+
+#transactions-view .transaction-edit-review-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#transactions-view .transaction-edit-review-before,
+#transactions-view .transaction-edit-review-after {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+#transactions-view .transaction-edit-review-before::before,
+#transactions-view .transaction-edit-review-after::before {
+  display: block;
+  margin-bottom: 3px;
+  color: #78867d;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#transactions-view .transaction-edit-review-before::before {
+  content: "原值";
+}
+
+#transactions-view .transaction-edit-review-after::before {
+  content: "新值";
+}
+
+#transactions-view .transaction-edit-review-arrow {
+  align-self: center;
+  padding-top: 11px;
+  color: #a18448;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+#transactions-view .transaction-edit-review-after {
+  color: #315f4d;
+  font-weight: 800;
+}
+
+#transactions-view .transaction-edit-review-item.is-changed .transaction-edit-review-after {
+  color: #765015;
+}
+
+#transactions-view .transaction-edit-review-note {
+  padding-top: 9px;
+  border-top: 1px solid #eee5cf;
+  color: #625d4d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  #transactions-view #transaction-edit-review {
+    padding: 11px;
+  }
+
+  #transactions-view .transaction-edit-review-heading {
+    font-size: 14px;
+  }
+
+  #transactions-view .transaction-edit-review-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  #transactions-view .transaction-edit-review-item {
+    padding: 10px 11px;
+  }
+
+  #transactions-view .transaction-edit-review-values {
+    gap: 10px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  #transactions-view .transaction-edit-review-values {
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view #transaction-edit-review,
+  #transactions-view .transaction-edit-review-item {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
