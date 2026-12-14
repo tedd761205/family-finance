@@ -16,7 +16,7 @@ def test_home_quick_actions_render_before_the_monthly_summary_and_reuse_existing
     assert 'data-target="open-accounts" data-permissions="accounts.view"' in html
     assert 'data-target="open-bills" data-permissions="bills.view"' in html
     assert 'data-target="open-bank-reconciliation" data-permissions="reconciliation.view"' in html
-    assert 'const opener=targetId?document.getElementById(targetId):null;' in javascript
+    assert 'const opener=document.getElementById(targetId);' in javascript
     assert 'if(!targetId)return;' in javascript
     assert 'opener?.click();' in javascript
     assert 'navigationButton.click();' in javascript
@@ -49,4 +49,4 @@ def test_home_quick_actions_keep_existing_accounting_endpoints_unchanged():
     assert 'id="open-bills"' in html
     assert 'id="open-bank-reconciliation"' in html
     assert 'quickActions.addEventListener("click"' in javascript
-    assert 'opener.click();' in javascript
+    assert 'opener?.click();' in javascript
