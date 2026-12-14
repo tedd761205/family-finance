@@ -1,0 +1,365 @@
+/*
+ * Mobile refinements for family members, role administration, and attachments.
+ * Presentation only: preserves all invitation, authorization, assignment,
+ * upload, OCR, and financial data workflows.
+ */
+
+@media (max-width: 760px) {
+  #family-members-view .accounts-heading,
+  #family-roles-view .accounts-heading,
+  #attachments-view .accounts-heading {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  #family-members-view .accounts-heading .heading-actions,
+  #family-roles-view .accounts-heading .heading-actions,
+  #attachments-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  #family-members-view .accounts-heading .heading-actions button,
+  #family-roles-view .accounts-heading .heading-actions button,
+  #attachments-view .accounts-heading .heading-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #family-members-view .member-invite-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px;
+  }
+
+  #family-members-view #family-member-email {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #family-members-view #family-member-invite-submit,
+  #family-members-view #copy-family-invite-link {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #family-members-view #family-invite-fold > summary,
+  #family-members-view #family-invitations-fold > summary {
+    min-height: 54px;
+    gap: 7px;
+  }
+
+  #family-members-view .family-member-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: start;
+    gap: 9px 12px;
+    padding: 13px;
+  }
+
+  #family-members-view .family-member-identity {
+    min-width: 0;
+  }
+
+  #family-members-view .family-member-identity strong,
+  #family-members-view .family-member-identity span {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+
+  #family-members-view .family-member-roles {
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  #family-members-view .family-member-actions {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  #family-members-view .family-member-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  #family-roles-view .section-heading {
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  #family-roles-view #new-family-role {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-roles-view .family-role-card {
+    gap: 11px;
+    padding: 13px;
+  }
+
+  #family-roles-view .family-role-card-top,
+  #family-roles-view .family-role-card-top > div {
+    min-width: 0;
+  }
+
+  #family-roles-view .family-role-card-top strong,
+  #family-roles-view .family-role-card-top p {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+
+  #family-roles-view .family-role-card .form-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #family-roles-view .family-role-card .form-actions button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-roles-view #family-role-form .field input,
+  #family-roles-view .role-scope-field select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #family-roles-view .role-permission-groups,
+  #family-roles-view .role-scope-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  #family-roles-view .role-permission-group {
+    padding: 12px;
+  }
+
+  #family-roles-view .role-permission-option {
+    min-height: 44px;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 2px;
+    line-height: 1.45;
+  }
+
+  #family-roles-view .role-permission-option input {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+
+  #family-roles-view .role-permission-option span {
+    min-width: 0;
+  }
+
+  #family-roles-view .role-permission-option small {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  #family-roles-view #family-role-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #family-roles-view #family-role-form .form-actions button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #family-roles-view #family-role-members-fold > summary,
+  #family-roles-view #family-role-permissions-fold > summary,
+  #family-roles-view #family-role-scopes-fold > summary {
+    min-height: 54px;
+    gap: 7px;
+  }
+
+  #family-roles-view .family-role-member-card {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #family-roles-view .family-role-member-card > div:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #family-roles-view .family-role-member-controls {
+    width: 100%;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  #family-roles-view .family-role-member-controls select[multiple] {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 132px;
+    padding: 9px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  #family-roles-view .family-role-member-controls button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #attachments-view .attachment-target-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  #attachments-view .attachment-target-grid .field {
+    min-width: 0;
+    margin-bottom: 3px;
+  }
+
+  #attachments-view .attachment-target-grid select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #attachments-view #attachment-upload-panel {
+    padding: 14px;
+  }
+
+  #attachments-view #attachment-upload-form .field {
+    line-height: 1.55;
+  }
+
+  #attachments-view #attachment-file {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    margin-top: 7px;
+    padding: 10px;
+    border: 1px solid var(--line, #dce5e1);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+    font-size: 14px;
+  }
+
+  #attachments-view #attachment-upload-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #attachments-view #attachment-upload-submit {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  #attachments-view .accounts-summary {
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  #attachments-view .accounts-summary > span {
+    min-width: 0;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  #attachments-view .attachment-admin-card {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  #attachments-view .attachment-admin-info {
+    width: 100%;
+  }
+
+  #attachments-view .attachment-admin-info strong,
+  #attachments-view .attachment-admin-info p {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #attachments-view .attachment-admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #attachments-view .attachment-admin-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #attachments-view #ocr-result-panel .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #attachments-view #ocr-result-panel .section-heading > span {
+    line-height: 1.45;
+  }
+
+  #attachments-view .ocr-extracted-text,
+  #attachments-view .ocr-suggested-fields,
+  #attachments-view .ocr-suggested-fields pre {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  #attachments-view .ocr-extracted-text {
+    max-height: 260px;
+    padding: 11px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 380px) {
+  #family-members-view .family-member-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #family-members-view .family-member-roles {
+    justify-content: flex-start;
+  }
+
+  #family-members-view .family-member-actions {
+    grid-column: 1;
+  }
+
+  #family-roles-view .family-role-card .form-actions,
+  #attachments-view .attachment-admin-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #family-roles-view .family-role-card .form-actions button,
+  #attachments-view .attachment-admin-actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #family-members-view *,
+  #family-roles-view *,
+  #attachments-view * {
+    scroll-behavior: auto;
+  }
+}
