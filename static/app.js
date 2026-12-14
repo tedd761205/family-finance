@@ -4395,12 +4395,18 @@ async function loadBankImportBatches(){
  const visibleBatches=(result.batches||[]).filter(item=>allowedAccountIds.has(Number(item.account_id)));
  const host=$("bank-import-batches");host.replaceChildren();$("bank-import-batches-empty").classList.toggle("hidden",visibleBatches.length>0);
  $("bank-import-batches-empty").textContent=bankImportMode==="credit_card"?"目前沒有信用卡帳單匯入批次。":"目前沒有銀行帳戶／存摺匯入批次。";
- const labels={previewed:"待確認",confirmed:"已確認匯入",cancelled:"已取消"};
+ const labels={previewed:"待確認匯入",confirmed:"已匯入明細",cancelled:"已取消"};
+ const statusClasses={previewed:"import-batch-status-previewed",confirmed:"import-batch-status-confirmed",cancelled:"import-batch-status-cancelled"};
  for(const item of visibleBatches){
   const card=document.createElement("article");card.className="import-batch-card";
-  const info=document.createElement("div");const title=document.createElement("strong");title.textContent=item.source_filename;
-  const meta=document.createElement("p");meta.className="tiny muted";meta.textContent="批次 #"+item.id+" · "+(labels[item.status]||item.status)+" · 總計 "+item.total_rows+" 筆 · 待確認 "+item.ready_rows+" · 重複 "+item.duplicate_rows+" · 錯誤 "+item.invalid_rows+" · 已匯入明細 "+item.imported_rows;
-  info.append(title,meta);card.append(info);
+  const info=document.createElement("div");info.className="import-batch-info";
+  const title=document.createElement("strong");title.textContent=item.source_filename;
+  const status=document.createElement("span");
+  status.className="import-batch-status "+(statusClasses[item.status]||"import-batch-status-unknown");
+  status.textContent=labels[item.status]||item.status;
+  const meta=document.createElement("p");meta.className="tiny muted import-batch-meta";
+  meta.textContent="批次 #"+item.id+" · 總計 "+item.total_rows+" 筆 · 待確認明細 "+item.ready_rows+" · 疑似重複 "+item.duplicate_rows+" · 格式錯誤 "+item.invalid_rows+" · 已匯入 "+item.imported_rows;
+  info.append(title,status,meta);card.append(info);
   const view=document.createElement("button");view.type="button";view.className="secondary small";view.textContent="查看明細";view.addEventListener("click",()=>loadBankImportBatch(item.id));card.append(view);host.append(card);
  }
 }
