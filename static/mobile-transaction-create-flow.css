@@ -1,0 +1,164 @@
+/*
+ * Mobile transaction create flow for new and duplicated entries.
+ * Presentation only: activated while the existing edit-review panel is hidden.
+ * Field values, source-copy rules, validation, event handlers, and API writes
+ * remain unchanged.
+ */
+
+@media (max-width: 760px) {
+  /*
+   * Match the edit form's scan order for both "新增收支" and "複製收支（新增）":
+   * type + amount, date + category, account, description, optional reference.
+   */
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "type amount"
+      "date category"
+      "account account"
+      "description description"
+      "suggestions suggestions"
+      "reference reference";
+    column-gap: 12px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-type {
+    grid-area: type;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-amount {
+    grid-area: amount;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-date {
+    grid-area: date;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-category {
+    grid-area: category;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-account {
+    grid-area: account;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-description {
+    grid-area: description;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-description-suggestions {
+    grid-area: suggestions;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-reference {
+    grid-area: reference;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-account {
+    background-color: #fff;
+  }
+
+  /* Keep both actions visible together and comfortable to tap. */
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, .8fr);
+    gap: 10px;
+    margin: 15px 0 0;
+    padding: 13px 0 calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e1e9e2;
+    background: #fffefa;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 54px;
+    padding: 10px 9px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions #transaction-submit {
+    min-height: 56px;
+    font-size: 16px;
+    box-shadow: 0 3px 9px rgba(41, 91, 66, .12);
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions button:focus-visible {
+    outline: 3px solid #478a72;
+    outline-offset: 2px;
+  }
+}
+
+/* Extra-narrow phones: stack fields, but keep Save and Cancel side by side. */
+@media (max-width: 380px) {
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .account-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "type"
+      "amount"
+      "date"
+      "category"
+      "account"
+      "description"
+      "suggestions"
+      "reference";
+    column-gap: 0;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-category,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-description,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-description-suggestions,
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form .transaction-field-reference {
+    grid-column: auto;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr);
+    gap: 8px;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions button {
+    min-height: 52px;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions #transaction-submit {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view #transaction-form-panel:has(#transaction-edit-review.hidden)
+    #transaction-form > .form-actions button {
+    transition: none;
+  }
+}
