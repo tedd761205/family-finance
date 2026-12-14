@@ -1,0 +1,339 @@
+/*
+ * Mobile refinements for bank / credit-card statement import and reconciliation.
+ * Presentation only: preview, confirmation, matching and ledger actions retain
+ * their existing handlers, permissions and safety checks.
+ */
+
+@media (max-width: 760px) {
+  #bank-imports-view,
+  #bank-reconciliation-view {
+    min-width: 0;
+    padding: 20px 15px;
+  }
+
+  #bank-imports-view .accounts-heading,
+  #bank-reconciliation-view .accounts-heading {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  #bank-imports-view .accounts-heading .heading-actions,
+  #bank-reconciliation-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #bank-imports-view .accounts-heading .heading-actions button,
+  #bank-reconciliation-view .accounts-heading .heading-actions button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #bank-imports-view .bank-import-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 10px;
+  }
+
+  #bank-imports-view .bank-import-mode-tab {
+    min-width: 0;
+    min-height: 54px;
+    padding: 10px 8px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  #bank-imports-view .bank-import-mode-description,
+  #bank-imports-view .bank-import-mode-note,
+  #bank-imports-view .subpanel,
+  #bank-reconciliation-view .subpanel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-imports-view .account-form-grid,
+  #bank-reconciliation-view .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 10px;
+  }
+
+  #bank-imports-view .field,
+  #bank-reconciliation-view .field {
+    min-width: 0;
+    margin-bottom: 11px;
+  }
+
+  #bank-imports-view input,
+  #bank-imports-view select,
+  #bank-reconciliation-view input,
+  #bank-reconciliation-view select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #bank-imports-view .form-actions,
+  #bank-reconciliation-view .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  #bank-imports-view .form-actions button,
+  #bank-reconciliation-view .form-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    white-space: normal;
+  }
+
+  #bank-imports-view #bank-import-passbook-panel {
+    padding: 12px;
+  }
+
+  #bank-imports-view #bank-import-passbook-panel .form-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #bank-imports-view #bank-import-passbook-clear {
+    grid-column: 1 / -1;
+  }
+
+  #bank-imports-view #bank-import-passbook-selection {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-imports-view #bank-import-mapping {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #bank-imports-view .import-batch-card {
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #bank-imports-view .import-batch-card > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-imports-view .import-batch-card button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  #bank-imports-view #bank-import-detail-panel .section-heading,
+  #bank-reconciliation-view #reconciliation-detail-panel > .section-heading {
+    display: grid;
+    gap: 9px;
+  }
+
+  #bank-imports-view #bank-import-detail-panel .heading-actions,
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #bank-imports-view #bank-import-detail-panel .heading-actions button,
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    white-space: normal;
+  }
+
+  #bank-imports-view #bank-import-create-transactions-wrap {
+    display: block;
+    padding: 11px;
+    border-radius: 10px;
+    background: #f7f9f7;
+    line-height: 1.55;
+  }
+
+  #bank-imports-view #bank-import-create-transactions {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    vertical-align: middle;
+  }
+
+  #bank-imports-view .import-table-wrap {
+    max-width: 100%;
+    margin: 10px 0;
+    border: 1px solid #e5ece7;
+    border-radius: 10px;
+    overscroll-behavior-x: contain;
+  }
+
+  #bank-imports-view .import-preview-table {
+    min-width: 680px;
+    font-size: 12px;
+  }
+
+  #bank-imports-view .import-preview-table th,
+  #bank-imports-view .import-preview-table td {
+    padding: 9px 10px;
+    line-height: 1.45;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-form,
+  #bank-reconciliation-view #reconciliation-session-form {
+    min-width: 0;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-card {
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-info {
+    line-height: 1.5;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 8px;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi {
+    padding: 10px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi strong {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-card,
+  #bank-reconciliation-view .reconciliation-candidate-card {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-identity,
+  #bank-reconciliation-view .reconciliation-row-identity strong,
+  #bank-reconciliation-view .reconciliation-row-identity p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-amount {
+    white-space: normal;
+    font-size: 16px;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-meta {
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  #bank-reconciliation-view .reconciliation-match-line {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #bank-reconciliation-view .reconciliation-candidate-card {
+    align-items: stretch;
+  }
+
+  #bank-reconciliation-view .reconciliation-candidate-info {
+    width: 100%;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-reconciliation-view .reconciliation-candidate-card button,
+  #bank-reconciliation-view .reconciliation-manual-match button,
+  #bank-reconciliation-view .reconciliation-manual-select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  #bank-reconciliation-view #reconciliation-advanced-fold > summary {
+    min-height: 54px;
+    gap: 8px;
+    padding: 11px 12px;
+    line-height: 1.45;
+  }
+
+  #bank-reconciliation-view .reconciliation-advanced-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #bank-reconciliation-view .reconciliation-advanced-card,
+  #bank-reconciliation-view .reconciliation-final-report,
+  #bank-reconciliation-view .reconciliation-balance-check {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 420px) {
+  #bank-imports-view .account-form-grid,
+  #bank-imports-view #bank-import-mapping,
+  #bank-reconciliation-view .account-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #bank-imports-view #bank-import-passbook-panel .form-actions,
+  #bank-imports-view #bank-import-detail-panel .heading-actions,
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #bank-imports-view #bank-import-passbook-clear {
+    grid-column: auto;
+  }
+
+  #bank-imports-view .bank-import-mode-tab {
+    font-size: 13px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bank-imports-view *,
+  #bank-reconciliation-view * {
+    scroll-behavior: auto;
+  }
+}
