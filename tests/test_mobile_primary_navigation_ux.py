@@ -22,6 +22,8 @@ def test_invoice_and_bank_import_remain_available_in_more_tools():
 
     assert 'id="open-einvoice-csv"' in html
     assert 'id="open-bank-imports"' in html
-    assert 'id="open-einvoice-csv" type="button" class="hidden"' in html
+    assert 'class="quick-card quick-card-button hidden" id="open-einvoice-csv" type="button" data-permissions="imports.view"' in html
     assert 'id="open-bank-imports" type="button" data-permissions="imports.view"' in html
     assert 'data-target="open-bank-imports" data-permissions="imports.view"' in html
+    assert html.count('id="open-einvoice-csv"') == 1
+    assert 'data-nav-key="invoice"' not in html.split('<nav class="app-navigation hidden" id="app-navigation"', 1)[1].split("</nav>", 1)[0]
