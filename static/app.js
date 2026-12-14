@@ -755,6 +755,112 @@ function renderTransactionActiveFilters() {
   container.appendChild(clear);
 }
 
+function appendTransactionDetailField(container, label, value, wide = false) {
+  const field = document.createElement("div");
+  field.className = "transaction-detail-field" + (wide ? " is-wide" : "");
+
+  const heading = document.createElement("span");
+  heading.className = "transaction-detail-label";
+  heading.textContent = label;
+
+  const content = document.createElement("div");
+  content.className = "transaction-detail-value";
+  const normalized = value === null || value === undefined || String(value).trim() === ""
+    ? "—"
+    : String(value);
+  content.textContent = normalized;
+
+  field.append(heading, content);
+  container.appendChild(field);
+}
+
+function renderTransactionCardDetails(item, account, category, managed) {
+  const details = document.createElement("details");
+  details.className = "transaction-card-detail";
+  details.setAttribute("aria-label", "收支紀錄 #" + item.id + " 的唯讀明細");
+
+  const summary = document.createElement("summary");
+  summary.textContent = "查看完整明細（唯讀）";
+  details.appendChild(summary);
+
+  const content = document.createElement("div");
+  content.className = "transaction-card-detail-content";
+  const fields = document.createElement("div");
+  fields.className = "transaction-detail-grid";
+
+  appendTransactionDetailField(fields, "紀錄編號", "#" + item.id);
+  appendTransactionDetailField(fields, "收支類型", transactionTypeLabel(item.transaction_type));
+  appendTransactionDetailField(fields, "交易日期", transactionDateInput(item.transaction_date));
+  appendTransactionDetailField(fields, "帳戶", account ? account.name : "帳戶 #" + item.account_id);
+  appendTransactionDetailField(fields, "分類", category ? category.name : "未分類");
+  appendTransactionDetailField(
+    fields,
+    "交易金額",
+    String(item.amount) + " " + (item.currency_code || "")
+  );
+  appendTransactionDetailField(fields, "交易說明", item.description || "未填寫", true);
+  appendTransactionDetailField(fields, "外部單號", item.external_reference || "未提供", true);
+  appendTransactionDetailField(fields, "備註", item.note || "未填寫", true);
+  appendTransactionDetailField(fields, "紀錄狀態", item.is_voided ? "已作廢" : "有效");
+
+  if (managed) {
+    const source = item.is_einvoice_managed === true
+      ? "電子發票付款管理"
+      : item.transfer_id !== null
+        ? "帳戶轉帳管理"
+        : item.credit_card_payment_id !== null
+          ? "信用卡繳款管理"
+          : item.bill_payment_id !== null
+            ? "帳單付款管理"
+            : "其他專用功能管理";
+    appendTransactionDetailField(fields, "管理來源", source, true);
+  } else if (item.import_row_id !== null && item.import_row_id !== undefined) {
+    appendTransactionDetailField(fields, "資料來源", "銀行匯入紀錄", true);
+  }
+
+  content.appendChild(fields);
+
+  const purchaseItems = Array.isArray(item.purchase_items) ? item.purchase_items : [];
+  if (purchaseItems.length) {
+    const section = document.createElement("section");
+    section.className = "transaction-detail-purchase-items";
+    const heading = document.createElement("strong");
+    heading.className = "transaction-detail-section-heading";
+    heading.textContent = "採買商品明細（" + purchaseItems.length + " 項）";
+    section.appendChild(heading);
+
+    const list = document.createElement("div");
+    list.className = "transaction-detail-purchase-list";
+    for (const purchaseItem of purchaseItems) {
+      const row = document.createElement("article");
+      row.className = "transaction-detail-purchase-item";
+
+      const name = document.createElement("strong");
+      name.className = "transaction-detail-purchase-name";
+      name.textContent = purchaseItem.item_name || "未命名商品";
+
+      const quantity = [purchaseItem.quantity, purchaseItem.unit]
+        .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
+        .join(" ");
+      const amounts = document.createElement("span");
+      amounts.className = "transaction-detail-purchase-values";
+      amounts.textContent = [
+        "數量 " + (quantity || "—"),
+        "單價 " + money(purchaseItem.unit_price, item.currency_code),
+        "小計 " + money(purchaseItem.line_total, item.currency_code)
+      ].join(" · ");
+
+      row.append(name, amounts);
+      list.appendChild(row);
+    }
+    section.appendChild(list);
+    content.appendChild(section);
+  }
+
+  details.appendChild(content);
+  return details;
+}
+
 function renderTransactions() {
   renderTransactionActiveFilters();
   renderTransactionSummary();
@@ -839,6 +945,7 @@ function renderTransactions() {
     meta.append(badges);
 
     const managed=item.transfer_id!==null||item.credit_card_payment_id!==null||item.bill_payment_id!==null||item.is_einvoice_managed===true;
+    card.append(renderTransactionCardDetails(item, account, category, managed));
     if(!item.is_voided&&!managed) {
       const actions=document.createElement("div");
       actions.className="transaction-card-actions";
