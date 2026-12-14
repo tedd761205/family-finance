@@ -1,0 +1,219 @@
+/*
+ * Mobile polish for transaction, transfer, and credit-card payment workspaces.
+ * Presentation only: financial logic and service interactions remain unchanged.
+ */
+@media (max-width: 760px) {
+  #transactions-view .accounts-heading,
+  #transfers-view .accounts-heading,
+  #credit-card-payments-view .accounts-heading {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  #transactions-view .accounts-heading .heading-actions,
+  #transfers-view .accounts-heading .heading-actions,
+  #credit-card-payments-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #transactions-view .accounts-heading .heading-actions button,
+  #transfers-view .accounts-heading .heading-actions button,
+  #credit-card-payments-view .accounts-heading .heading-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #transactions-view .local-receipt-tool {
+    margin: 8px 0 12px;
+  }
+
+  #transactions-view .local-receipt-summary {
+    padding: 11px 12px;
+  }
+
+  #transactions-view .transaction-searchbar {
+    margin-top: 10px;
+    margin-bottom: 9px;
+  }
+
+  #transactions-view .transaction-quick-type,
+  #transactions-view .transaction-quick-range {
+    min-height: 44px;
+  }
+
+  #transactions-view .transaction-quick-types,
+  #transactions-view .transaction-quick-ranges {
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 6px;
+  }
+
+  #transactions-view .transaction-filter-details > summary {
+    min-height: 46px;
+    padding-inline: 12px;
+  }
+
+  #transactions-view .transaction-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+  }
+
+  #transactions-view .transaction-card-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 7px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #transfers-view > .transaction-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 11px 0 12px;
+    padding: 11px;
+  }
+
+  #transfers-view > .transaction-filters .field {
+    min-width: 0;
+    margin: 0;
+  }
+
+  #transfers-view > .transaction-filters input,
+  #transfers-view > .transaction-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #transfers-view > .transaction-filters .transaction-void-filter {
+    min-height: 42px;
+    padding: 4px 0;
+  }
+
+  #transfers-view > .transaction-filters > button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  #transfers-view .accounts-summary,
+  #credit-card-payments-view .accounts-summary {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  #transfers-view .accounts-summary > strong,
+  #credit-card-payments-view .accounts-summary > strong {
+    flex: 0 0 auto;
+  }
+
+  #transfers-view .accounts-summary > span,
+  #credit-card-payments-view .accounts-summary > span {
+    min-width: 0;
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  #transfers-view .transaction-card,
+  #credit-card-payments-view .transaction-card {
+    padding: 12px;
+  }
+
+  #transfers-view .transaction-card .account-actions,
+  #credit-card-payments-view .transaction-card .account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  #transfers-view .transaction-card .account-actions button,
+  #credit-card-payments-view .transaction-card .account-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 7px;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #credit-card-payments-view .credit-payment-filter-bar {
+    max-width: none;
+    margin: 8px 0 10px;
+  }
+
+  #credit-card-payments-view .credit-payment-filter-bar .field {
+    margin: 0;
+  }
+
+  #credit-card-payments-view .credit-payment-filter-bar select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #credit-card-payments-view #credit-payment-filter-fold > summary {
+    min-height: 46px;
+  }
+
+  #transfers-view .subpanel,
+  #credit-card-payments-view .subpanel,
+  #transactions-view .subpanel {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  #transfers-view > .transaction-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #transfers-view > .transaction-filters > button {
+    grid-column: auto;
+  }
+
+  #transfers-view .accounts-summary,
+  #credit-card-payments-view .accounts-summary {
+    align-items: flex-start;
+  }
+
+  #transfers-view .accounts-summary > span,
+  #credit-card-payments-view .accounts-summary > span {
+    text-align: left;
+  }
+
+  #transactions-view .transaction-quick-range {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view *,
+  #transfers-view *,
+  #credit-card-payments-view * {
+    scroll-behavior: auto;
+  }
+}
