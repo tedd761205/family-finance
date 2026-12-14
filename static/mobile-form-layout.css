@@ -1,0 +1,70 @@
+/*
+ * Compact mobile layouts for common household finance forms.
+ * Paired fields reduce vertical travel while long labels and descriptions
+ * keep the full row so controls remain clear on phone screens.
+ */
+@media (min-width: 381px) and (max-width: 760px) {
+  .mobile-paired-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    align-items: end;
+  }
+
+  .mobile-paired-fields > .field {
+    min-width: 0;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .mobile-paired-fields > .field input,
+  .mobile-paired-fields > .field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .mobile-paired-fields > .mobile-field-full {
+    grid-column: 1 / -1;
+  }
+
+  #app-view.workspace-mode .accounts-heading .heading-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  #app-view.workspace-mode .accounts-heading .heading-actions > button {
+    flex: 1 1 132px;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  #app-view.workspace-mode .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #app-view.workspace-mode .form-actions > button {
+    flex: 1 1 132px;
+    min-width: 0;
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-paired-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobile-paired-fields > .mobile-field-full {
+    grid-column: auto;
+  }
+}
