@@ -4640,6 +4640,8 @@ function applyFamilyNavigationPermissions(){
 
 async function refreshFamilyNavigationPermissions(preloadedCodes=null){
   recordLoginTrace("permissions-check;selected="+(selectedFamilyId?"yes":"no"));
+  homeFinanceSummaryRequestId+=1;
+  $("home-finance-summary")?.classList.add("hidden");
   activeMoreCategory=null;
   if($("more-tools-search"))$("more-tools-search").value="";
   if(Array.isArray(preloadedCodes)){
