@@ -40,6 +40,7 @@ def test_common_mobile_forms_use_paired_fields_for_related_inputs():
     assert 'class="field mobile-field-full">帳單名稱' in html
     assert 'class="field mobile-field-full">轉帳說明' in html
     assert 'class="field mobile-field-full">繳款說明' in html
+    assert 'class="field mobile-field-full">支出分類<select id="recurring-bill-category"' in html
 
 
 def test_mobile_form_buttons_remain_large_and_use_consistent_wrapping():
