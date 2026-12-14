@@ -1,0 +1,385 @@
+/*
+ * Mobile refinements for audit history, notifications, and data exports.
+ * Presentation only: audit remains read-only; notification, export and
+ * scheduling actions keep their existing permissions and API workflows.
+ */
+
+@media (max-width: 760px) {
+  #audit-logs-view .accounts-heading,
+  #notifications-exports-view .accounts-heading {
+    display: grid;
+    gap: 11px;
+    margin-bottom: 13px;
+  }
+
+  #audit-logs-view .accounts-heading .heading-actions,
+  #notifications-exports-view .accounts-heading .heading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #audit-logs-view .accounts-heading .heading-actions button,
+  #notifications-exports-view .accounts-heading .heading-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #audit-logs-view .audit-log-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+    padding: 11px;
+  }
+
+  #audit-logs-view .audit-log-filters .field {
+    min-width: 0;
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  #audit-logs-view .audit-log-filters input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  #audit-logs-view .audit-log-filters .form-actions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+
+  #audit-logs-view .audit-log-filters .form-actions button {
+    min-width: 0;
+    min-height: 46px;
+    padding: 9px 8px;
+  }
+
+  #audit-logs-view .accounts-summary {
+    align-items: flex-start;
+    gap: 7px;
+    padding: 10px 12px;
+  }
+
+  #audit-logs-view .accounts-summary > span {
+    min-width: 0;
+    line-height: 1.45;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  #audit-logs-view .audit-logs-list {
+    gap: 9px;
+  }
+
+  #audit-logs-view .audit-log-card {
+    padding: 13px;
+  }
+
+  #audit-logs-view .audit-log-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #audit-logs-view .audit-log-card-top > div,
+  #audit-logs-view .audit-log-card-top strong,
+  #audit-logs-view .audit-log-card-top p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #audit-logs-view .audit-log-time {
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  #audit-logs-view .audit-log-description {
+    margin-top: 9px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  #audit-logs-view .audit-log-values > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    line-height: 1.45;
+  }
+
+  #audit-logs-view .audit-log-value-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #audit-logs-view .audit-log-value-grid pre {
+    max-height: 200px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  #audit-logs-view .audit-log-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  #audit-logs-view .audit-log-pagination button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 7px;
+    white-space: normal;
+  }
+
+  #audit-logs-view .audit-log-pagination span {
+    min-width: 48px;
+    text-align: center;
+  }
+
+  #notifications-exports-view > .subpanel {
+    margin-top: 12px;
+    padding: 13px;
+  }
+
+  #notifications-exports-view .family-admin-notification-panel .section-heading {
+    align-items: center;
+    gap: 8px;
+  }
+
+  #notifications-exports-view #notification-unread-count {
+    flex: 0 0 auto;
+    max-width: 48%;
+    line-height: 1.4;
+    text-align: right;
+  }
+
+  #notifications-exports-view .notifications-list {
+    gap: 9px;
+  }
+
+  #notifications-exports-view .notification-admin-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #notifications-exports-view .notification-admin-card > div {
+    min-width: 0;
+  }
+
+  #notifications-exports-view .notification-admin-card strong,
+  #notifications-exports-view .notification-admin-card p,
+  #notifications-exports-view .notification-admin-card span {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .notification-admin-card > button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary {
+    min-height: 54px;
+    gap: 8px;
+    padding: 11px 12px;
+    line-height: 1.45;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary small {
+    max-width: 46%;
+    line-height: 1.4;
+  }
+
+  #notifications-exports-view .family-admin-export-inner {
+    min-width: 0;
+    padding: 2px 0 5px;
+  }
+
+  #notifications-exports-view .family-admin-export-inner > .section-heading {
+    align-items: center;
+    gap: 8px;
+  }
+
+  #notifications-exports-view .family-admin-export-inner > .section-heading h3 {
+    min-width: 0;
+    line-height: 1.4;
+  }
+
+  #notifications-exports-view .family-admin-export-inner > .section-heading button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    max-width: 48%;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+
+  #notifications-exports-view .export-admin-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  #notifications-exports-view .export-admin-card > div {
+    min-width: 0;
+  }
+
+  #notifications-exports-view .export-admin-card strong,
+  #notifications-exports-view .export-admin-card p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .export-admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  #notifications-exports-view .export-admin-actions button,
+  #notifications-exports-view .export-admin-card > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #notifications-exports-view #export-template-form-panel {
+    padding: 12px;
+  }
+
+  #notifications-exports-view #export-template-form .account-form-grid,
+  #notifications-exports-view #export-schedule-form .account-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 10px;
+  }
+
+  #notifications-exports-view #export-template-form .field,
+  #notifications-exports-view #export-schedule-form .field {
+    min-width: 0;
+    margin-bottom: 10px;
+  }
+
+  #notifications-exports-view #export-template-name,
+  #notifications-exports-view #export-template-dataset,
+  #notifications-exports-view #export-schedule-form input,
+  #notifications-exports-view #export-schedule-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #notifications-exports-view #export-template-description {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 76px;
+    font-size: 16px;
+  }
+
+  #notifications-exports-view .export-columns-field {
+    min-width: 0;
+    margin: 10px 0;
+    padding: 10px;
+  }
+
+  #notifications-exports-view .export-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  #notifications-exports-view .export-column-option {
+    min-width: 0;
+    min-height: 44px;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 3px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .export-column-option input {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+  }
+
+  #notifications-exports-view #export-template-form .form-actions,
+  #notifications-exports-view #export-schedule-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #notifications-exports-view #export-template-form .form-actions button,
+  #notifications-exports-view #export-schedule-form .form-actions button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  #notifications-exports-view .family-admin-help {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 420px) {
+  #audit-logs-view .audit-log-filters,
+  #notifications-exports-view #export-template-form .account-form-grid,
+  #notifications-exports-view #export-schedule-form .account-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #audit-logs-view .audit-log-filters .form-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary small {
+    max-width: 42%;
+  }
+
+  #notifications-exports-view .export-admin-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #notifications-exports-view .export-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #audit-logs-view *,
+  #notifications-exports-view * {
+    scroll-behavior: auto;
+  }
+}
