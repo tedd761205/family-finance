@@ -1,0 +1,325 @@
+/*
+ * Mobile transaction-entry comfort.
+ * Presentation only: transaction fields, validation, calculations and submission
+ * keep their existing DOM, event handlers and API behavior.
+ */
+
+@media (max-width: 760px) {
+  #transactions-view #transaction-form-panel {
+    min-width: 0;
+    margin-top: 14px;
+    padding: 14px 12px;
+    border: 1px solid #dce8df;
+    border-radius: 15px;
+    background: #fffefa;
+  }
+
+  #transactions-view #transaction-form-title {
+    margin: 0 0 12px;
+    color: #315b48;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  #transactions-view #transaction-form-notice {
+    margin: 0 0 10px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  #transactions-view #transaction-edit-review {
+    margin: 10px 0 13px;
+    padding: 11px;
+    border-radius: 11px;
+  }
+
+  #transactions-view #transaction-form {
+    min-width: 0;
+  }
+
+  #transactions-view #transaction-form .account-form-grid {
+    min-width: 0;
+    gap: 0 10px;
+    align-items: stretch;
+  }
+
+  #transactions-view #transaction-form .field {
+    min-width: 0;
+    margin-bottom: 11px;
+    line-height: 1.45;
+  }
+
+  #transactions-view #transaction-form .field input,
+  #transactions-view #transaction-form .field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 11px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  #transactions-view #transaction-form .transaction-field-type select,
+  #transactions-view #transaction-form .transaction-field-account select {
+    background-color: #fbfdfb;
+  }
+
+  /* Make the amount easy to spot without changing its precision or value. */
+  #transactions-view #transaction-form .transaction-field-amount {
+    min-width: 0;
+    padding: 9px 10px 10px;
+    border: 1px solid #cbded1;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #f3f8f3, #fffdf7);
+    color: #315b48;
+    font-weight: 750;
+  }
+
+  #transactions-view #transaction-form .transaction-field-amount input {
+    min-height: 54px;
+    padding: 8px 10px;
+    border-color: #d1e1d5;
+    background: #fff;
+    color: #244b3c;
+    font-size: 22px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #transactions-view #transaction-form .transaction-field-amount input::placeholder {
+    color: #9aa99e;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  #transactions-view #transaction-form .transaction-field-amount:focus-within {
+    border-color: #78a98c;
+    box-shadow: 0 0 0 3px rgba(63, 130, 106, .12);
+  }
+
+  #transactions-view #transaction-form .transaction-field-category,
+  #transactions-view #transaction-form .transaction-field-description,
+  #transactions-view #transaction-form .transaction-description-suggestions,
+  #transactions-view #transaction-form .transaction-field-reference {
+    grid-column: 1 / -1;
+  }
+
+  #transactions-view #transaction-form .transaction-field-description input {
+    min-height: 50px;
+  }
+
+  #transactions-view #transaction-form .transaction-description-suggestions {
+    margin: -3px 0 10px;
+    padding: 1px 0 4px;
+  }
+
+  #transactions-view #transaction-form .transaction-description-chip {
+    min-height: 42px;
+    padding: 8px 12px;
+    line-height: 1.35;
+  }
+
+  #transactions-view #transaction-form .transaction-field-reference {
+    margin-top: 1px;
+    padding-top: 10px;
+    border-top: 1px solid #edf1ec;
+    color: #68786d;
+    font-size: 12px;
+  }
+
+  #transactions-view #transaction-form > .field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 2px 0 12px;
+    color: #53685b;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  #transactions-view #transaction-form > .field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 82px;
+    padding: 11px 12px;
+    border: 1px solid #dce5df;
+    border-radius: 11px;
+    background: #fff;
+    color: #2d3b32;
+    font-size: 16px;
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  /* Purchase line items remain optional and separate from the transaction total. */
+  #transactions-view #purchase-items-panel {
+    min-width: 0;
+    margin: 4px 0 13px;
+    padding: 12px;
+    border-color: #d7e5da;
+    border-radius: 13px;
+    background: #f7faf6;
+  }
+
+  #transactions-view .purchase-items-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+
+  #transactions-view .purchase-items-heading > div {
+    min-width: 0;
+  }
+
+  #transactions-view .purchase-items-heading p {
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  #transactions-view #purchase-item-add {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  #transactions-view .purchase-item-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    min-width: 0;
+    padding: 10px;
+    border-color: #e0e9e2;
+    border-radius: 11px;
+    background: #fff;
+  }
+
+  #transactions-view .purchase-item-field {
+    min-width: 0;
+    gap: 5px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  #transactions-view .purchase-item-field-item_name {
+    grid-column: 1 / -1;
+  }
+
+  #transactions-view .purchase-item-field input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 9px;
+    font-size: 16px;
+  }
+
+  #transactions-view .purchase-item-line-total {
+    grid-column: 2;
+    align-content: center;
+    min-width: 0;
+    padding: 5px 0;
+  }
+
+  #transactions-view .purchase-item-line-total strong {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #transactions-view .purchase-item-remove {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 42px;
+  }
+
+  #transactions-view .purchase-items-footer {
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  #transactions-view .purchase-items-footer > span {
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: #edf4ee;
+    line-height: 1.4;
+  }
+
+  #transactions-view .purchase-items-footer strong {
+    font-size: 19px;
+  }
+
+  #transactions-view .purchase-items-footer button {
+    width: 100%;
+    min-height: 46px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  #transactions-view #transaction-form > .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr);
+    gap: 9px;
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid #e8eee8;
+  }
+
+  #transactions-view #transaction-form > .form-actions button {
+    min-width: 0;
+    min-height: 50px;
+    padding: 10px 8px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  #transactions-view #transaction-form > .form-actions #transaction-submit {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  #transactions-view #transaction-form .account-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #transactions-view #transaction-form .transaction-field-category,
+  #transactions-view #transaction-form .transaction-field-description,
+  #transactions-view #transaction-form .transaction-description-suggestions,
+  #transactions-view #transaction-form .transaction-field-reference {
+    grid-column: auto;
+  }
+
+  #transactions-view #transaction-form .transaction-field-amount {
+    padding: 9px 10px;
+  }
+
+  #transactions-view #transaction-form .transaction-field-amount input {
+    font-size: 23px;
+  }
+
+  #transactions-view #transaction-form > .form-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #transactions-view #transaction-form > .form-actions button {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  #transactions-view .purchase-item-row {
+    gap: 8px;
+    padding: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view #transaction-form *,
+  #transactions-view #purchase-items-panel * {
+    scroll-behavior: auto;
+  }
+}
