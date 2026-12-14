@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/static/mobile-report-readability.css?v=20261214-01">
   <link rel="stylesheet" href="/static/home-finance-summary.css?v=20261214-01">
   <link rel="stylesheet" href="/static/compact-family-overview.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/home-quick-actions.css?v=20261214-01">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
     .browser-help-title{margin:0 0 8px;color:#1b5142;font-size:17px;font-weight:750}
@@ -115,6 +116,37 @@
             <button class="primary" type="submit">建立家庭</button>
           </form>
         </details>
+      </section>
+      <section id="home-quick-actions" class="panel home-quick-actions hidden" aria-labelledby="home-quick-actions-title">
+        <div class="home-quick-actions-heading">
+          <div>
+            <p class="eyebrow">QUICK ACCESS</p>
+            <h2 id="home-quick-actions-title">常用功能</h2>
+            <p class="muted">常用帳務入口放在這裡，不必再到「更多功能」尋找。</p>
+          </div>
+        </div>
+        <div class="home-quick-action-grid">
+          <button class="home-quick-action hidden" type="button" data-target="open-transactions" data-permissions="transactions.view">
+            <span class="home-quick-action-icon" aria-hidden="true">＋</span>
+            <span class="home-quick-action-title">快速記帳</span>
+            <span class="home-quick-action-description">新增收入、支出或查詢紀錄</span>
+          </button>
+          <button class="home-quick-action hidden" type="button" data-target="open-accounts" data-permissions="accounts.view">
+            <span class="home-quick-action-icon" aria-hidden="true">帳</span>
+            <span class="home-quick-action-title">帳戶管理</span>
+            <span class="home-quick-action-description">查看銀行、現金與信用卡</span>
+          </button>
+          <button class="home-quick-action hidden" type="button" data-target="open-bills" data-permissions="bills.view">
+            <span class="home-quick-action-icon" aria-hidden="true">單</span>
+            <span class="home-quick-action-title">帳單管理</span>
+            <span class="home-quick-action-description">查看金額、到期日與付款狀態</span>
+          </button>
+          <button class="home-quick-action hidden" type="button" data-target="open-bank-reconciliation" data-permissions="reconciliation.view">
+            <span class="home-quick-action-icon" aria-hidden="true">對</span>
+            <span class="home-quick-action-title">銀行／信用卡對帳</span>
+            <span class="home-quick-action-description">核對匯入明細與帳戶紀錄</span>
+          </button>
+        </div>
       </section>
       <section id="home-finance-summary" class="panel home-finance-summary hidden" aria-labelledby="home-finance-summary-title">
         <div class="home-finance-summary-heading">
