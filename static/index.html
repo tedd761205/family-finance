@@ -147,7 +147,6 @@
       <button id="workspace-back-to-top" class="workspace-back-to-top hidden" type="button" aria-label="回到本頁頂端" title="回到本頁頂端">
         <span class="workspace-back-to-top-icon" aria-hidden="true">↑</span><span>回頂端</span>
       </button>
-      <button id="open-einvoice-csv" type="button" class="hidden" aria-hidden="true" tabindex="-1"></button>
       <nav id="workspace-shortcuts" class="workspace-shortcuts hidden" aria-label="工作區快速切換">
         <span class="workspace-shortcuts-label" title="可左右滑動切換工作區">快速切換 ↔</span>
         <button type="button" class="workspace-shortcut" data-target="open-bank-imports" data-permissions="imports.view">對帳單匯入</button>
@@ -200,6 +199,7 @@
           <h3>銀行與資料工具</h3>
           <div class="quick-grid">
             <button class="quick-card quick-card-button hidden" id="open-bank-imports" type="button" data-permissions="imports.view"><span class="quick-icon">匯</span><span class="quick-card-title">銀行對帳單匯入（CSV／PDF／存摺）</span><span class="quick-card-description">銀行、信用卡與存摺明細統一從這裡上傳；支援 CSV、文字型 PDF、存摺掃描 PDF／照片。</span><span class="coming">開啟統一匯入工作區 →</span></button>
+            <button class="quick-card quick-card-button hidden" id="open-einvoice-csv" type="button" data-permissions="imports.view"><span class="quick-icon">發</span><span class="quick-card-title">電子發票匯入</span><span class="quick-card-description">匯入電子發票、預覽明細、保存發票並整理品項分類。</span><span class="coming">管理電子發票 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-bank-reconciliation" type="button" data-permissions="reconciliation.view"><span class="quick-icon">對</span><span class="quick-card-title">銀行／信用卡對帳</span><span class="quick-card-description">比對銀行明細與家庭帳務、處理差異、排除及完成對帳。</span><span class="coming">開啟對帳工作區 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-attachments" type="button" data-permissions="attachments.view"><span class="quick-icon">檔</span><span class="quick-card-title">帳單附件與 OCR</span><span class="quick-card-description">上傳帳單或交易圖片、查看附件並核對 OCR 辨識結果。</span><span class="coming">管理附件 →</span></button>
             <button class="quick-card quick-card-button hidden" id="open-notifications-exports" type="button" data-permissions="notifications.view,exports.view"><span class="quick-icon">匯</span><span class="quick-card-title">通知與資料匯出</span><span class="quick-card-description">查看家庭通知、建立 CSV 匯出範本、管理匯出紀錄與排程。</span><span class="coming">管理通知與匯出 →</span></button>
