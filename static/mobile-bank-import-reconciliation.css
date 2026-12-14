@@ -337,3 +337,27 @@
     scroll-behavior: auto;
   }
 }
+
+
+/* Make the narrow-screen preview table's horizontal movement discoverable. */
+#bank-imports-view .import-preview-scroll-hint {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  #bank-imports-view .import-preview-scroll-hint {
+    display: block;
+    margin: 8px 0 0;
+    color: #68776d;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  #bank-imports-view .import-table-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+}
