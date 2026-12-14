@@ -4605,6 +4605,19 @@ function applyFamilyNavigationPermissions(){
     workspaceShortcuts.classList.toggle("hidden",!hasShortcuts);
   }
 
+  const homeQuickActions=$("home-quick-actions");
+  if(homeQuickActions){
+    const buttons=[...homeQuickActions.querySelectorAll(".home-quick-action")];
+    buttons.forEach(button=>{
+      const anyCodes=(button.dataset.permissions||"").split(",").map(code=>code.trim()).filter(Boolean);
+      const allCodes=(button.dataset.permissionsAll||"").split(",").map(code=>code.trim()).filter(Boolean);
+      const allowed=Boolean(selectedFamilyId)&&(!anyCodes.length||hasAnyCurrentFamilyPermission(anyCodes))&&allCodes.every(code=>currentFamilyPermissionCodes.has(code));
+      button.classList.toggle("hidden",!allowed);
+    });
+    const hasVisibleActions=buttons.some(button=>!button.classList.contains("hidden"));
+    homeQuickActions.classList.toggle("hidden",!selectedFamilyId||!hasVisibleActions);
+  }
+
   document.querySelectorAll(".app-nav-button[data-permissions]").forEach(button=>{
     const codes=button.dataset.permissions.split(",").map(code=>code.trim()).filter(Boolean);
     button.classList.toggle("hidden",!hasAnyCurrentFamilyPermission(codes));
@@ -4643,6 +4656,21 @@ function applyFamilyNavigationPermissions(){
   }
   applyMoreToolsFilter();
 }
+
+(() => {
+  const quickActions=document.getElementById("home-quick-actions");
+  if(!quickActions)return;
+  quickActions.addEventListener("click",event=>{
+    const button=event.target.closest(".home-quick-action");
+    if(!button||button.classList.contains("hidden"))return;
+    const targetId=button.dataset.target;
+    const opener=targetId?document.getElementById(targetId):null;
+    if(!opener||opener.classList.contains("hidden"))return;
+    const navigationButton=[...document.querySelectorAll(".app-nav-button[data-nav-target]")].find(item=>item.dataset.navTarget===targetId&&!item.classList.contains("hidden"));
+    if(navigationButton)navigationButton.click();
+    else opener.click();
+  });
+})();
 
 async function refreshFamilyNavigationPermissions(preloadedCodes=null){
   recordLoginTrace("permissions-check;selected="+(selectedFamilyId?"yes":"no"));
