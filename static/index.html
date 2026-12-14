@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/static/mobile-bill-report-refinements.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-family-access-attachments.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-audit-notification-export.css?v=20261214-01">
-  <link rel="stylesheet" href="/static/mobile-bank-import-reconciliation.css?v=20261214-02">
+  <link rel="stylesheet" href="/static/mobile-bank-import-reconciliation.css?v=20261214-03">
   <link rel="stylesheet" href="/static/mobile-receipt-einvoice.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-entry.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-list-actions.css?v=20261214-01">
@@ -1043,7 +1043,7 @@
 <div class="subpanel">
   <details id="bank-import-batches-fold" class="workspace-compact-fold">
     <summary class="workspace-compact-fold-summary"><span>3. 匯入批次紀錄</span><small>查看歷史匯入</small></summary>
-    <p class="muted tiny workspace-compact-fold-description">疑似重複資料會保留供對帳；格式錯誤資料不會匯入。</p>
+    <p class="muted tiny workspace-compact-fold-description">狀態說明：待確認匯入＝仍是預覽；已匯入明細＝可供建立對帳工作階段（不代表已完成配對）；已取消＝不再使用。疑似重複資料仍會保留供對帳；格式錯誤資料不會匯入。</p>
     <div id="bank-import-batches" class="bank-import-batches"></div>
     <p id="bank-import-batches-empty" class="empty-state hidden">目前沒有匯入批次。</p>
   </details>
@@ -1558,7 +1558,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261214-03" defer></script>
+  <script src="/static/app.js?v=20261214-04" defer></script>
   <script src="/static/reconciliation.js?v=20261204-03" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
