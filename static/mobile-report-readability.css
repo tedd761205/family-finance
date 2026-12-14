@@ -1,0 +1,177 @@
+/* Mobile and small-screen financial report readability.
+   Presentation only: currency grouping and all report calculations remain unchanged. */
+.reports-panel,
+.reports-panel .report-block,
+.reports-panel .report-summary-grid,
+.reports-panel .report-currency-card,
+.reports-panel .yearly-currency-block,
+.reports-panel .category-report-item {
+  min-width: 0;
+}
+
+.reports-panel .report-currency-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reports-panel .report-currency-card h4 {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: 8px;
+  color: #315b49;
+  overflow-wrap: anywhere;
+}
+
+.reports-panel .report-metric {
+  min-width: 0;
+  align-items: center;
+}
+
+.reports-panel .report-metric span {
+  flex: 0 0 auto;
+}
+
+.reports-panel .report-metric strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-panel .report-metric.net {
+  margin-top: 2px;
+  padding-top: 10px;
+  font-weight: 750;
+}
+
+.reports-panel .yearly-month-net {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-panel .category-report-item-top {
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.reports-panel .category-report-item-top > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reports-panel .category-report-item-top strong:last-child {
+  text-align: right;
+}
+
+.reports-panel .category-report-meta {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .reports-panel {
+    padding: 18px 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .reports-panel .report-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .reports-panel .report-filter-grid > * {
+    min-width: 0;
+  }
+
+  .reports-panel .report-filter-grid .field input,
+  .reports-panel .report-filter-grid .field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .reports-panel .report-filter-button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .reports-panel .report-heading {
+    align-items: flex-start;
+  }
+
+  .reports-panel .report-heading-actions {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .reports-panel .report-heading-actions .count {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .reports-panel .report-currency-card {
+    padding: 14px;
+  }
+
+  .reports-panel .report-metric {
+    gap: 8px;
+  }
+
+  .reports-panel .report-metric strong {
+    max-width: 72%;
+    font-size: 14px;
+  }
+
+  .reports-panel .yearly-currency-block,
+  .reports-panel .category-report-item {
+    padding: 12px;
+  }
+
+  .reports-panel .yearly-month-row {
+    min-width: 0;
+  }
+
+  .reports-panel .yearly-month-net {
+    grid-column: 2;
+    text-align: left;
+    line-height: 1.45;
+  }
+
+  .reports-panel .category-report-item-top {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .reports-panel {
+    padding: 16px 12px;
+  }
+
+  .reports-panel .report-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reports-panel .report-filter-button {
+    grid-column: auto;
+  }
+
+  .reports-panel .report-heading-actions {
+    width: 100%;
+  }
+
+  .reports-panel .report-metric strong {
+    max-width: 68%;
+    font-size: 13px;
+  }
+}
