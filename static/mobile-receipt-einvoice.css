@@ -1,0 +1,366 @@
+/*
+ * Mobile comfort refinements for receipt OCR, paper e-invoice scanning,
+ * and the electronic-invoice CSV workspace.
+ * Styling only: camera, OCR, parser, review, save and posting flows are unchanged.
+ */
+
+@media (max-width: 760px) {
+  /* Receipt entry: make the paper e-invoice scanner the clear primary path. */
+  #transactions-view .local-receipt-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 10px;
+  }
+
+  #transactions-view .local-receipt-actions #local-receipt-invoice-scan {
+    grid-column: 1 / -1;
+    min-height: 54px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  #transactions-view .local-receipt-actions button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  #transactions-view .local-receipt-status {
+    padding: 10px 11px;
+    border: 1px solid #e1e9df;
+    border-radius: 10px;
+    background: #f7faf6;
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  /* Dual QR scanner: retain two independent, readable left/right states. */
+  .local-receipt-invoice-camera-top {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .local-receipt-invoice-camera-top > div {
+    min-width: 0;
+  }
+
+  .local-receipt-invoice-camera-top strong {
+    line-height: 1.35;
+  }
+
+  .local-receipt-invoice-close {
+    min-height: 44px;
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+
+  .local-receipt-invoice-camera-stage {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .local-receipt-invoice-status-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .local-receipt-invoice-status-card {
+    min-width: 0;
+    min-height: 92px;
+    align-content: start;
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .local-receipt-invoice-status-kicker {
+    font-size: 10px;
+    letter-spacing: .06em;
+  }
+
+  .local-receipt-invoice-status-card > strong,
+  .local-receipt-invoice-status-value {
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .local-receipt-invoice-status-card small {
+    min-height: 0;
+    overflow: visible;
+    font-size: 10px;
+    line-height: 1.4;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .local-receipt-invoice-scan-status {
+    min-height: 42px;
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .local-receipt-invoice-settings > summary,
+  .local-receipt-invoice-raw > summary {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .local-receipt-camera-controls select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .local-receipt-camera-controls input[type="range"] {
+    min-height: 30px;
+  }
+
+  .local-receipt-invoice-raw-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .local-receipt-invoice-raw-grid pre {
+    max-height: 120px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .local-receipt-invoice-scan-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .local-receipt-invoice-scan-actions #local-receipt-invoice-capture {
+    min-height: 56px;
+    font-size: 16px;
+  }
+
+  /* OCR review: keep the source, result, and confirmation steps visually separate. */
+  #local-receipt-workspace {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  #local-receipt-workspace .local-receipt-preview {
+    max-width: 100%;
+    max-height: 230px;
+    justify-self: center;
+  }
+
+  #local-receipt-workspace .local-receipt-type-field {
+    max-width: none;
+    margin: 5px 0 0;
+  }
+
+  #local-receipt-workspace .local-receipt-type-field select,
+  #local-receipt-workspace .local-receipt-review-grid input,
+  #local-receipt-workspace .local-receipt-review .field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #local-receipt-workspace .local-receipt-review {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #local-receipt-workspace .local-receipt-review-hint {
+    margin: 0 0 10px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  #local-receipt-workspace .local-receipt-review-extra > summary,
+  #local-receipt-workspace .local-receipt-invoice-edit > summary,
+  #local-receipt-workspace .local-receipt-raw > summary {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    line-height: 1.45;
+  }
+
+  #local-receipt-workspace .local-receipt-qr-diagnostics-summary {
+    min-height: 48px;
+    line-height: 1.45;
+  }
+
+  #local-receipt-workspace .local-receipt-qr-diagnostic-top {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  #local-receipt-workspace .local-receipt-qr-diagnostic-top button {
+    min-height: 42px;
+  }
+
+  #local-receipt-workspace .local-receipt-qr-diagnostic-card pre,
+  #local-receipt-workspace .local-receipt-raw textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Keep the final actions in normal page flow so they never cover the review. */
+  #local-receipt-workspace > .form-actions {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #local-receipt-workspace > .form-actions button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  #local-receipt-workspace > .tiny.muted {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .invoice-detail-items-actions {
+    flex-wrap: wrap;
+  }
+
+  .invoice-detail-edit-button,
+  #local-receipt-item-add {
+    min-height: 42px;
+  }
+
+  .invoice-detail-item-edit-field > input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  /* Electronic invoice CSV workspace and saved invoice history. */
+  #einvoice-csv-view .einvoice-workspace-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  #einvoice-csv-view .einvoice-workspace-heading .heading-actions button {
+    min-height: 44px;
+  }
+
+  #einvoice-csv-view .einvoice-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #einvoice-csv-view .einvoice-mode-tab {
+    min-width: 0;
+    min-height: 48px;
+    padding: 9px 8px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  #einvoice-csv-view .einvoice-upload-box,
+  #einvoice-csv-view .einvoice-preview-mode,
+  #einvoice-csv-view #einvoice-history-mode {
+    min-width: 0;
+  }
+
+  #einvoice-csv-view .einvoice-upload-heading .field,
+  #einvoice-csv-view .einvoice-history-filters label {
+    min-width: 0;
+  }
+
+  #einvoice-csv-view .einvoice-upload-heading input,
+  #einvoice-csv-view .einvoice-history-filters input,
+  #einvoice-csv-view .einvoice-history-filters select,
+  #einvoice-csv-view .einvoice-filter-label select,
+  #einvoice-csv-view .einvoice-search-label input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #einvoice-csv-view .einvoice-save-row {
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  #einvoice-csv-view .einvoice-save-row button,
+  #einvoice-csv-view .einvoice-history-actions button {
+    min-height: 46px;
+  }
+
+  #einvoice-csv-view .einvoice-history-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #einvoice-csv-view .einvoice-kpi-grid,
+  #einvoice-csv-view .einvoice-history-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #einvoice-csv-view .einvoice-message,
+  #einvoice-csv-view .einvoice-local-footnote,
+  #einvoice-csv-view .einvoice-filename {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  #transactions-view .local-receipt-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #transactions-view .local-receipt-actions #local-receipt-invoice-scan {
+    grid-column: auto;
+  }
+
+  #local-receipt-workspace > .form-actions,
+  #einvoice-csv-view .einvoice-history-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #einvoice-csv-view .einvoice-kpi-grid,
+  #einvoice-csv-view .einvoice-history-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #transactions-view .local-receipt-actions *,
+  #local-receipt-workspace *,
+  #einvoice-csv-view * {
+    scroll-behavior: auto;
+  }
+}
