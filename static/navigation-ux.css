@@ -1,0 +1,50 @@
+/* Keep a clear route back to the family overview in every compact workspace. */
+#app-view.workspace-mode .workspace-family-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#app-view.workspace-mode .workspace-family-actions button {
+  min-height: 38px;
+  padding: 7px 11px;
+  white-space: nowrap;
+}
+#app-view.workspace-mode .workspace-home-button {
+  border: 1px solid #205b4b;
+  background: #205b4b;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 2px 7px rgba(32, 91, 75, .14);
+}
+#app-view.workspace-mode .workspace-home-button:hover {
+  background: #174b3d;
+}
+#app-view.workspace-mode .workspace-home-button:focus-visible {
+  outline: 3px solid #9cc8aa;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  #app-view.workspace-mode .workspace-family-actions {
+    gap: 6px;
+  }
+  #app-view.workspace-mode .workspace-family-actions button {
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  #app-view.workspace-mode .workspace-family-bar {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  #app-view.workspace-mode .workspace-family-actions {
+    gap: 5px;
+  }
+  #app-view.workspace-mode .workspace-family-actions button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}

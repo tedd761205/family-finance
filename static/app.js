@@ -4652,6 +4652,18 @@ function setCompactWorkspaceMode(enabled){
     if (moreButton) moreButton.setAttribute("aria-expanded", "false");
   }
 
+  function returnToFamilyOverview() {
+    closeMorePanel();
+    document.querySelectorAll("#app-view > .panel[id$='-view']").forEach(panel => {
+      panel.classList.add("hidden");
+    });
+    setCompactWorkspaceMode(false);
+    setActive("overview");
+    document.querySelector(".family-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.getElementById("workspace-home-button")?.addEventListener("click", returnToFamilyOverview);
+
   navigation.addEventListener("click", event => {
     const button = event.target.closest(".app-nav-button");
     if (!button) return;
@@ -4676,8 +4688,7 @@ function setCompactWorkspaceMode(enabled){
 
     closeMorePanel();
     if (action === "overview") {
-      setActive("overview");
-      document.querySelector(".family-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      returnToFamilyOverview();
       return;
     }
 
