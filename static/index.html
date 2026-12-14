@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/mobile-form-layout.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-list-readability.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-report-readability.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/home-finance-summary.css?v=20261214-01">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
     .browser-help-title{margin:0 0 8px;color:#1b5142;font-size:17px;font-weight:750}
@@ -110,6 +111,25 @@
           </div>
           <button class="primary" type="submit">建立家庭</button>
         </form>
+      </section>
+      <section id="home-finance-summary" class="panel home-finance-summary hidden" aria-labelledby="home-finance-summary-title">
+        <div class="home-finance-summary-heading">
+          <div class="home-finance-summary-copy">
+            <p class="eyebrow">THIS MONTH AT A GLANCE</p>
+            <h2 id="home-finance-summary-title">本月財務摘要</h2>
+            <p id="home-finance-summary-period" class="muted tiny">正在準備報表期間…</p>
+          </div>
+          <div class="home-finance-summary-actions">
+            <button id="home-finance-summary-refresh" class="secondary small" type="button">重新整理</button>
+            <button id="home-finance-summary-open-reports" class="primary small" type="button">查看完整報表</button>
+          </div>
+        </div>
+        <p id="home-finance-summary-status" class="home-finance-summary-status tiny muted" role="status" aria-live="polite">摘要尚未載入。</p>
+        <div id="home-finance-summary-cards" class="home-finance-summary-grid"></div>
+        <div id="home-finance-summary-empty" class="empty-state hidden">
+          <h3>本月尚無可統計的收入或支出</h3>
+          <p class="muted">新增收支紀錄後，這裡會依各幣別分別顯示摘要。</p>
+        </div>
       </section>
       <nav class="app-navigation hidden" id="app-navigation" aria-label="主要功能">
         <button class="app-nav-button active hidden" type="button" data-nav-key="overview" data-nav-action="overview" data-permissions="dashboard.view" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">總覽</span></button>
