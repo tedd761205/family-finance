@@ -4664,11 +4664,17 @@ function applyFamilyNavigationPermissions(){
     const button=event.target.closest(".home-quick-action");
     if(!button||button.classList.contains("hidden"))return;
     const targetId=button.dataset.target;
-    const opener=targetId?document.getElementById(targetId):null;
-    if(!opener||opener.classList.contains("hidden"))return;
+    if(!targetId)return;
     const navigationButton=[...document.querySelectorAll(".app-nav-button[data-nav-target]")].find(item=>item.dataset.navTarget===targetId&&!item.classList.contains("hidden"));
-    if(navigationButton)navigationButton.click();
-    else opener.click();
+    if(navigationButton){
+      navigationButton.click();
+      return;
+    }
+    // The original feature buttons live in the responsive "More" panel and
+    // may be hidden by its compact filter. HTMLElement.click() still invokes
+    // their existing handlers, so do not block this fallback on visibility.
+    const opener=document.getElementById(targetId);
+    opener?.click();
   });
 })();
 
