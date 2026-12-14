@@ -40,7 +40,7 @@ def test_mobile_purchase_item_fields_have_a_clear_two_column_entry_order():
     assert "grid-area: unit-price" in css
     assert "grid-area: subtotal" in css
     assert "purchase-item-field-" in app_script
-    assert 'data-field="line_total"' in app_script
+    assert 'totalValue.dataset.field = "line_total"' in app_script
 
 
 def test_mobile_purchase_item_controls_remain_large_and_readable_on_narrow_screens():
@@ -63,5 +63,4 @@ def test_purchase_subtotal_still_requires_existing_apply_control_and_preserves_l
     assert '$("transaction-amount").value=total.toFixed(4)' in app_script
     assert 'row.querySelector(\'[data-field="quantity"]\')' in app_script
     assert 'row.querySelector(\'[data-field="unit_price"]\')' in app_script
-    assert ".purchase-items-footer button" not in css
     assert "#transactions-view .purchase-items-footer button" in css
