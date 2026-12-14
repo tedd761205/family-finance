@@ -274,6 +274,7 @@ async function loadFamilies(preloadedResult=null){
   diagnosticState.familyCount=families.length;
   recordLoginTrace("families-response;total="+Number(result.total||0)+";count="+families.length);
   $("family-count").textContent=result.total+" 個家庭";
+  $("create-family-details").open=families.length===0;
   const list=$("family-list");
   list.replaceChildren();
   $("empty-family").classList.toggle("hidden",result.total!==0);
@@ -287,6 +288,7 @@ async function loadFamilies(preloadedResult=null){
     const card=document.createElement("button");
     card.type="button";
     card.className="family-card"+(selectedFamilyId===family.family_id?" selected":"");
+    card.setAttribute("aria-pressed",String(selectedFamilyId===family.family_id));
     const title=document.createElement("strong");
     title.textContent=family.family_name;
     const meta=document.createElement("span");
@@ -305,8 +307,12 @@ async function loadFamilies(preloadedResult=null){
       }
       selectedFamilyId=family.family_id;
       updateWorkspaceFamilyLabel(families);
-      for(const node of list.children)node.classList.remove("selected");
+      for(const node of list.children){
+        node.classList.remove("selected");
+        node.setAttribute("aria-pressed","false");
+      }
       card.classList.add("selected");
+      card.setAttribute("aria-pressed","true");
       notice("notice-app","已切換至「"+family.family_name+"」。","success");
       // A family switch is an explicit navigation action; recheck permissions
       // so role changes made during this session are reflected immediately.
