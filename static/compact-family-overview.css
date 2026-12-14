@@ -1,0 +1,232 @@
+/* Compact family overview without hiding family selection or creation controls. */
+.family-panel {
+  min-width: 0;
+}
+
+.family-panel > .section-heading {
+  align-items: center;
+}
+
+.family-panel > .section-heading h2 {
+  margin: 0 0 4px;
+}
+
+.family-panel > .section-heading p {
+  line-height: 1.55;
+}
+
+.family-card {
+  position: relative;
+  min-width: 0;
+}
+
+.family-card[aria-pressed="true"] {
+  border-color: #76a98a;
+  box-shadow: inset 0 0 0 1px rgba(74, 132, 96, .16);
+}
+
+.create-family-details {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf1ee;
+}
+
+.create-family-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #dce8e0;
+  border-radius: 11px;
+  background: #f7faf6;
+  color: #315b49;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.create-family-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.create-family-details > summary::after {
+  content: "+";
+  flex: 0 0 auto;
+  color: #5b8d6d;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.create-family-details[open] > summary::after {
+  content: "−";
+}
+
+.create-family-details > summary:focus-visible {
+  outline: 3px solid rgba(71, 138, 114, .25);
+  outline-offset: 2px;
+}
+
+.create-family-details .create-family {
+  margin-top: 14px;
+}
+
+#app-view.workspace-mode.workspace-family-open #create-family-details {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .kawaii-dashboard-banner {
+    grid-template-columns: minmax(0, 1fr) 100px;
+    min-height: 126px;
+    gap: 3px;
+    margin: 2px 0 11px;
+    padding: 11px 10px;
+    border-radius: 18px;
+  }
+
+  .kawaii-banner-kicker {
+    margin-bottom: 5px;
+    padding: 4px 8px;
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+
+  .kawaii-dashboard-copy h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .kawaii-dashboard-copy p,
+  .kawaii-formula-chips {
+    display: none;
+  }
+
+  .kawaii-dashboard-art {
+    max-height: 96px;
+  }
+
+  .sparkle-one {
+    top: 6px;
+    right: 6px;
+    font-size: 16px;
+  }
+
+  .sparkle-two {
+    display: none;
+  }
+
+  .family-panel {
+    padding: 15px 13px;
+    border-radius: 16px;
+  }
+
+  .family-panel > .section-heading {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .family-panel > .section-heading p {
+    display: none;
+  }
+
+  .family-panel > .section-heading h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+
+  .family-panel > .section-heading .count {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  .family-list {
+    display: flex;
+    gap: 9px;
+    margin: 12px -1px 14px;
+    padding: 2px 1px 7px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .family-card {
+    flex: 0 0 min(78%, 190px);
+    min-height: 72px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    scroll-snap-align: start;
+  }
+
+  .family-card strong {
+    margin-bottom: 4px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .family-card span {
+    font-size: 11px;
+  }
+
+  .create-family-details {
+    margin-top: 11px;
+    padding-top: 10px;
+  }
+
+  .create-family-details > summary {
+    min-height: 46px;
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+
+  .create-family-details .create-family {
+    margin-top: 12px;
+    padding-top: 14px;
+  }
+
+  .create-family-details .create-family h3 {
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+
+  .create-family-details .field {
+    margin-bottom: 12px;
+  }
+
+  .create-family-details .primary {
+    min-height: 46px;
+  }
+
+  #home-finance-summary {
+    margin-top: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .kawaii-dashboard-banner {
+    grid-template-columns: minmax(0, 1fr) 86px;
+    min-height: 116px;
+    padding: 10px 9px;
+  }
+
+  .kawaii-dashboard-copy h2 {
+    font-size: 15px;
+  }
+
+  .kawaii-dashboard-art {
+    max-height: 86px;
+  }
+
+  .family-panel {
+    padding: 14px 11px;
+  }
+
+  .family-card {
+    flex-basis: min(82%, 176px);
+  }
+}
