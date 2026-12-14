@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#173b35">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261208-01">
+  <link rel="stylesheet" href="/static/navigation-ux.css?v=20261214-01">
   <link rel="stylesheet" href="/static/family-admin-mobile.css?v=20261208-01">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
   <link rel="stylesheet" href="/static/invoice-csv-import.css?v=20261130-5">
@@ -77,7 +78,10 @@
       <div id="notice-app" class="notice" role="status" aria-live="polite"></div>
       <div id="workspace-family-bar" class="workspace-family-bar hidden" aria-label="目前使用的家庭">
         <span id="workspace-family-name" class="workspace-family-name">目前家庭</span>
-        <button id="workspace-family-toggle" class="secondary small" type="button" aria-expanded="false" aria-controls="family-panel">切換家庭</button>
+        <div class="workspace-family-actions">
+          <button id="workspace-home-button" class="primary small workspace-home-button" type="button" aria-label="返回家庭總覽">⌂ 回首頁</button>
+          <button id="workspace-family-toggle" class="secondary small" type="button" aria-expanded="false" aria-controls="family-panel">切換家庭</button>
+        </div>
       </div>
       <section class="kawaii-dashboard-banner" aria-label="家庭理財小夥伴歡迎區">
         <div class="kawaii-dashboard-copy">
