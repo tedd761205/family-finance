@@ -120,3 +120,29 @@
     display: none !important;
   }
 }
+
+
+/* User-controlled update application: do not interrupt unfinished form edits. */
+.pwa-update-notice {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:0 0 14px; padding:12px 14px; border:1px solid #cbdccf;
+  border-radius:14px; background:#f2f8ef; color:#345543;
+  box-shadow:0 4px 14px rgba(33,77,57,.06);
+}
+.pwa-update-copy { flex:1 1 auto; min-width:0; margin:0; color:#365644; font-size:13px; line-height:1.65; }
+.pwa-update-actions { display:flex; flex:0 0 auto; align-items:center; gap:7px; }
+.pwa-update-refresh,.pwa-update-dismiss {
+  min-height:40px; padding:8px 12px; border:1px solid transparent;
+  border-radius:10px; font:inherit; font-size:13px; font-weight:750; cursor:pointer;
+}
+.pwa-update-refresh { background:#205b4b; color:#fff; }
+.pwa-update-refresh:hover { background:#174b3d; }
+.pwa-update-dismiss { border-color:#d6e4d8; background:#fff; color:#52685a; }
+.pwa-update-refresh:focus-visible,.pwa-update-dismiss:focus-visible {
+  outline:3px solid rgba(59,130,93,.35); outline-offset:2px;
+}
+@media (max-width:760px) {
+  .pwa-update-notice { align-items:stretch; flex-direction:column; gap:10px; padding:12px; }
+  .pwa-update-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .pwa-update-refresh { min-height:44px; }
+}
