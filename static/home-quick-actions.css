@@ -161,3 +161,30 @@
     transform: none;
   }
 }
+
+
+/* Direct income and expense entry shortcuts on the family overview. */
+.home-quick-action-entry {
+  border-color: #cbded0;
+  background: linear-gradient(145deg, #f5faf4 0%, #fffefa 100%);
+}
+
+.home-quick-action-entry .home-quick-action-icon {
+  background: #e3f0e5;
+  color: #245b46;
+}
+
+.home-quick-action-entry:hover {
+  border-color: #8fb89a;
+  box-shadow: 0 5px 15px rgba(37, 91, 67, .11);
+}
+
+.home-quick-action-entry .home-quick-action-title {
+  color: #214f3c;
+}
+
+@media (max-width: 760px) {
+  .home-quick-action-entry {
+    min-height: 78px;
+  }
+}

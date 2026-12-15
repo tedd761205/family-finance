@@ -65,3 +65,20 @@ def test_mobile_new_and_duplicate_submission_actions_remain_side_by_side_on_narr
     assert '$("transaction-form-title").textContent="複製收支（新增）";' in script.text
     assert '$("transaction-submit").textContent="新增紀錄";' in script.text
     assert '$("transaction-cancel").addEventListener("click"' in script.text
+
+
+def test_quick_entry_opens_the_existing_transaction_form_with_the_requested_type():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        script = client.get("/static/app.js").text
+
+    assert 'async function openQuickTransactionForm(type)' in script
+    assert 'await showTransactions({scroll:false})' in script
+    assert '$("transaction-type").value=transactionType;' in script
+    assert 'populateTransactionCategories(transactionType);' in script
+    assert '$("transaction-form-panel").classList.remove("hidden");' in script
+    assert 'async function showTransactions(options = {})' in script
+    assert "if(options?.scroll!==false)" in script
+    assert 'id="transaction-type"' in html
+    assert 'id="transaction-submit"' in html
+    assert "api(\"/transactions?family_id=\"+selectedFamilyId" in script

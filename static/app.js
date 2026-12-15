@@ -1066,20 +1066,22 @@ async function loadMoreTransactions() {
   }
 }
 
-async function showTransactions() {
+async function showTransactions(options = {}) {
   const diagnosticSource=activeTransactionDiagnosticSource;
   if(diagnosticSource)recordLoginTrace("receipt-return-transactions-enter");
-  if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理收支紀錄。","error");return;}
+  if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理收支紀錄。","error");return false;}
   $("transactions-view").classList.remove("hidden");
-  $("transactions-view").scrollIntoView({behavior:"smooth",block:"start"});
+  if(options?.scroll!==false)$("transactions-view").scrollIntoView({behavior:"smooth",block:"start"});
   try {
     await loadTransactionSupportData();
     if(diagnosticSource)recordLoginTrace("receipt-return-support-finished");
     await loadTransactions();
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-finished");
+    return true;
   } catch(error) {
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-error:"+String(error?.message||error).slice(0,60));
     notice("transaction-notice","收支管理初始化失敗："+error.message,"error");
+    return false;
   }
 }
 
@@ -1461,6 +1463,26 @@ $("add-transaction-button").addEventListener("click",()=>{
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 });
+
+async function openQuickTransactionForm(type) {
+  const transactionType=type==="income"?"income":type==="expense"?"expense":null;
+  if(!transactionType)return;
+  if(!confirmDiscardTransactionForm("放棄目前內容並開始新增"))return;
+  const workspaceReady=await showTransactions({scroll:false});
+  if(!workspaceReady)return;
+  if(!transactionAccounts.length){
+    notice("transaction-notice","請先建立至少一個啟用中的帳戶。","error");
+    return;
+  }
+  resetTransactionForm();
+  $("transaction-type").value=transactionType;
+  populateTransactionCategories(transactionType);
+  applyRecentTransactionDefaults();
+  renderRecentTransactionDescriptionShortcuts();
+  setPurchaseItemsVisibility();
+  $("transaction-form-panel").classList.remove("hidden");
+  $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
+}
 
 const mobileTransactionQuickAdd=$("mobile-transaction-quick-add");
 const transactionFormPanel=$("transaction-form-panel");
@@ -4778,9 +4800,16 @@ function applyFamilyNavigationPermissions(){
     if(!button||button.classList.contains("hidden"))return;
     const targetId=button.dataset.target;
     if(!targetId)return;
+    const quickEntryType=button.dataset.transactionType;
     const navigationButton=[...document.querySelectorAll(".app-nav-button[data-nav-target]")].find(item=>item.dataset.navTarget===targetId&&!item.classList.contains("hidden"));
     if(navigationButton){
+      if(quickEntryType)navigationButton.dataset.quickEntryType=quickEntryType;
       navigationButton.click();
+      if(quickEntryType)navigationButton.removeAttribute("data-quick-entry-type");
+      return;
+    }
+    if(quickEntryType){
+      void openQuickTransactionForm(quickEntryType);
       return;
     }
     // The original feature buttons live in the responsive "More" panel and
@@ -4938,6 +4967,12 @@ function setCompactWorkspaceMode(enabled){
     const target = button.dataset.navTarget;
     if (target) {
       setActive(button.dataset.navKey);
+      const quickEntryType=button.dataset.quickEntryType;
+      if(quickEntryType){
+        setCompactWorkspaceMode(true);
+        void openQuickTransactionForm(quickEntryType);
+        return;
+      }
       const existingButton = document.getElementById(target);
       if (existingButton) {
         navigationTriggeredCard = true;

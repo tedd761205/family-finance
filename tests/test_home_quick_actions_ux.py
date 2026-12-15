@@ -50,3 +50,22 @@ def test_home_quick_actions_keep_existing_accounting_endpoints_unchanged():
     assert 'id="open-bank-reconciliation"' in html
     assert 'quickActions.addEventListener("click"' in javascript
     assert 'opener?.click();' in javascript
+
+
+def test_home_offers_one_tap_income_and_expense_entry_without_removing_history_access():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/home-quick-actions.css").text
+
+    assert 'data-transaction-type="expense"' in html
+    assert 'data-transaction-type="income"' in html
+    assert 'aria-label="直接新增支出"' in html
+    assert 'aria-label="直接新增收入"' in html
+    assert '<span class="home-quick-action-title">收支紀錄</span>' in html
+    assert 'data-target="open-transactions" data-permissions="transactions.view"' in html
+    assert 'const quickEntryType=button.dataset.transactionType;' in javascript
+    assert 'navigationButton.dataset.quickEntryType=quickEntryType;' in javascript
+    assert 'void openQuickTransactionForm(quickEntryType);' in javascript
+    assert 'class="home-quick-action-entry hidden"' in html
+    assert ".home-quick-action-entry" in css
