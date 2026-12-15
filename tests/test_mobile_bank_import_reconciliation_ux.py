@@ -12,7 +12,7 @@ def _bank_mobile_assets():
 
 def test_bank_import_reconciliation_mobile_stylesheet_is_loaded():
     html, css = _bank_mobile_assets()
-    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261214-04"'
+    stylesheet = 'href="/static/mobile-bank-import-reconciliation.css?v=20261215-01"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
@@ -116,3 +116,14 @@ def test_reconciliation_progress_summary_is_readable_on_mobile():
     assert "#bank-reconciliation-view .reconciliation-kpi-description" in css
     assert "min-height: 88px" in css
     assert "@media (max-width: 760px)" in css
+
+
+def test_final_report_next_steps_use_clear_two_column_mobile_cards():
+    _, css = _bank_mobile_assets()
+
+    assert "#bank-reconciliation-view .reconciliation-report-summary-grid" in css
+    assert "#bank-reconciliation-view .reconciliation-report-next-steps" in css
+    assert "#bank-reconciliation-view .reconciliation-report-step" in css
+    assert "#bank-reconciliation-view .reconciliation-report-ready-note" in css
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
+    assert "min-height: 46px" in css
