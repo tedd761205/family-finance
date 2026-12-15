@@ -11,7 +11,7 @@ def test_home_quick_actions_render_before_the_monthly_summary_and_reuse_existing
 
     assert 'id="home-quick-actions"' in html
     assert html.index('id="home-quick-actions"') < html.index('id="home-finance-summary"')
-    assert 'href="/static/home-quick-actions.css?v=20261214-01"' in html
+    assert 'href="/static/home-quick-actions.css?v=20261215-01"' in html
     assert 'data-target="open-transactions" data-permissions="transactions.view"' in html
     assert 'data-target="open-accounts" data-permissions="accounts.view"' in html
     assert 'data-target="open-bills" data-permissions="bills.view"' in html
@@ -21,7 +21,7 @@ def test_home_quick_actions_render_before_the_monthly_summary_and_reuse_existing
     assert 'opener?.click();' in javascript
     assert 'navigationButton.click();' in javascript
     assert 'if(!opener||opener.classList.contains("hidden"))return;' not in javascript
-    assert 'src="/static/app.js?v=20261214-04" defer' in html
+    assert 'src="/static/app.js?v=20261215-01" defer' in html
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
 
