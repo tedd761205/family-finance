@@ -58,7 +58,8 @@ def test_transaction_shortcuts_keep_existing_type_category_account_defaults_and_
     assert "saved.categories && saved.categories[type]" in recent
     assert "updateTransactionAmountCurrency();" in recent
     assert "syncTransactionTypeSwitch();" in script
-    assert '$("transaction-form").addEventListener("reset"' in script
+    assert 'transactionFormElement?.addEventListener("reset"' in script
+    assert '$("transaction-form").reset();\n  syncTransactionTypeSwitch();' in script
     assert 'function startEditTransaction(item)' in script
     assert 'function startDuplicateTransaction(item)' in script
     assert 'chooseTransactionType(button.dataset.transactionTypeChoice)' in script
