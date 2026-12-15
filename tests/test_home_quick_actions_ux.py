@@ -67,5 +67,5 @@ def test_home_offers_one_tap_income_and_expense_entry_without_removing_history_a
     assert 'const quickEntryType=button.dataset.transactionType;' in javascript
     assert 'navigationButton.dataset.quickEntryType=quickEntryType;' in javascript
     assert 'void openQuickTransactionForm(quickEntryType);' in javascript
-    assert 'class="home-quick-action-entry hidden"' in html
+    assert 'class="home-quick-action home-quick-action-entry hidden"' in html
     assert ".home-quick-action-entry" in css
