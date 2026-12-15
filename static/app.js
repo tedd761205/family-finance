@@ -427,6 +427,18 @@ function rememberRecentTransactionDefaults(accountId, type, categoryId, descript
   }
 }
 
+function updateTransactionAmountCurrency() {
+  const badge = $("transaction-amount-currency");
+  if (!badge) return;
+  const account = transactionAccounts.find(
+    (item) => item.id === Number($("transaction-account").value)
+  );
+  const currency = account?.currency_code || "";
+  badge.textContent = currency || "請選帳戶";
+  badge.dataset.currency = currency;
+  badge.classList.toggle("is-unset", !currency);
+}
+
 function renderRecentTransactionDescriptionShortcuts() {
   const panel = $("transaction-description-suggestions");
   if (!panel) return;
@@ -479,6 +491,7 @@ function applyRecentTransactionDefaults() {
   )) {
     $("transaction-category").value = String(categoryId);
   }
+  updateTransactionAmountCurrency();
 }
 
 function transactionTypeLabel(type) {
@@ -1231,6 +1244,29 @@ window.setTransactionPurchaseItems = (items, options = {}) => {
   setPurchaseItems(items, { autoAmount: options.autoAmount === true });
 };
 
+function syncTransactionTypeSwitch() {
+  const typeSelect = $("transaction-type");
+  const switcher = $("transaction-type-switch");
+  if (!typeSelect || !switcher) return;
+  const isStandardType = typeSelect.value === "expense" || typeSelect.value === "income";
+  switcher.classList.toggle("hidden", !isStandardType);
+  switcher.querySelectorAll("[data-transaction-type-choice]").forEach((button) => {
+    const selected = button.dataset.transactionTypeChoice === typeSelect.value;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+    button.disabled = typeSelect.disabled;
+  });
+}
+
+function chooseTransactionType(type) {
+  const typeSelect = $("transaction-type");
+  if (!typeSelect || typeSelect.disabled) return;
+  if (type !== "expense" && type !== "income") return;
+  if (typeSelect.value === type) return;
+  typeSelect.value = type;
+  typeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 let transactionFormTouched = false;
 
 function transactionFormHasUnsavedChanges() {
@@ -1270,6 +1306,7 @@ function resetTransactionForm() {
   editingTransactionId=null;
   editingTransactionOriginal=null;
   $("transaction-form").reset();
+  syncTransactionTypeSwitch();
   $("transaction-edit-review")?.classList.add("hidden");
   $("transaction-edit-review-rows")?.replaceChildren();
   clearNotice("transaction-form-notice");
@@ -1303,8 +1340,10 @@ function startDuplicateTransaction(item) {
   resetTransactionForm();
   $("transaction-type").value=item.transaction_type;
   $("transaction-type").disabled=false;
+  syncTransactionTypeSwitch();
   $("transaction-account").value=String(account.id);
   $("transaction-account").disabled=false;
+  updateTransactionAmountCurrency();
   $("transaction-amount").value=String(item.amount);
   $("transaction-date").value=localDateString();
   $("transaction-description").value=item.description||"";
@@ -1424,8 +1463,10 @@ function startEditTransaction(item) {
   $("transaction-submit").textContent="儲存修改";
   $("transaction-type").value=item.transaction_type;
   $("transaction-type").disabled=item.transaction_type==="opening_balance";
+  syncTransactionTypeSwitch();
   $("transaction-account").value=String(item.account_id);
   $("transaction-account").disabled=true;
+  updateTransactionAmountCurrency();
   $("transaction-amount").value=item.amount;
   $("transaction-date").value=transactionDateInput(item.transaction_date);
   $("transaction-description").value=item.description||"";
@@ -1483,11 +1524,16 @@ $("transaction-cancel").addEventListener("click",()=>{
   resetTransactionForm();
 });
 $("transaction-type").addEventListener("change",()=>{
+  syncTransactionTypeSwitch();
   populateTransactionCategories($("transaction-type").value);
   applyRecentTransactionDefaults();
   renderRecentTransactionDescriptionShortcuts();
   setPurchaseItemsVisibility();
 });
+$("transaction-type-switch")?.querySelectorAll("[data-transaction-type-choice]").forEach((button)=>{
+  button.addEventListener("click",()=>chooseTransactionType(button.dataset.transactionTypeChoice));
+});
+$("transaction-account").addEventListener("change",updateTransactionAmountCurrency);
 $("purchase-item-add").addEventListener("click",()=>{
   if($("transaction-type").value!=="expense")return;
   addPurchaseItemRow();
