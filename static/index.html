@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/static/mobile-report-readability.css?v=20261214-01">
   <link rel="stylesheet" href="/static/home-finance-summary.css?v=20261214-01">
   <link rel="stylesheet" href="/static/compact-family-overview.css?v=20261214-01">
-  <link rel="stylesheet" href="/static/home-quick-actions.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/home-quick-actions.css?v=20261215-01">
   <link rel="stylesheet" href="/static/mobile-primary-navigation.css?v=20261214-01">
   <link rel="stylesheet" href="/static/home-overview-refinements.css?v=20261214-01">
   <link rel="stylesheet" href="/static/workspace-mobile-refinements.css?v=20261214-01">
@@ -156,14 +156,24 @@
           <div>
             <p class="eyebrow">QUICK ACCESS</p>
             <h2 id="home-quick-actions-title">常用功能</h2>
-            <p class="muted">常用帳務入口放在這裡，不必再到「更多功能」尋找。</p>
+            <p class="muted">記帳、最近紀錄與常用帳務入口都放在這裡。</p>
           </div>
         </div>
         <div class="home-quick-action-grid">
-          <button class="home-quick-action hidden" type="button" data-target="open-transactions" data-permissions="transactions.view">
+          <button class="home-quick-action home-quick-action-expense hidden" type="button" data-target="open-transactions" data-transaction-type="expense" data-permissions="transactions.view">
+            <span class="home-quick-action-icon" aria-hidden="true">−</span>
+            <span class="home-quick-action-title">記一筆支出</span>
+            <span class="home-quick-action-description">直接開啟支出表單</span>
+          </button>
+          <button class="home-quick-action home-quick-action-income hidden" type="button" data-target="open-transactions" data-transaction-type="income" data-permissions="transactions.view">
             <span class="home-quick-action-icon" aria-hidden="true">＋</span>
-            <span class="home-quick-action-title">快速記帳</span>
-            <span class="home-quick-action-description">新增收入、支出或查詢紀錄</span>
+            <span class="home-quick-action-title">記一筆收入</span>
+            <span class="home-quick-action-description">直接開啟收入表單</span>
+          </button>
+          <button class="home-quick-action hidden" type="button" data-target="open-transactions" data-permissions="transactions.view">
+            <span class="home-quick-action-icon" aria-hidden="true">簿</span>
+            <span class="home-quick-action-title">收支紀錄</span>
+            <span class="home-quick-action-description">查看最近紀錄、搜尋與篩選</span>
           </button>
           <button class="home-quick-action hidden" type="button" data-target="open-accounts" data-permissions="accounts.view">
             <span class="home-quick-action-icon" aria-hidden="true">帳</span>
@@ -1588,7 +1598,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261215-02" defer></script>
+  <script src="/static/app.js?v=20261215-03" defer></script>
   <script src="/static/reconciliation.js?v=20261215-01" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
