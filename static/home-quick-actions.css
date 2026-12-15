@@ -35,7 +35,7 @@
 
 .home-quick-action-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -160,4 +160,15 @@
   .home-quick-action:hover {
     transform: none;
   }
+}
+
+
+.home-quick-action[data-transaction-type="expense"] .home-quick-action-icon {
+  background: #fff0ec;
+  color: #a65345;
+}
+
+.home-quick-action[data-transaction-type="income"] .home-quick-action-icon {
+  background: #eaf5ed;
+  color: #28724b;
 }

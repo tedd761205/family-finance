@@ -1158,6 +1158,8 @@ async function loadMoreTransactions() {
   }
 }
 
+let pendingHomeQuickTransactionType = null;
+
 async function showTransactions() {
   const diagnosticSource=activeTransactionDiagnosticSource;
   if(diagnosticSource)recordLoginTrace("receipt-return-transactions-enter");
@@ -1169,7 +1171,13 @@ async function showTransactions() {
     if(diagnosticSource)recordLoginTrace("receipt-return-support-finished");
     await loadTransactions();
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-finished");
+    const requestedQuickEntryType=pendingHomeQuickTransactionType;
+    pendingHomeQuickTransactionType=null;
+    if(requestedQuickEntryType==="expense"||requestedQuickEntryType==="income"){
+      openNewTransactionForm(requestedQuickEntryType);
+    }
   } catch(error) {
+    pendingHomeQuickTransactionType=null;
     if(diagnosticSource)recordLoginTrace("receipt-return-transactions-error:"+String(error?.message||error).slice(0,60));
     notice("transaction-notice","收支管理初始化失敗："+error.message,"error");
   }
@@ -1574,13 +1582,17 @@ $("close-transactions").addEventListener("click",()=>{
   $("transactions-view").classList.add("hidden");
   resetTransactionForm();
 });
-$("add-transaction-button").addEventListener("click",()=>{
-  if (!confirmDiscardTransactionForm("放棄目前內容並開始新增")) return;
+function openNewTransactionForm(type=null) {
+  if (!confirmDiscardTransactionForm("放棄目前內容並開始新增")) return false;
   resetTransactionForm();
-  if(!transactionAccounts.length){notice("transaction-notice","請先建立至少一個啟用中的帳戶。","error");return;}
+  if(!transactionAccounts.length){notice("transaction-notice","請先建立至少一個啟用中的帳戶。","error");return false;}
+  if(type==="expense"||type==="income")chooseTransactionType(type);
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
-});
+  return true;
+}
+
+$("add-transaction-button").addEventListener("click",()=>openNewTransactionForm());
 
 const mobileTransactionQuickAdd=$("mobile-transaction-quick-add");
 const transactionFormPanel=$("transaction-form-panel");
@@ -4904,16 +4916,19 @@ function applyFamilyNavigationPermissions(){
     if(!button||button.classList.contains("hidden"))return;
     const targetId=button.dataset.target;
     if(!targetId)return;
+    const requestedType=button.dataset.transactionType;
+    if(requestedType==="expense"||requestedType==="income"){
+      pendingHomeQuickTransactionType=requestedType;
+    }
     const navigationButton=[...document.querySelectorAll(".app-nav-button[data-nav-target]")].find(item=>item.dataset.navTarget===targetId&&!item.classList.contains("hidden"));
     if(navigationButton){
       navigationButton.click();
       return;
     }
-    // The original feature buttons live in the responsive "More" panel and
-    // may be hidden by its compact filter. HTMLElement.click() still invokes
-    // their existing handlers, so do not block this fallback on visibility.
+    // Reuse the existing feature entry point and its permission-aware workspace flow.
     const opener=document.getElementById(targetId);
     opener?.click();
+    if(!opener)pendingHomeQuickTransactionType=null;
   });
 })();
 
