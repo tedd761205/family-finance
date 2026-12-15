@@ -1300,13 +1300,13 @@ transactionFormElement?.addEventListener("change", () => {
 transactionFormElement?.addEventListener("input", renderTransactionEditReview);
 transactionFormElement?.addEventListener("reset", () => {
   transactionFormTouched = false;
-  syncTransactionTypeSwitch();
 });
 
 function resetTransactionForm() {
   editingTransactionId=null;
   editingTransactionOriginal=null;
   $("transaction-form").reset();
+  syncTransactionTypeSwitch();
   $("transaction-edit-review")?.classList.add("hidden");
   $("transaction-edit-review-rows")?.replaceChildren();
   clearNotice("transaction-form-notice");
