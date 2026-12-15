@@ -383,6 +383,7 @@ const TRANSACTION_PAGE_SIZE = 50;
 
 const TRANSACTION_DEFAULTS_KEY_PREFIX = "family_finance_recent_transaction_defaults_v1:";
 const TRANSACTION_DESCRIPTION_HISTORY_LIMIT = 5;
+const TRANSACTION_CATEGORY_HISTORY_LIMIT = 5;
 
 function readRecentTransactionDefaults() {
   if (!selectedFamilyId) return {};
@@ -405,9 +406,27 @@ function rememberRecentTransactionDefaults(accountId, type, categoryId, descript
     saved.descriptions = saved.descriptions && typeof saved.descriptions === "object"
       ? saved.descriptions
       : {};
+    saved.categoryHistory = saved.categoryHistory && typeof saved.categoryHistory === "object"
+      ? saved.categoryHistory
+      : {};
     if (accountId) saved.accountId = Number(accountId);
     if (categoryId && (type === "income" || type === "expense")) {
-      saved.categories[type] = Number(categoryId);
+      const normalizedCategoryId = Number(categoryId);
+      if (Number.isInteger(normalizedCategoryId) && normalizedCategoryId > 0) {
+        saved.categories[type] = normalizedCategoryId;
+        const previous = Array.isArray(saved.categoryHistory[type])
+          ? saved.categoryHistory[type]
+          : [];
+        const recent = previous.filter((item) =>
+          Number.isInteger(Number(item)) &&
+          Number(item) > 0 &&
+          Number(item) !== normalizedCategoryId
+        );
+        saved.categoryHistory[type] = [
+          normalizedCategoryId,
+          ...recent
+        ].slice(0, TRANSACTION_CATEGORY_HISTORY_LIMIT);
+      }
     }
     const descriptionText = String(description || "").trim().replace(/[\s]+/g, " ").slice(0, 80);
     if (descriptionText && (type === "income" || type === "expense")) {
@@ -437,6 +456,64 @@ function updateTransactionAmountCurrency() {
   badge.textContent = currency || "請選帳戶";
   badge.dataset.currency = currency;
   badge.classList.toggle("is-unset", !currency);
+}
+
+function renderRecentTransactionCategoryShortcuts() {
+  const panel = $("transaction-category-suggestions");
+  if (!panel) return;
+  panel.replaceChildren();
+
+  const type = $("transaction-type").value;
+  const saved = readRecentTransactionDefaults();
+  const history = saved.categoryHistory && Array.isArray(saved.categoryHistory[type])
+    ? saved.categoryHistory[type]
+    : [];
+  // Migrate the previous single-category default into visible shortcuts
+  // without rewriting existing session preferences.
+  const previousDefault = saved.categories && saved.categories[type];
+  const candidateIds = [...history, previousDefault]
+    .map(Number)
+    .filter((id, index, values) =>
+      Number.isInteger(id) && id > 0 && values.indexOf(id) === index
+    );
+  const recentCategories = candidateIds
+    .map((id) => transactionCategories.find((item) =>
+      item.id === id &&
+      item.category_type === type &&
+      item.is_active !== false
+    ))
+    .filter(Boolean)
+    .slice(0, TRANSACTION_CATEGORY_HISTORY_LIMIT);
+
+  if (editingTransactionId || !recentCategories.length) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const label = document.createElement("span");
+  label.className = "transaction-category-suggestions-label";
+  label.textContent = "常用分類";
+  panel.appendChild(label);
+
+  for (const category of recentCategories) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "transaction-category-chip";
+    button.textContent = category.name;
+    button.dataset.categoryId = String(category.id);
+    const selected = $("transaction-category").value === String(category.id);
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-label", "選擇分類：" + category.name);
+    button.addEventListener("click", () => {
+      const select = $("transaction-category");
+      select.value = String(category.id);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    panel.appendChild(button);
+  }
+
+  panel.classList.remove("hidden");
 }
 
 function renderRecentTransactionDescriptionShortcuts() {
@@ -492,6 +569,7 @@ function applyRecentTransactionDefaults() {
     $("transaction-category").value = String(categoryId);
   }
   updateTransactionAmountCurrency();
+  renderRecentTransactionCategoryShortcuts();
 }
 
 function transactionTypeLabel(type) {
@@ -544,6 +622,7 @@ function populateTransactionCategories(type, selectedId=null) {
     if (!transactionCategories.some(item=>item.id===Number(selectedId))) select.add(new Option("既有分類 #"+selectedId,String(selectedId)));
     select.value=String(selectedId);
   }
+  renderRecentTransactionCategoryShortcuts();
 }
 
 async function loadTransactionSupportData() {
@@ -1530,6 +1609,7 @@ $("transaction-type").addEventListener("change",()=>{
   renderRecentTransactionDescriptionShortcuts();
   setPurchaseItemsVisibility();
 });
+$("transaction-category").addEventListener("change",renderRecentTransactionCategoryShortcuts);
 $("transaction-type-switch")?.querySelectorAll("[data-transaction-type-choice]").forEach((button)=>{
   button.addEventListener("click",()=>chooseTransactionType(button.dataset.transactionTypeChoice));
 });
