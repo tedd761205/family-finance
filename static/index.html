@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b35">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="家庭記帳">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/images/family-finance-pwa-192.png">
   <title>家庭記帳系統</title>
   <link rel="stylesheet" href="/static/styles.css?v=20261208-01">
   <link rel="stylesheet" href="/static/navigation-ux.css?v=20261214-01">
@@ -48,6 +53,7 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="家庭記帳系統首頁"><span class="brand-mark">家</span><span>家庭記帳系統</span></a>
+      <button id="pwa-install-button" class="secondary small hidden" type="button">安裝 App</button>
       <span class="top-note">全家共用的財務管理</span>
     </header>
     <section id="auth-view" class="auth-layout">
@@ -1564,5 +1570,6 @@
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
   <script src="/static/local-passbook-ocr.js?v=20261204-03" defer></script>
   <script src="/static/invoice-csv-import.js?v=20261203-8" defer></script>
+  <script src="/static/pwa.js?v=20261215-01" defer></script>
 </body>
 </html>
