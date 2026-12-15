@@ -45,7 +45,45 @@
     initializeNetworkNotice();
   }
 
+  function showServiceWorkerUpdateNotice() {
+    if (document.getElementById("pwa-update-notice")) return;
+    const notice = document.createElement("section");
+    notice.id = "pwa-update-notice";
+    notice.className = "pwa-update-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    const copy = document.createElement("p");
+    copy.className = "pwa-update-copy";
+    copy.textContent = "家庭記帳已更新。請先完成目前操作，再重新整理套用新版；系統不會自動中斷目前畫面。";
+    const actions = document.createElement("div");
+    actions.className = "pwa-update-actions";
+    const refreshButton = document.createElement("button");
+    refreshButton.type = "button";
+    refreshButton.className = "pwa-update-refresh";
+    refreshButton.textContent = "重新整理套用";
+    refreshButton.addEventListener("click", () => window.location.reload());
+    const dismissButton = document.createElement("button");
+    dismissButton.type = "button";
+    dismissButton.className = "pwa-update-dismiss";
+    dismissButton.textContent = "稍後";
+    dismissButton.setAttribute("aria-label", "稍後再套用更新");
+    dismissButton.addEventListener("click", () => notice.remove());
+    actions.append(refreshButton, dismissButton);
+    notice.append(copy, actions);
+    const container = document.querySelector(".shell") || document.body;
+    container.prepend(notice);
+  }
+
   if ("serviceWorker" in navigator) {
+    let hadActiveController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadActiveController) {
+        // Do not show an update prompt for the first-ever service worker install.
+        hadActiveController = true;
+        return;
+      }
+      showServiceWorkerUpdateNotice();
+    });
     navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {
       // PWA installation is optional; the regular web app remains usable.
     });

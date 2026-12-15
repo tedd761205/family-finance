@@ -57,13 +57,13 @@ def test_service_worker_cache_is_limited_to_public_shell_and_static_assets():
 def test_pwa_runtime_registers_worker_and_shows_offline_warning_without_data_sync():
     with TestClient(app) as client:
         page = client.get("/")
-        runtime = client.get("/static/pwa.js?v=20261215-02")
+        runtime = client.get("/static/pwa.js?v=20261215-03")
 
     assert 'name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"' in page.text
-    assert 'rel="stylesheet" href="/static/pwa-install.css?v=20261215-02"' in page.text
+    assert 'rel="stylesheet" href="/static/pwa-install.css?v=20261215-03"' in page.text
     assert 'id="pwa-install-guide"' in page.text
     assert 'id="pwa-install-guide-close"' in page.text
-    assert '/static/pwa.js?v=20261215-02' in page.text
+    assert '/static/pwa.js?v=20261215-03' in page.text
     assert runtime.status_code == 200
     assert 'navigator.serviceWorker.register("/service-worker.js", { scope: "/" })' in runtime.text
     assert "目前離線" in runtime.text
@@ -73,8 +73,8 @@ def test_pwa_runtime_registers_worker_and_shows_offline_warning_without_data_syn
 
 def test_pwa_install_guidance_covers_ios_android_and_standalone_mode():
     with TestClient(app) as client:
-        runtime = client.get("/static/pwa.js?v=20261215-02").text
-        stylesheet = client.get("/static/pwa-install.css?v=20261215-02").text
+        runtime = client.get("/static/pwa.js?v=20261215-03").text
+        stylesheet = client.get("/static/pwa-install.css?v=20261215-03").text
 
     assert "navigator.standalone === true" in runtime
     assert "display-mode: standalone" in runtime
@@ -88,3 +88,23 @@ def test_pwa_install_guidance_covers_ios_android_and_standalone_mode():
     assert "env(safe-area-inset-top" in stylesheet
     assert "@media (max-width: 760px)" in stylesheet
     assert "min-height: 42px" in stylesheet
+
+
+def test_pwa_update_notice_waits_for_user_and_does_not_force_reload():
+    with TestClient(app) as client:
+        page = client.get("/")
+        runtime = client.get("/static/pwa.js?v=20261215-03")
+        stylesheet = client.get("/static/pwa-install.css?v=20261215-03")
+
+    assert 'href="/static/pwa-install.css?v=20261215-03"' in page.text
+    assert '/static/pwa.js?v=20261215-03' in page.text
+    assert runtime.status_code == 200
+    assert 'addEventListener("controllerchange"' in runtime.text
+    assert "hadActiveController" in runtime.text
+    assert "家庭記帳已更新" in runtime.text
+    assert "系統不會自動中斷目前畫面" in runtime.text
+    assert 'refreshButton.addEventListener("click", () => window.location.reload())' in runtime.text
+    assert 'dismissButton.addEventListener("click", () => notice.remove())' in runtime.text
+    assert stylesheet.status_code == 200
+    assert ".pwa-update-notice" in stylesheet.text
+    assert ".pwa-update-refresh:focus-visible" in stylesheet.text
