@@ -51,30 +51,136 @@
     });
   }
 
-  let deferredInstallPrompt = null;
   const installButton = document.getElementById("pwa-install-button");
+  const installGuide = document.getElementById("pwa-install-guide");
+  const guideCopy = document.getElementById("pwa-install-guide-copy");
+  const guideSteps = document.getElementById("pwa-install-guide-steps");
+  const closeGuideButton = document.getElementById("pwa-install-guide-close");
+  let deferredInstallPrompt = null;
+
+  function isStandaloneMode() {
+    const displayModeStandalone = window.matchMedia &&
+      window.matchMedia("(display-mode: standalone)").matches;
+    return Boolean(displayModeStandalone || navigator.standalone === true);
+  }
+
+  function getPlatform() {
+    const userAgent = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) return "ios";
+    if (/Android/i.test(userAgent)) return "android";
+    return "other";
+  }
+
+  function isMobileDevice() {
+    return getPlatform() !== "other" ||
+      (window.matchMedia && window.matchMedia("(max-width: 760px)").matches &&
+       navigator.maxTouchPoints > 0);
+  }
+
+  function hideInstallUi() {
+    if (installButton) installButton.classList.add("hidden");
+    if (installGuide) installGuide.classList.add("hidden");
+  }
+
+  function showInstallButton() {
+    if (!installButton || isStandaloneMode()) {
+      hideInstallUi();
+      return;
+    }
+    if (deferredInstallPrompt || isMobileDevice()) {
+      installButton.textContent = getPlatform() === "ios" ? "加入主畫面" : "安裝 App";
+      installButton.classList.remove("hidden");
+    }
+  }
+
+  function showInstallGuide() {
+    if (!installGuide || !guideCopy || !guideSteps) return;
+
+    const platform = getPlatform();
+    const instructions = platform === "ios"
+      ? {
+          copy: "iPhone／iPad 請使用 Safari 開啟家庭記帳網址，再依照以下步驟加入主畫面：",
+          steps: [
+            "點 Safari 的分享圖示（方框加向上箭頭）。",
+            "在分享選單選擇「加入主畫面」。",
+            "確認名稱為「家庭記帳」，再點「新增」。"
+          ]
+        }
+      : platform === "android"
+        ? {
+            copy: "在 Android 手機上，可從 Chrome 選單手動安裝：",
+            steps: [
+              "點 Chrome 右上角的「⋮」選單。",
+              "選擇「安裝應用程式」；若沒有此選項，選擇「新增至主畫面」。",
+              "依照手機提示完成安裝。"
+            ]
+          }
+        : {
+            copy: "請從目前瀏覽器的選單尋找安裝選項：",
+            steps: [
+              "選擇「安裝應用程式」或「新增至主畫面」。",
+              "依照瀏覽器提示完成安裝。"
+            ]
+          };
+
+    guideCopy.textContent = instructions.copy;
+    guideSteps.replaceChildren();
+    instructions.steps.forEach((step) => {
+      const item = document.createElement("li");
+      item.textContent = step;
+      guideSteps.append(item);
+    });
+    installGuide.classList.remove("hidden");
+  }
+
+  if (installButton && installGuide) {
+    installButton.addEventListener("click", async () => {
+      if (isStandaloneMode()) {
+        hideInstallUi();
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        promptEvent.prompt();
+        try {
+          const choice = await promptEvent.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            hideInstallUi();
+            return;
+          }
+        } catch (_) {
+          // Fall back to clear manual instructions if the browser prompt fails.
+        }
+      }
+      showInstallGuide();
+    });
+  }
+
+  if (closeGuideButton && installGuide) {
+    closeGuideButton.addEventListener("click", () => {
+      installGuide.classList.add("hidden");
+    });
+  }
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    if (installButton) installButton.classList.remove("hidden");
+    showInstallButton();
   });
-
-  if (installButton) {
-    installButton.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      try {
-        await deferredInstallPrompt.userChoice;
-      } finally {
-        deferredInstallPrompt = null;
-        installButton.classList.add("hidden");
-      }
-    });
-  }
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    if (installButton) installButton.classList.add("hidden");
+    hideInstallUi();
   });
+
+  window.addEventListener("pageshow", showInstallButton);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", showInstallButton, { once: true });
+  } else {
+    showInstallButton();
+  }
 })();
