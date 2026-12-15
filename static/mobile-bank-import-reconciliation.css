@@ -529,3 +529,170 @@
     font-size: 11px;
   }
 }
+
+
+/* Actionable two-way reconciliation completion report. */
+#bank-reconciliation-view .reconciliation-report-heading {
+  margin: 0 0 10px;
+  color: #285342;
+  font-size: 15px;
+}
+
+#bank-reconciliation-view .reconciliation-report-ready,
+#bank-reconciliation-view .reconciliation-report-blocked {
+  margin: 0 0 12px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+#bank-reconciliation-view .reconciliation-report-ready {
+  border: 1px solid #d3e8da;
+  background: #f2faf5;
+  color: #276a49;
+}
+
+#bank-reconciliation-view .reconciliation-report-blocked {
+  border: 1px solid #f1dfc2;
+  background: #fff8ec;
+  color: #80551b;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 0 16px;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce7e1;
+  border-radius: 11px;
+  background: #fbfdfb;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-card strong {
+  color: #285342;
+  font-size: 20px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-detail {
+  color: #68776d;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-blocked {
+  border-color: #f1dfc2;
+  background: #fffaf2;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-blocked strong {
+  color: #8a5b1d;
+}
+
+#bank-reconciliation-view .reconciliation-report-summary-ready strong {
+  color: #276a49;
+}
+
+#bank-reconciliation-view .reconciliation-report-next-steps {
+  display: grid;
+  gap: 9px;
+  margin: 13px 0;
+}
+
+#bank-reconciliation-view .reconciliation-report-next-steps > h4 {
+  margin: 0;
+  color: #285342;
+  font-size: 14px;
+}
+
+#bank-reconciliation-view .reconciliation-report-step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e7e4d8;
+  border-radius: 11px;
+  background: #fffdf8;
+}
+
+#bank-reconciliation-view .reconciliation-report-step-copy {
+  min-width: 0;
+}
+
+#bank-reconciliation-view .reconciliation-report-step-copy > strong {
+  display: block;
+  color: #715624;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#bank-reconciliation-view .reconciliation-report-step-copy > p {
+  margin: 5px 0 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#bank-reconciliation-view .reconciliation-report-step > button,
+#bank-reconciliation-view .reconciliation-report-ready-note > button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+#bank-reconciliation-view .reconciliation-report-ready-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #d3e8da;
+  border-radius: 11px;
+  background: #f6fbf7;
+}
+
+#bank-reconciliation-view .reconciliation-report-ready-note > p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+#bank-reconciliation-view .reconciliation-report-readonly {
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  #bank-reconciliation-view .reconciliation-report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #bank-reconciliation-view .reconciliation-report-summary-card {
+    min-height: 90px;
+    padding: 10px;
+  }
+
+  #bank-reconciliation-view .reconciliation-report-step,
+  #bank-reconciliation-view .reconciliation-report-ready-note {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #bank-reconciliation-view .reconciliation-report-step > button,
+  #bank-reconciliation-view .reconciliation-report-ready-note > button {
+    width: 100%;
+    min-height: 46px;
+  }
+}
