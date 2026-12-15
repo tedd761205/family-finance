@@ -56,11 +56,35 @@ def test_service_worker_cache_is_limited_to_public_shell_and_static_assets():
 
 def test_pwa_runtime_registers_worker_and_shows_offline_warning_without_data_sync():
     with TestClient(app) as client:
-        page = client.get("/").text
-        runtime = client.get("/static/pwa.js?v=20261215-01").text
+        page = client.get("/")
+        runtime = client.get("/static/pwa.js?v=20261215-02")
 
-    assert '/static/pwa.js?v=20261215-01' in page
-    assert 'navigator.serviceWorker.register("/service-worker.js", { scope: "/" })' in runtime
-    assert "目前離線" in runtime
-    assert "登入、查帳、儲存及附件功能都需要網路" in runtime
-    assert "fetch(" not in runtime
+    assert 'name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"' in page.text
+    assert 'rel="stylesheet" href="/static/pwa-install.css?v=20261215-02"' in page.text
+    assert 'id="pwa-install-guide"' in page.text
+    assert 'id="pwa-install-guide-close"' in page.text
+    assert '/static/pwa.js?v=20261215-02' in page.text
+    assert runtime.status_code == 200
+    assert 'navigator.serviceWorker.register("/service-worker.js", { scope: "/" })' in runtime.text
+    assert "目前離線" in runtime.text
+    assert "登入、查帳、儲存及附件功能都需要網路" in runtime.text
+    assert "fetch(" not in runtime.text
+
+
+def test_pwa_install_guidance_covers_ios_android_and_standalone_mode():
+    with TestClient(app) as client:
+        runtime = client.get("/static/pwa.js?v=20261215-02").text
+        stylesheet = client.get("/static/pwa-install.css?v=20261215-02").text
+
+    assert "navigator.standalone === true" in runtime
+    assert "display-mode: standalone" in runtime
+    assert "加入主畫面" in runtime
+    assert "Safari" in runtime
+    assert "Chrome" in runtime
+    assert "appinstalled" in runtime
+    assert "replaceChildren()" in runtime
+    assert "安裝後會以獨立視窗開啟" not in runtime
+    assert "@media (display-mode: standalone)" in stylesheet
+    assert "env(safe-area-inset-top" in stylesheet
+    assert "@media (max-width: 760px)" in stylesheet
+    assert "min-height: 42px" in stylesheet
