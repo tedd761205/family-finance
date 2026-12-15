@@ -126,6 +126,19 @@ app.mount(
 )
 
 
+@app.get("/service-worker.js", include_in_schema=False)
+def service_worker():
+    """Serve the root-scoped PWA worker without widening static-file access."""
+    return FileResponse(
+        "service-worker.js",
+        media_type="application/javascript",
+        headers={
+            "Service-Worker-Allowed": "/",
+            "Cache-Control": "no-cache",
+        },
+    )
+
+
 @app.get("/")
 def home():
     """Serve the responsive family finance web application."""
