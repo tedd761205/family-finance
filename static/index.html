@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="/static/mobile-transaction-edit-flow.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-create-flow.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-purchase-items-entry.css?v=20261214-01">
-  <link rel="stylesheet" href="/static/mobile-transaction-fast-controls.css?v=20261215-01">
+  <link rel="stylesheet" href="/static/mobile-transaction-fast-controls.css?v=20261215-02">
   <link rel="stylesheet" href="/static/pwa-install.css?v=20261215-03">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -680,6 +680,7 @@
               </label>
               <label class="field transaction-field-date">日期<input id="transaction-date" type="date" required></label>
               <label class="field transaction-field-category">分類<select id="transaction-category"><option value="">未指定分類</option></select></label>
+              <div id="transaction-category-suggestions" class="transaction-category-suggestions hidden" aria-label="常用分類"></div>
               <label class="field transaction-field-description">交易說明<input id="transaction-description" maxlength="255" placeholder="例如：超市採買、薪資"></label>
               <div id="transaction-description-suggestions" class="transaction-description-suggestions hidden" aria-label="最近使用的交易說明"></div>
               <label class="field transaction-field-reference">外部單號<input id="transaction-reference" maxlength="100" placeholder="選填"></label>
@@ -1587,7 +1588,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261215-01" defer></script>
+  <script src="/static/app.js?v=20261215-02" defer></script>
   <script src="/static/reconciliation.js?v=20261215-01" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
