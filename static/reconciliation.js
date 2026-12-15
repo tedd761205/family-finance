@@ -401,6 +401,13 @@
     }
   }
 
+  function reconciliationReportJump(label,targetId){
+    return makeButton(label,"secondary small",()=>{
+      const target=el(targetId);
+      if(target)target.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+  }
+
   function renderFinalReport(result){
     const host=el("reconciliation-final-report");
     host.replaceChildren();
@@ -415,14 +422,123 @@
     const ledger=report.ledger_side||{};
     const issues=report.issues||{};
     const blockers=report.completion_blockers||{};
+    const balance=report.balance_check||{};
+    const currency=report.session?.currency_code||activeReconciliationSession?.currency_code||"TWD";
+    const balanceLabel=value=>value===true?"相符":value===false?"不相符":"未提供";
+    const balanceSummary=blockers.balance_mismatch
+      ?"有差異"
+      :(balance.opening_matches===true&&balance.closing_matches===true?"期初、期末皆相符":"有餘額未提供比對");
+    const summary=document.createElement("div");
+    summary.className="reconciliation-report-summary-grid";
+    const metric=(label,value,detail,state)=>{
+      const card=document.createElement("div");
+      card.className="reconciliation-report-summary-card"+(state?" reconciliation-report-summary-"+state:"");
+      card.append(
+        makeText("span","tiny muted",label),
+        makeText("strong",null,String(value)),
+        makeText("small","reconciliation-report-summary-detail",detail)
+      );
+      summary.append(card);
+    };
     host.append(
-      makeText("p",report.ready_to_complete?"reconciliation-report-ready":"reconciliation-report-blocked",report.ready_to_complete?"雙向核對完成，可以進行結案":"尚有項目未完成，暫時不能結案"),
-      makeText("p","tiny muted","銀行端：總計 "+(bank.statement_rows||0)+" 筆 · 已配對 "+(bank.matched_rows||0)+" · 已排除 "+(bank.excluded_rows||0)+" · 未核對 "+(bank.unresolved_rows||0)),
-      makeText("p","tiny muted","帳務端：尚未配對 "+(ledger.unmatched_transactions||0)+" 筆正式交易"),
-      makeText("p","tiny muted","差異紀錄：待處理 "+(issues.open_count||0)+" 筆 · 已結案 "+(issues.resolved_count||0)+" 筆"),
-      makeText("p","tiny muted","阻擋原因：銀行未核對 "+(blockers.unresolved_bank_rows||0)+" 筆 · 帳務未說明 "+(blockers.unmatched_ledger_transactions||0)+" 筆 · 未結案差異 "+(blockers.open_issues||0)+" 筆 · 餘額不符 "+(blockers.balance_mismatch?"是":"否")),
-      makeText("p","tiny muted","本報告為唯讀；完成操作時，伺服器仍會在資料庫交易中重新檢查所有條件。")
+      makeText("h4","reconciliation-report-heading","結案檢查"),
+      makeText("p",report.ready_to_complete?"reconciliation-report-ready":"reconciliation-report-blocked",
+        report.ready_to_complete?"所有必要檢查均已通過，可以完成對帳。":"尚有項目未完成，請依照下方步驟處理。")
     );
+    metric(
+      "銀行端未核對",
+      bank.unresolved_rows||0,
+      "總計 "+(bank.statement_rows||0)+" 筆 · 已配對 "+(bank.matched_rows||0)+" · 已排除 "+(bank.excluded_rows||0),
+      (bank.unresolved_rows||0)>0?"blocked":"ready"
+    );
+    metric(
+      "帳務端未說明",
+      ledger.unmatched_transactions||0,
+      "筆正式交易尚未連結或說明",
+      (ledger.unmatched_transactions||0)>0?"blocked":"ready"
+    );
+    metric(
+      "差異待結案",
+      issues.open_count||0,
+      "待處理 "+(issues.open_count||0)+" 筆 · 已結案 "+(issues.resolved_count||0)+" 筆",
+      (issues.open_count||0)>0?"blocked":"ready"
+    );
+    metric(
+      "餘額核對",
+      balanceSummary,
+      "期初 "+balanceLabel(balance.opening_matches)+" · 期末 "+balanceLabel(balance.closing_matches),
+      blockers.balance_mismatch?"blocked":"ready"
+    );
+    host.append(summary);
+
+    const nextSteps=[];
+    if(Number(blockers.unresolved_bank_rows||0)>0){
+      const detail="銀行端還有 "+blockers.unresolved_bank_rows+" 筆明細未完成。請逐筆檢查已配對金額與剩餘金額，補足配對；若確認不應納入，請先核實資料再依實際原因處理。";
+      nextSteps.push({
+        title:"回到銀行明細逐筆檢查剩餘金額",
+        detail,
+        action:reconciliationReportJump("前往銀行明細","reconciliation-rows"),
+        target:"bank"
+      });
+    }
+    if(Number(blockers.unmatched_ledger_transactions||0)>0){
+      nextSteps.push({
+        title:"帳務端尚有 "+blockers.unmatched_ledger_transactions+" 筆正式交易未說明",
+        detail:"請到「帳務端：尚未配對交易」逐筆確認是否為跨日入帳、尚未匯入或其他合理原因，記錄差異並填寫處理說明；不會自動新增或修改交易。",
+        action:reconciliationReportJump("前往帳務端清單","reconciliation-ledger-only-list"),
+        target:"ledger"
+      });
+    }
+    if(Number(blockers.open_issues||0)>0){
+      nextSteps.push({
+        title:"差異紀錄尚有 "+blockers.open_issues+" 筆未結案",
+        detail:"請到「差異分類與處理歷史」逐筆查看原因，填寫實際處理說明後再結案，保留完整稽核紀錄。",
+        action:reconciliationReportJump("前往差異紀錄","reconciliation-issues-list"),
+        target:"issues"
+      });
+    }
+    if(blockers.balance_mismatch){
+      const differences=[];
+      if(balance.opening_matches===false)differences.push("期初差額 "+money(balance.opening_difference,currency));
+      if(balance.closing_matches===false)differences.push("期末差額 "+money(balance.closing_difference,currency));
+      nextSteps.push({
+        title:"期初／期末餘額尚有差異",
+        detail:(differences.length?differences.join(" · ")+"。":"餘額核對未相符。")+"請比對原始對帳單與帳務端餘額，確認期間、方向及金額；對帳單未提供的餘額不會被自行推測。",
+        action:reconciliationReportJump("前往餘額核對","reconciliation-balance-check"),
+        target:"balance"
+      });
+    }
+
+    if(nextSteps.length){
+      const list=document.createElement("div");
+      list.className="reconciliation-report-next-steps";
+      list.append(makeText("h4",null,"下一步處理"));
+      for(const item of nextSteps){
+        const card=document.createElement("article");
+        card.className="reconciliation-report-step";
+        const copy=document.createElement("div");
+        copy.className="reconciliation-report-step-copy";
+        copy.append(
+          makeText("strong",null,item.title),
+          makeText("p","tiny muted",item.detail)
+        );
+        card.append(copy,item.action);
+        list.append(card);
+      }
+      host.append(list);
+    }else if(report.ready_to_complete){
+      const ready=document.createElement("div");
+      ready.className="reconciliation-report-ready-note";
+      ready.append(
+        makeText("p","tiny muted","銀行明細、帳務端差異、差異紀錄及已提供的餘額條件均已通過。已排除明細仍獨立列示，不會當成已配對。"),
+        reconciliationReportJump("回到完成對帳","reconciliation-session-actions")
+      );
+      host.append(ready);
+    }else{
+      host.append(makeText("p","tiny muted","目前沒有可列出的阻擋項目；請重新整理驗收報告確認最新狀態。"));
+    }
+
+    host.append(makeText("p","tiny muted reconciliation-report-readonly","本報告為唯讀；完成操作時，伺服器仍會在資料庫交易中重新檢查所有條件。"));
   }
 
   let activeReconciliationIssues=[];

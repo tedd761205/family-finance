@@ -16,7 +16,7 @@ def test_reconciliation_workspace_is_served_and_linked_from_home():
     assert 'id="reconciliation-session-list"' in home.text
     assert 'id="reconciliation-detail-panel"' in home.text
     assert 'id="reconciliation-credit-card-summary"' in home.text
-    assert 'src="/static/reconciliation.js?v=20261214-01"' in home.text
+    assert 'src="/static/reconciliation.js?v=20261215-01"' in home.text
     assert javascript.status_code == 200
     assert css.status_code == 200
 
