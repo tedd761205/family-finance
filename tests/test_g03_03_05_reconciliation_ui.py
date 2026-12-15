@@ -91,3 +91,21 @@ def test_ledger_only_refresh_uses_fresh_resolved_issue_state():
     assert javascript.index("renderReconciliationIssues(issues);") < javascript.index(
         "renderLedgerOnlyPanel(ledger);"
     )
+
+
+def test_final_report_explains_each_completion_blocker_and_provides_safe_navigation():
+    with TestClient(__import__("main").app) as client:
+        javascript = client.get("/static/reconciliation.js").text
+        home = client.get("/").text
+
+    assert "結案檢查" in javascript
+    assert "下一步處理" in javascript
+    assert "銀行端還有 " in javascript
+    assert "帳務端尚有 " in javascript
+    assert "差異紀錄尚有 " in javascript
+    assert "期初／期末餘額尚有差異" in javascript
+    assert 'reconciliationReportJump("前往銀行明細","reconciliation-rows")' in javascript
+    assert 'reconciliationReportJump("前往帳務端清單","reconciliation-ledger-only-list")' in javascript
+    assert 'reconciliationReportJump("前往差異紀錄","reconciliation-issues-list")' in javascript
+    assert 'reconciliationReportJump("前往餘額核對","reconciliation-balance-check")' in javascript
+    assert 'id="reconciliation-final-report"' in home
