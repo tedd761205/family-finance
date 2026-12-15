@@ -7,7 +7,7 @@ def test_transaction_type_is_available_as_direct_touch_choices():
     with TestClient(app) as client:
         page = client.get("/")
         script = client.get("/static/app.js?v=20261215-03")
-        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-03")
+        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-02")
 
     assert page.status_code == 200
     assert 'id="transaction-type-switch"' in page.text
@@ -15,7 +15,7 @@ def test_transaction_type_is_available_as_direct_touch_choices():
     assert 'data-transaction-type-choice="expense" aria-pressed="true">支出</button>' in page.text
     assert 'data-transaction-type-choice="income" aria-pressed="false">收入</button>' in page.text
     assert 'id="transaction-type" class="transaction-type-source" required aria-hidden="true" tabindex="-1"' in page.text
-    assert 'href="/static/mobile-transaction-fast-controls.css?v=20261215-03"' in page.text
+    assert 'href="/static/mobile-transaction-fast-controls.css?v=20261215-02"' in page.text
     assert "/static/app.js?v=20261215-03" in page.text
     assert script.status_code == 200
     assert "function syncTransactionTypeSwitch()" in script.text
@@ -33,7 +33,7 @@ def test_transaction_amount_shows_the_selected_account_currency():
     with TestClient(app) as client:
         page = client.get("/")
         script = client.get("/static/app.js?v=20261215-03")
-        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-03")
+        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-02")
 
     assert 'id="transaction-amount-currency" class="transaction-amount-currency" aria-live="polite"' in page.text
     assert 'id="transaction-amount" type="number" min="0.0001" step="0.0001" required' in page.text
@@ -69,7 +69,7 @@ def test_recent_category_shortcuts_keep_income_and_expense_history_separate():
     with TestClient(app) as client:
         page = client.get("/")
         script = client.get("/static/app.js?v=20261215-03")
-        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-03")
+        stylesheet = client.get("/static/mobile-transaction-fast-controls.css?v=20261215-02")
 
     assert 'id="transaction-category-suggestions" class="transaction-category-suggestions hidden" aria-label="常用分類"' in page.text
     assert 'id="transaction-category"' in page.text
