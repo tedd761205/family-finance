@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/static/mobile-transaction-edit-flow.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-transaction-create-flow.css?v=20261214-01">
   <link rel="stylesheet" href="/static/mobile-purchase-items-entry.css?v=20261214-01">
+  <link rel="stylesheet" href="/static/mobile-transaction-fast-controls.css?v=20261215-01">
   <link rel="stylesheet" href="/static/pwa-install.css?v=20261215-03">
   <style>
     .browser-help{margin-top:26px;padding:20px;border:1px solid #dce8e0;border-radius:14px;background:#fff}
@@ -662,9 +663,21 @@
           </div>
           <form id="transaction-form">
             <div class="account-form-grid">
-              <label class="field transaction-field-type">收支類型<select id="transaction-type" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+              <div class="field transaction-field-type">
+                <span class="transaction-type-heading" id="transaction-type-heading">收支類型</span>
+                <select id="transaction-type" class="transaction-type-source" required aria-hidden="true" tabindex="-1">
+                  <option value="expense">支出</option><option value="income">收入</option>
+                </select>
+                <div id="transaction-type-switch" class="transaction-type-switch" role="group" aria-labelledby="transaction-type-heading">
+                  <button type="button" class="transaction-type-choice is-active" data-transaction-type-choice="expense" aria-pressed="true">支出</button>
+                  <button type="button" class="transaction-type-choice" data-transaction-type-choice="income" aria-pressed="false">收入</button>
+                </div>
+              </div>
               <label class="field transaction-field-account">帳戶<select id="transaction-account" required></select></label>
-              <label class="field transaction-field-amount">金額<input id="transaction-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入金額"></label>
+              <label class="field transaction-field-amount">
+                <span class="transaction-amount-label-row"><span>金額</span><span id="transaction-amount-currency" class="transaction-amount-currency" aria-live="polite">請選帳戶</span></span>
+                <input id="transaction-amount" type="number" min="0.0001" step="0.0001" required placeholder="輸入金額" inputmode="decimal">
+              </label>
               <label class="field transaction-field-date">日期<input id="transaction-date" type="date" required></label>
               <label class="field transaction-field-category">分類<select id="transaction-category"><option value="">未指定分類</option></select></label>
               <label class="field transaction-field-description">交易說明<input id="transaction-description" maxlength="255" placeholder="例如：超市採買、薪資"></label>
@@ -1574,7 +1587,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261214-04" defer></script>
+  <script src="/static/app.js?v=20261215-01" defer></script>
   <script src="/static/reconciliation.js?v=20261215-01" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261201-8" defer></script>
