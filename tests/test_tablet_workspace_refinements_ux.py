@@ -143,3 +143,47 @@ def test_ipad_portrait_export_run_history_and_fold_headers_wrap_cleanly():
     assert "overflow-wrap: anywhere" in css
     assert "position: fixed" not in css
     assert "position: sticky" not in css
+
+def test_ipad_portrait_family_member_invites_and_member_cards_are_clear():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="family-members-view"' in html
+    assert 'id="family-member-invite-form"' in html
+    assert 'id="family-members-list"' in html
+    assert 'id="family-invitations-list"' in html
+    assert "#family-members-view .member-invite-form" in css
+    assert "#family-members-view .family-member-card" in css
+    assert "#family-members-view .family-member-roles" in css
+    assert "#family-members-view .family-invitation-row" in css
+    assert "min-height: 44px" in css
+
+
+def test_ipad_portrait_role_permissions_and_member_assignment_are_touch_friendly():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="family-roles-view"' in html
+    assert 'id="family-role-permissions"' in html
+    assert 'id="family-role-scopes"' in html
+    assert 'id="family-role-members"' in html
+    assert "#family-roles-view .family-role-card" in css
+    assert "#family-roles-view .role-permission-groups" in css
+    assert "#family-roles-view .role-scope-grid" in css
+    assert "#family-roles-view .family-role-member-controls select" in css
+    assert "min-height: 104px" in css
+    assert "min-height: 44px" in css
+
+
+def test_ipad_portrait_audit_filters_records_and_pagination_are_readable():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="audit-logs-view"' in html
+    assert 'id="audit-log-filter-form"' in html
+    assert 'id="audit-logs-list"' in html
+    assert 'id="audit-log-page-label"' in html
+    assert "#audit-logs-view .audit-log-filters" in css
+    assert "#audit-logs-view .audit-log-card-top" in css
+    assert "#audit-logs-view .audit-log-time" in css
+    assert "#audit-logs-view .audit-log-pagination" in css
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
+    assert "position: fixed" not in css
+    assert "position: sticky" not in css
