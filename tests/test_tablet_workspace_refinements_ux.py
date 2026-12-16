@@ -12,7 +12,7 @@ def _tablet_workspace_assets():
 
 def test_tablet_workspace_stylesheet_loads_after_existing_workspace_assets():
     html, css = _tablet_workspace_assets()
-    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-01"'
+    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-02"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
@@ -46,3 +46,23 @@ def test_tablet_refinements_do_not_add_fixed_or_sticky_overlays():
 
     assert "position: fixed" not in css
     assert "position: sticky" not in css
+
+def test_ipad_portrait_bill_filters_use_two_columns_and_full_width_apply_action():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="bill-filter-fold"' in html
+    assert "#bills-view .workspace-filter-fold .transaction-filters" in css
+    assert "#bills-view .workspace-filter-fold .transaction-filters > button" in css
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
+    assert "min-height: 44px" in css
+
+
+def test_single_option_bill_filters_use_one_clear_tablet_row():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="bill-payment-filter-fold"' in html
+    assert 'id="recurring-bill-include-inactive"' in html
+    assert "#bill-payments-view .workspace-filter-fold .transaction-filters" in css
+    assert "#recurring-bills-view > .transaction-filters" in css
+    assert "grid-template-columns: minmax(0, 1fr)" in css
+
