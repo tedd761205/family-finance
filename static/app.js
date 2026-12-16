@@ -300,14 +300,17 @@ async function loadFamilies(preloadedResult=null){
         return;
       }
       if (selectedFamilyId !== family.family_id) {
-        if (transactionFormHasUnsavedChanges() &&
-            !window.confirm("目前的收支表單有尚未儲存的內容。切換家庭會清除這些內容，確定要切換嗎？")) {
+        const hasTransactionDraft=transactionFormHasUnsavedChanges();
+        const hasFinancialDraft=financialFormDraftIsOpen();
+        if ((hasTransactionDraft||hasFinancialDraft) &&
+            !window.confirm("目前有尚未儲存的收支或帳務表單。切換家庭會清除這些內容，確定要切換嗎？")) {
           return;
         }
         // Never carry an open draft or edit target into another family's scope.
         if (!$("transaction-form-panel").classList.contains("hidden")) {
           resetTransactionForm();
         }
+        if(hasFinancialDraft)resetFinancialDraftsForFamilySwitch();
       }
       selectedFamilyId=family.family_id;
       updateWorkspaceFamilyLabel(families);
@@ -1544,6 +1547,32 @@ const financialFormSaveState = {
 
 function financialOperationInFlight() {
   return transactionSaveInFlight || Object.values(financialFormSaveState).some(Boolean);
+}
+
+function financialFormDraftIsOpen() {
+  return [
+    "account-form-panel",
+    "opening-form-panel",
+    "transfer-form-panel",
+    "credit-payment-form-panel",
+    "bill-payment-form-panel"
+  ].some(id=>$(id)&&!$(id).classList.contains("hidden"));
+}
+
+function resetFinancialDraftsForFamilySwitch() {
+  if(!$("account-form-panel").classList.contains("hidden"))resetAccountForm();
+  if(!$("opening-form-panel").classList.contains("hidden")) {
+    $("opening-form-panel").classList.add("hidden");
+    $("opening-form").classList.add("hidden");
+    openingBalanceAccount=null;
+  }
+  if(!$("transfer-form-panel").classList.contains("hidden"))resetTransferForm();
+  if(!$("credit-payment-form-panel").classList.contains("hidden"))resetCreditCardPaymentForm();
+  if(!$("bill-payment-form-panel").classList.contains("hidden"))resetBillPaymentForm();
+  if(!$("bill-payments-view").classList.contains("hidden")) {
+    $("bill-payments-view").classList.add("hidden");
+    activeBillForPayments=null;
+  }
 }
 
 function setFinancialFormSavingState(formId, buttonId, saving, savingText, idleText, externalControlIds=[]) {
