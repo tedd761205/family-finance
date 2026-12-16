@@ -378,3 +378,151 @@ def test_credit_card_payment_create_update_and_void_keep_both_balances_and_stay_
     assert detail.status_code == 200, detail.text
     assert len(detail.json()["transactions"]) == 2
     assert all(row["is_voided"] for row in detail.json()["transactions"])
+
+
+
+def test_account_report_endpoints_respect_own_account_and_transaction_scopes(
+    financial_identity_client,
+):
+    from app.database import engine
+    from app.models.family_member import FamilyMember
+    from app.models.member_role import MemberRole
+    from app.models.permission import Permission
+    from app.models.role import Role
+    from app.models.role_data_scope import RoleDataScope
+    from app.models.role_permission import RolePermission
+    from app.models.user import User
+
+    client = financial_identity_client
+    owner_headers, family_id = create_family(client)
+    other_member_account = create_account(
+        client, owner_headers, family_id, "其他成員的私人帳戶", "bank"
+    )
+    add_opening_balance(
+        client, owner_headers, family_id, other_member_account, "800.0000"
+    )
+
+    # Create a second family member whose role grants reports and write access,
+    # but limits both account and transaction data to records they created.
+    suffix = uuid4().hex
+    email = f"account-scope-{suffix}@example.com"
+    password = "Account-scope-test-password-123!"
+    registered = client.post("/auth/register", json={
+        "email": email,
+        "password": password,
+        "display_name": "本人範圍測試成員",
+    })
+    assert registered.status_code == 201, registered.text
+
+    permission_codes = {
+        "reports.view",
+        "accounts.create",
+        "transactions.create",
+    }
+    with Session(engine) as db:
+        member_user = db.query(User).filter(User.email == email).one()
+        family_member = FamilyMember(
+            family_id=family_id,
+            user_id=member_user.id,
+            status="active",
+        )
+        role = Role(
+            family_id=family_id,
+            name=f"本人資料範圍角色-{suffix[:8]}",
+            description="測試帳戶與交易 own 範圍",
+            is_system=False,
+            is_active=True,
+        )
+        db.add(family_member)
+        db.add(role)
+        db.flush()
+
+        permission_map = {
+            item.code: item
+            for item in db.query(Permission).filter(
+                Permission.code.in_(permission_codes)
+            ).all()
+        }
+        assert set(permission_map) == permission_codes
+        for code in permission_codes:
+            db.add(RolePermission(
+                role_id=role.id,
+                permission_id=permission_map[code].id,
+            ))
+
+        db.add_all([
+            RoleDataScope(
+                role_id=role.id,
+                family_id=family_id,
+                resource="accounts",
+                scope="own",
+            ),
+            RoleDataScope(
+                role_id=role.id,
+                family_id=family_id,
+                resource="transactions",
+                scope="own",
+            ),
+            MemberRole(
+                family_member_id=family_member.id,
+                role_id=role.id,
+                family_id=family_id,
+            ),
+        ])
+        db.commit()
+
+    login = client.post("/auth/login", json={
+        "email": email,
+        "password": password,
+    })
+    assert login.status_code == 200, login.text
+    own_headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    own_account = create_account(
+        client, own_headers, family_id, "本人可見帳戶", "bank"
+    )
+    add_opening_balance(
+        client, own_headers, family_id, own_account, "100.0000"
+    )
+
+    overview = client.get(
+        f"/reports/account-overview?family_id={family_id}",
+        headers=own_headers,
+    )
+    assert overview.status_code == 200, overview.text
+    overview_data = overview.json()
+    assert overview_data["account_count"] == 1
+    assert [item["account_id"] for item in overview_data["accounts"]] == [
+        own_account["id"]
+    ]
+    assert overview_data["accounts"][0]["account_name"] == "本人可見帳戶"
+    assert Decimal(str(
+        overview_data["currency_summaries"][0]["total_asset_balance"]
+    )) == Decimal("100.0000")
+
+    # An account owned by another family member must not be enumerable by
+    # the account-transaction report, even though the requester may view
+    # their own transactions within the family.
+    other_account_transactions = client.get(
+        f"/reports/account-transactions?family_id={family_id}"
+        f"&account_id={other_member_account['id']}",
+        headers=own_headers,
+    )
+    assert other_account_transactions.status_code == 404
+
+    own_account_transactions = client.get(
+        f"/reports/account-transactions?family_id={family_id}"
+        f"&account_id={own_account['id']}",
+        headers=own_headers,
+    )
+    assert own_account_transactions.status_code == 200, own_account_transactions.text
+    assert own_account_transactions.json()["total_count"] == 1
+
+    other_account_summary = client.get(
+        f"/reports/account-summary?family_id={family_id}"
+        f"&account_id={other_member_account['id']}",
+        headers=own_headers,
+    )
+    assert other_account_summary.status_code == 404
