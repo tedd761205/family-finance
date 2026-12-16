@@ -498,3 +498,382 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* iPad portrait refinements for family members, role assignment and audit history. */
+@media (min-width: 761px) and (max-width: 840px) {
+  #family-members-view,
+  #family-roles-view,
+  #audit-logs-view {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  #family-members-view .accounts-heading,
+  #family-roles-view .accounts-heading,
+  #audit-logs-view .accounts-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #family-members-view .accounts-heading .heading-actions,
+  #family-roles-view .accounts-heading .heading-actions,
+  #audit-logs-view .accounts-heading .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  #family-members-view .accounts-heading .heading-actions > button,
+  #family-roles-view .accounts-heading .heading-actions > button,
+  #audit-logs-view .accounts-heading .heading-actions > button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-members-view .member-invite-form {
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 205px);
+    gap: 12px;
+  }
+
+  #family-members-view #family-member-email,
+  #family-members-view #family-invite-url {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #family-members-view #family-member-invite-submit,
+  #family-members-view #copy-family-invite-link {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-members-view .family-member-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #family-members-view .family-member-identity {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  #family-members-view .family-member-identity strong,
+  #family-members-view .family-member-identity span {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #family-members-view .family-member-roles {
+    flex: 1 1 220px;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  #family-members-view .family-member-actions {
+    flex: 0 1 100%;
+    justify-content: flex-start;
+  }
+
+  #family-members-view .family-member-actions button {
+    min-height: 44px;
+  }
+
+  #family-members-view .family-invitation-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  #family-members-view .family-invitation-row > div {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  #family-members-view .family-invitation-row strong,
+  #family-members-view .family-invitation-row p {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #family-members-view .family-invitation-row button {
+    min-width: 112px;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-members-view .invite-link-panel {
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  #family-members-view .invite-link-panel .field {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  #family-members-view .invite-link-panel button {
+    min-height: 44px;
+  }
+
+  #family-roles-view > .section-heading {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  #family-roles-view > .section-heading > button {
+    min-height: 44px;
+  }
+
+  #family-roles-view .family-role-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #family-roles-view .family-role-card-top {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  #family-roles-view .family-role-card-top strong,
+  #family-roles-view .family-role-card-top p,
+  #family-roles-view .family-role-card-top span {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #family-roles-view .family-role-card .form-actions {
+    display: flex;
+    flex: 0 1 240px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  #family-roles-view .family-role-card .form-actions button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #family-roles-view #family-role-form > .field {
+    min-width: 0;
+  }
+
+  #family-roles-view #family-role-form input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #family-roles-view .role-permission-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #family-roles-view .role-permission-group {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #family-roles-view .role-permission-option {
+    min-height: 44px;
+    line-height: 1.45;
+  }
+
+  #family-roles-view .role-permission-option span,
+  #family-roles-view .role-permission-option small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #family-roles-view .role-permission-option input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+  }
+
+  #family-roles-view .role-scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  #family-roles-view .role-scope-field {
+    min-width: 0;
+  }
+
+  #family-roles-view .role-scope-field input,
+  #family-roles-view .role-scope-field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #family-roles-view .family-role-member-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 14px;
+  }
+
+  #family-roles-view .family-role-member-card > div:first-child {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  #family-roles-view .family-role-member-card > div:first-child strong,
+  #family-roles-view .family-role-member-card > div:first-child span {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #family-roles-view .family-role-member-controls {
+    align-items: center;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  #family-roles-view .family-role-member-controls select {
+    box-sizing: border-box;
+    flex: 1 1 320px;
+    width: 100%;
+    min-width: 0;
+    max-width: 480px;
+    min-height: 104px;
+    font-size: 16px;
+  }
+
+  #family-roles-view .family-role-member-controls button {
+    min-width: 112px;
+    min-height: 44px;
+  }
+
+  #audit-logs-view .audit-log-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    align-items: end;
+    padding: 13px;
+  }
+
+  #audit-logs-view .audit-log-filters .field {
+    min-width: 0;
+    margin: 0;
+  }
+
+  #audit-logs-view .audit-log-filters input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #audit-logs-view .audit-log-filters .form-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+  }
+
+  #audit-logs-view .audit-log-filters .form-actions button {
+    min-width: 112px;
+    min-height: 44px;
+  }
+
+  #audit-logs-view .accounts-summary {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  #audit-logs-view .accounts-summary > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #audit-logs-view .audit-log-card {
+    padding: 14px;
+  }
+
+  #audit-logs-view .audit-log-card-top {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  #audit-logs-view .audit-log-card-top > div {
+    flex: 1 1 400px;
+    min-width: 0;
+  }
+
+  #audit-logs-view .audit-log-card-top strong,
+  #audit-logs-view .audit-log-card-top p,
+  #audit-logs-view .audit-log-description {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #audit-logs-view .audit-log-time {
+    flex: 0 1 190px;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  #audit-logs-view .audit-log-values summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  #audit-logs-view .audit-log-value-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #audit-logs-view .audit-log-value-grid pre {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  #audit-logs-view .audit-log-pagination {
+    display: grid;
+    grid-template-columns: minmax(100px, 1fr) auto minmax(100px, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+
+  #audit-logs-view .audit-log-pagination button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #audit-logs-view .audit-log-pagination span {
+    min-width: 60px;
+    text-align: center;
+  }
+}
