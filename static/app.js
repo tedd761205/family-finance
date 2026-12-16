@@ -295,19 +295,22 @@ async function loadFamilies(preloadedResult=null){
     meta.textContent=family.currency+" · 家庭成員";
     card.append(title,meta);
     card.addEventListener("click",async()=>{
-      if (selectedFamilyId !== family.family_id && transactionSaveInFlight) {
-        notice("transaction-form-notice", "收支紀錄正在儲存，完成前不能切換家庭。", "error");
+      if (selectedFamilyId !== family.family_id && financialOperationInFlight()) {
+        notice("notice-app", "帳務資料正在儲存，完成前不能切換家庭。", "error");
         return;
       }
       if (selectedFamilyId !== family.family_id) {
-        if (transactionFormHasUnsavedChanges() &&
-            !window.confirm("目前的收支表單有尚未儲存的內容。切換家庭會清除這些內容，確定要切換嗎？")) {
+        const hasTransactionDraft=transactionFormHasUnsavedChanges();
+        const hasFinancialDraft=financialFormDraftIsOpen();
+        if ((hasTransactionDraft||hasFinancialDraft) &&
+            !window.confirm("目前有尚未儲存的收支或帳務表單。切換家庭會清除這些內容，確定要切換嗎？")) {
           return;
         }
         // Never carry an open draft or edit target into another family's scope.
         if (!$("transaction-form-panel").classList.contains("hidden")) {
           resetTransactionForm();
         }
+        if(hasFinancialDraft)resetFinancialDraftsForFamilySwitch();
       }
       selectedFamilyId=family.family_id;
       updateWorkspaceFamilyLabel(families);
@@ -346,23 +349,196 @@ async function loadFamilies(preloadedResult=null){
 function accountTypeLabel(type){return({bank:"銀行帳戶",time_deposit:"定期存款",cash:"現金",credit_card:"信用卡",e_wallet:"電子支付",other:"其他"})[type]||type;}
 function money(value,currency){const amount=Number(value||0);try{return new Intl.NumberFormat("zh-TW",{style:"currency",currency:currency||"TWD",minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);}catch{return amount.toFixed(2)+" "+(currency||"");}}
 function toggleCreditFields(){const isCard=$("account-type").value==="credit_card";$("credit-fields").classList.toggle("hidden",!isCard);if(!isCard)$("credit-fields").open=false;}
-function resetAccountForm(){editingAccountId=null;$("account-form").reset();$("account-form-title").textContent="新增帳戶";$("account-submit").textContent="新增帳戶";$("account-form-panel").classList.add("hidden");$("account-number-last4").value="";$("credit-fields").open=false;$("account-optional-fields").open=false;toggleCreditFields();}
+function resetAccountForm({afterSave=false}={}) {
+  if(financialFormSaveState.account&&!afterSave) {
+    notice("account-notice","帳戶資料正在儲存，完成前無法清除表單。","error");
+    return false;
+  }
+  editingAccountId=null;
+  $("account-form").reset();
+  $("account-form-title").textContent="新增帳戶";
+  $("account-submit").textContent="新增帳戶";
+  $("account-form-panel").classList.add("hidden");
+  $("account-number-last4").value="";
+  $("credit-fields").open=false;
+  $("account-optional-fields").open=false;
+  toggleCreditFields();
+  return true;
+}
 function accountPayload(){const isCard=$("account-type").value==="credit_card";return{name:$("account-name").value.trim(),account_type:$("account-type").value,currency_code:$("account-currency").value.trim().toUpperCase(),institution_name:$("account-institution").value.trim()||null,account_number_last4:$("account-number-last4").value.trim()||null,credit_limit:isCard&&$("credit-limit").value?$("credit-limit").value:null,statement_day:isCard&&$("statement-day").value?Number($("statement-day").value):null,payment_due_day:isCard&&$("payment-due-day").value?Number($("payment-due-day").value):null,note:$("account-note").value.trim()||null};}
-function startEditAccount(account){editingAccountId=account.id;$("account-form-title").textContent="修改帳戶";$("account-submit").textContent="儲存修改";$("account-name").value=account.name;$("account-type").value=account.account_type;$("account-currency").value=account.currency_code;$("account-institution").value=account.institution_name||"";$("account-number-last4").value=account.account_number_last4||"";$("credit-limit").value=account.credit_limit??"";$("statement-day").value=account.statement_day??"";$("payment-due-day").value=account.payment_due_day??"";$("account-note").value=account.note||"";toggleCreditFields();$("account-optional-fields").open=Boolean(account.account_number_last4||String(account.note||"").trim());$("credit-fields").open=account.account_type==="credit_card"&&Boolean(account.credit_limit!==null&&account.credit_limit!==undefined||account.statement_day||account.payment_due_day);$("account-form-panel").classList.remove("hidden");$("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});}
-function renderAccounts(){const list=$("accounts-list");list.replaceChildren();$("accounts-count").textContent=accounts.length+" 個帳戶";if(!accounts.length){$("accounts-empty").classList.remove("hidden");return;}$("accounts-empty").classList.add("hidden");for(const account of accounts){const balance=accountBalances.get(account.id);const card=document.createElement("article");card.className="account-card";const top=document.createElement("div");top.className="account-card-top";const titleWrap=document.createElement("div");const title=document.createElement("h3");title.textContent=account.name;const meta=document.createElement("p");meta.className="muted";meta.textContent=accountTypeLabel(account.account_type)+" · "+account.currency_code+(account.institution_name?" · "+account.institution_name:"");titleWrap.append(title,meta);const amount=document.createElement("strong");amount.className="account-balance";amount.textContent=balance?money(balance.balance,account.currency_code):"餘額暫不可用";const amountLabel=document.createElement("span");amountLabel.className="tiny muted balance-label";amountLabel.textContent=account.account_type==="credit_card"?"目前欠款":"目前餘額";const amountWrap=document.createElement("div");amountWrap.className="balance-wrap";amountWrap.append(amountLabel,amount);top.append(titleWrap,amountWrap);card.append(top);if(account.account_number_last4){const last4=document.createElement("p");last4.className="account-detail";last4.textContent="帳號末四碼：•••• "+account.account_number_last4;card.append(last4);}if(account.account_type==="credit_card"&&(account.credit_limit!==null||account.statement_day||account.payment_due_day)){const extra=document.createElement("p");extra.className="account-detail";extra.textContent=["額度 "+(account.credit_limit?money(account.credit_limit,account.currency_code):"未設定"),account.statement_day?"結帳日 "+account.statement_day+" 日":"",account.payment_due_day?"繳款日 "+account.payment_due_day+" 日":""].filter(Boolean).join(" · ");card.append(extra);}const actions=document.createElement("div");actions.className="account-actions";const edit=document.createElement("button");edit.type="button";edit.className="secondary small";edit.textContent="修改";edit.addEventListener("click",()=>startEditAccount(account));const opening=document.createElement("button");opening.type="button";opening.className="secondary small";opening.textContent="設定期初餘額";opening.addEventListener("click",()=>openOpeningBalance(account));const voidButton=document.createElement("button");voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";voidButton.addEventListener("click",()=>voidAccount(account));actions.append(edit,opening,voidButton);card.append(actions);list.append(card);}}
-async function loadAccounts(){if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理帳戶。","error");return;}clearNotice("account-notice");$("accounts-list").replaceChildren();$("accounts-loading").classList.remove("hidden");try{const [accountResult,balanceResult]=await Promise.all([api("/accounts?family_id="+selectedFamilyId),api("/accounts/balances?family_id="+selectedFamilyId).catch(error=>({__error:error}))]);accounts=accountResult.accounts||[];accountBalances=new Map();if(balanceResult.__error){notice("account-notice","帳戶清單已載入，但餘額讀取失敗："+balanceResult.__error.message,"error");}else{for(const item of balanceResult.balances||[]){accountBalances.set(item.account_id,item);}}renderAccounts();}catch(error){notice("account-notice","帳戶清單載入失敗："+error.message,"error");}finally{$("accounts-loading").classList.add("hidden");}}
+function startEditAccount(account) {
+  if(financialOperationInFlight()) {
+    notice("account-notice","另一筆帳務操作正在處理，請完成後再修改帳戶。","error");
+    return;
+  }
+  editingAccountId=account.id;
+  $("account-form-title").textContent="修改帳戶";
+  $("account-submit").textContent="儲存修改";
+  $("account-name").value=account.name;
+  $("account-type").value=account.account_type;
+  $("account-currency").value=account.currency_code;
+  $("account-institution").value=account.institution_name||"";
+  $("account-number-last4").value=account.account_number_last4||"";
+  $("credit-limit").value=account.credit_limit??"";
+  $("statement-day").value=account.statement_day??"";
+  $("payment-due-day").value=account.payment_due_day??"";
+  $("account-note").value=account.note||"";
+  toggleCreditFields();
+  $("account-optional-fields").open=Boolean(account.account_number_last4||String(account.note||"").trim());
+  $("credit-fields").open=account.account_type==="credit_card"&&Boolean(account.credit_limit!==null&&account.credit_limit!==undefined||account.statement_day||account.payment_due_day);
+  $("account-form-panel").classList.remove("hidden");
+  $("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderAccounts(){const list=$("accounts-list");list.replaceChildren();$("accounts-count").textContent=accounts.length+" 個帳戶";if(!accounts.length){$("accounts-empty").classList.remove("hidden");return;}$("accounts-empty").classList.add("hidden");for(const account of accounts){const balance=accountBalances.get(account.id);const card=document.createElement("article");card.className="account-card";const top=document.createElement("div");top.className="account-card-top";const titleWrap=document.createElement("div");const title=document.createElement("h3");title.textContent=account.name;const meta=document.createElement("p");meta.className="muted";meta.textContent=accountTypeLabel(account.account_type)+" · "+account.currency_code+(account.institution_name?" · "+account.institution_name:"");titleWrap.append(title,meta);const amount=document.createElement("strong");amount.className="account-balance";amount.textContent=balance?money(balance.balance,account.currency_code):"餘額暫不可用";const amountLabel=document.createElement("span");amountLabel.className="tiny muted balance-label";amountLabel.textContent=account.account_type==="credit_card"?"目前欠款":"目前餘額";const amountWrap=document.createElement("div");amountWrap.className="balance-wrap";amountWrap.append(amountLabel,amount);top.append(titleWrap,amountWrap);card.append(top);if(account.account_number_last4){const last4=document.createElement("p");last4.className="account-detail";last4.textContent="帳號末四碼：•••• "+account.account_number_last4;card.append(last4);}if(account.account_type==="credit_card"&&(account.credit_limit!==null||account.statement_day||account.payment_due_day)){const extra=document.createElement("p");extra.className="account-detail";extra.textContent=["額度 "+(account.credit_limit?money(account.credit_limit,account.currency_code):"未設定"),account.statement_day?"結帳日 "+account.statement_day+" 日":"",account.payment_due_day?"繳款日 "+account.payment_due_day+" 日":""].filter(Boolean).join(" · ");card.append(extra);}const actions=document.createElement("div");actions.className="account-actions";const edit=document.createElement("button");edit.type="button";edit.className="secondary small";edit.textContent="修改";edit.addEventListener("click",()=>startEditAccount(account));const opening=document.createElement("button");opening.type="button";opening.className="secondary small";opening.textContent="設定期初餘額";opening.addEventListener("click",()=>openOpeningBalance(account));const voidButton=document.createElement("button");voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";voidButton.addEventListener("click",()=>voidAccount(account,voidButton));actions.append(edit,opening,voidButton);card.append(actions);list.append(card);}}
+async function loadAccounts() {
+  if(!selectedFamilyId) {
+    notice("notice-app","請先建立或選擇家庭，再管理帳戶。","error");
+    return false;
+  }
+  clearNotice("account-notice");
+  $("accounts-list").replaceChildren();
+  $("accounts-loading").classList.remove("hidden");
+  try {
+    const [accountResult,balanceResult]=await Promise.all([
+      api("/accounts?family_id="+selectedFamilyId),
+      api("/accounts/balances?family_id="+selectedFamilyId).catch(error=>({__error:error}))
+    ]);
+    accounts=accountResult.accounts||[];
+    accountBalances=new Map();
+    if(balanceResult.__error) {
+      notice("account-notice","帳戶清單已載入，但餘額讀取失敗："+balanceResult.__error.message,"error");
+    } else {
+      for(const item of balanceResult.balances||[])accountBalances.set(item.account_id,item);
+    }
+    renderAccounts();
+    return !balanceResult.__error;
+  } catch(error) {
+    notice("account-notice","帳戶清單載入失敗："+error.message,"error");
+    return false;
+  } finally {
+    $("accounts-loading").classList.add("hidden");
+  }
+}
 function showAccounts(){if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再管理帳戶。","error");return;}$("accounts-view").classList.remove("hidden");$("accounts-view").scrollIntoView({behavior:"smooth",block:"start"});loadAccounts();}
 $("open-accounts").addEventListener("click",showAccounts);
-$("close-accounts").addEventListener("click",()=>{$("accounts-view").classList.add("hidden");resetAccountForm();$("opening-form-panel").classList.add("hidden");});
+$("close-accounts").addEventListener("click",()=>{if(financialFormSaveState.account||financialFormSaveState.openingBalance){notice("account-notice","帳戶資料正在儲存，完成前無法收起此頁。","error");return;}$("accounts-view").classList.add("hidden");resetAccountForm();$("opening-form-panel").classList.add("hidden");});
 $("account-type").addEventListener("change",toggleCreditFields);
-$("add-account-button").addEventListener("click",()=>{resetAccountForm();$("account-form-panel").classList.remove("hidden");$("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});});
+$("add-account-button").addEventListener("click",()=>{if(financialOperationInFlight()){notice("account-notice","另一筆帳務操作正在處理，請完成後再新增帳戶。","error");return;}resetAccountForm();$("account-form-panel").classList.remove("hidden");$("account-form-panel").scrollIntoView({behavior:"smooth",block:"start"});});
 $("account-cancel").addEventListener("click",resetAccountForm);
-$("account-form").addEventListener("submit",async(event)=>{event.preventDefault();const button=$("account-submit");button.disabled=true;clearNotice("account-notice");try{const payload=accountPayload();const isEditing=Boolean(editingAccountId);const successMessage=isEditing?"帳戶資料已更新。":"帳戶已新增。";if(isEditing){await api("/accounts/"+editingAccountId+"?family_id="+selectedFamilyId,{method:"PATCH",body:JSON.stringify(payload)});}else{await api("/accounts?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});}resetAccountForm();await loadAccounts();notice("account-notice",successMessage,"success");}catch(error){notice("account-notice",error.message,"error");}finally{button.disabled=false;}});
-async function voidAccount(account){if(!window.confirm("確定要作廢「"+account.name+"」？作廢後不會刪除歷史紀錄。"))return;try{await api("/accounts/"+account.id+"?family_id="+selectedFamilyId,{method:"DELETE"});await loadAccounts();notice("account-notice","帳戶已作廢，歷史資料仍會保留。","success");}catch(error){notice("account-notice",error.message,"error");}}
+$("account-form").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  if(financialOperationInFlight()) {
+    notice("account-notice","目前有一筆帳務操作正在儲存，請勿重複送出。","error");
+    return;
+  }
+  financialFormSaveState.account=true;
+  setFinancialFormSavingState("account-form","account-submit",true,editingAccountId?"修改儲存中…":"新增儲存中…",null,["close-accounts","add-account-button"]);
+  clearNotice("account-notice");
+  try {
+    const payload=accountPayload();
+    const isEditing=Boolean(editingAccountId);
+    const successMessage=isEditing?"帳戶資料已更新。":"帳戶已新增。";
+    if(isEditing) {
+      await api("/accounts/"+editingAccountId+"?family_id="+selectedFamilyId,{method:"PATCH",body:JSON.stringify(payload)});
+    } else {
+      await api("/accounts?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
+    }
+    resetAccountForm({afterSave:true});
+    const refreshed=await loadAccounts();
+    notice("account-notice",refreshed?successMessage:"資料已儲存，但帳戶清單或餘額更新失敗，請重新整理。",refreshed?"success":"error");
+  } catch(error) {
+    notice("account-notice",error.message,"error");
+  } finally {
+    financialFormSaveState.account=false;
+    setFinancialFormSavingState("account-form","account-submit",false,null,editingAccountId?"儲存修改":"新增帳戶",["close-accounts","add-account-button"]);
+  }
+});
+async function voidAccount(account,button) {
+  if(financialOperationInFlight()) {
+    notice("account-notice","另一筆帳務操作正在處理，請完成後再作廢帳戶。","error");
+    return;
+  }
+  if(!window.confirm("確定要作廢「"+account.name+"」？作廢後不會刪除歷史紀錄。"))return;
+  financialFormSaveState.account=true;
+  setFinancialActionButtonBusyState(button,true,"作廢中…");
+  try {
+    await api("/accounts/"+account.id+"?family_id="+selectedFamilyId,{method:"DELETE"});
+    const refreshed=await loadAccounts();
+    notice("account-notice",refreshed?"帳戶已作廢，歷史資料仍會保留。":"帳戶已作廢，但帳戶清單或餘額更新失敗，請重新整理。",refreshed?"success":"error");
+  } catch(error) {
+    notice("account-notice",error.message,"error");
+  } finally {
+    financialFormSaveState.account=false;
+    setFinancialActionButtonBusyState(button,false);
+  }
+}
 function localDateString(){const now=new Date();return now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");}
-async function openOpeningBalance(account){openingBalanceAccount=account;$("opening-account-name").textContent=account.name;$("opening-amount-label").textContent=account.account_type==="credit_card"?"期初欠款金額":"期初餘額";$("opening-amount").value="";$("opening-date").value=localDateString();$("opening-form-panel").classList.remove("hidden");$("opening-status").textContent="正在確認是否已有有效期初餘額…";$("opening-form").classList.add("hidden");$("opening-form-panel").scrollIntoView({behavior:"smooth",block:"start"});try{const result=await api("/transactions?family_id="+selectedFamilyId+"&account_id="+account.id+"&transaction_type=opening_balance&include_voided=true&limit=200");const active=(result.transactions||[]).filter(item=>!item.is_voided);if(active.length){$("opening-status").textContent="此帳戶已有有效期初餘額："+money(active[0].amount,account.currency_code)+"。依系統規則，每個帳戶只能有一筆有效期初餘額。";}else{$("opening-status").textContent=(result.transactions||[]).length?"先前期初餘額已作廢，可重新設定一筆有效期初餘額。":"尚未設定期初餘額。";$("opening-form").classList.remove("hidden");}}catch(error){$("opening-status").textContent="無法確認期初餘額狀態："+error.message;}}
-$("opening-cancel").addEventListener("click",()=>{$("opening-form-panel").classList.add("hidden");openingBalanceAccount=null;});
-$("opening-form").addEventListener("submit",async(event)=>{event.preventDefault();if(!openingBalanceAccount)return;const button=$("opening-submit");button.disabled=true;try{const amount=$("opening-amount").value;if(!(Number(amount)>0))throw new Error("金額必須大於 0。");await api("/transactions?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify({account_id:openingBalanceAccount.id,transaction_type:"opening_balance",amount:amount,currency_code:openingBalanceAccount.currency_code,transaction_date:$("opening-date").value+"T00:00:00+08:00",description:"期初餘額"})});$("opening-form-panel").classList.add("hidden");openingBalanceAccount=null;await loadAccounts();notice("account-notice","期初餘額已設定。","success");}catch(error){$("opening-status").textContent=error.message;}finally{button.disabled=false;}});
+async function openOpeningBalance(account) {
+  if(financialOperationInFlight()) {
+    notice("account-notice","另一筆帳務操作正在處理，請完成後再設定期初餘額。","error");
+    return;
+  }
+  openingBalanceAccount=account;
+  $("opening-account-name").textContent=account.name;
+  $("opening-amount-label").textContent=account.account_type==="credit_card"?"期初欠款金額":"期初餘額";
+  $("opening-amount").value="";
+  $("opening-date").value=localDateString();
+  $("opening-form-panel").classList.remove("hidden");
+  $("opening-status").textContent="正在確認是否已有有效期初餘額…";
+  $("opening-form").classList.add("hidden");
+  $("opening-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  try {
+    const result=await api("/transactions?family_id="+selectedFamilyId+"&account_id="+account.id+"&transaction_type=opening_balance&include_voided=true&limit=200");
+    const active=(result.transactions||[]).filter(item=>!item.is_voided);
+    if(active.length) {
+      $("opening-status").textContent="此帳戶已有有效期初餘額："+money(active[0].amount,account.currency_code)+"。依系統規則，每個帳戶只能有一筆有效期初餘額。";
+    } else {
+      $("opening-status").textContent=(result.transactions||[]).length?"先前期初餘額已作廢，可重新設定一筆有效期初餘額。":"尚未設定期初餘額。";
+      $("opening-form").classList.remove("hidden");
+    }
+  } catch(error) {
+    $("opening-status").textContent="無法確認期初餘額狀態："+error.message;
+  }
+}
+$("opening-cancel").addEventListener("click",()=>{
+  if(financialFormSaveState.openingBalance) {
+    notice("account-notice","期初餘額正在儲存，完成前無法取消。","error");
+    return;
+  }
+  $("opening-form-panel").classList.add("hidden");
+  openingBalanceAccount=null;
+});
+$("opening-form").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  if(!openingBalanceAccount)return;
+  if(financialOperationInFlight()) {
+    $("opening-status").textContent="目前有一筆帳務操作正在儲存，請勿重複送出。";
+    return;
+  }
+  financialFormSaveState.openingBalance=true;
+  setFinancialFormSavingState("opening-form","opening-submit",true,"正在設定…",null,["close-accounts","add-account-button"]);
+  try {
+    const amount=$("opening-amount").value;
+    if(!(Number(amount)>0))throw new Error("金額必須大於 0。");
+    await api("/transactions?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify({
+      account_id:openingBalanceAccount.id,
+      transaction_type:"opening_balance",
+      amount:amount,
+      currency_code:openingBalanceAccount.currency_code,
+      transaction_date:$("opening-date").value+"T00:00:00+08:00",
+      description:"期初餘額"
+    })});
+    $("opening-form-panel").classList.add("hidden");
+    openingBalanceAccount=null;
+    const refreshed=await loadAccounts();
+    notice("account-notice",refreshed?"期初餘額已設定。":"期初餘額已設定，但帳戶清單或餘額更新失敗，請重新整理。",refreshed?"success":"error");
+  } catch(error) {
+    $("opening-status").textContent=error.message;
+  } finally {
+    financialFormSaveState.openingBalance=false;
+    setFinancialFormSavingState("opening-form","opening-submit",false,null,"確認設定",["close-accounts","add-account-button"]);
+  }
+});
 $("login-tab").addEventListener("click",()=>setMode("login"));$("register-tab").addEventListener("click",()=>setMode("register"));
 $("auth-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice");const button=$("submit-auth");button.disabled=true;try{const payload={email:$("email").value.trim(),password:$("password").value};let result;if(mode==="login"){result=await api("/auth/login",{method:"POST",body:JSON.stringify(payload)});}else{payload.display_name=$("display-name").value.trim();await api("/auth/register",{method:"POST",body:JSON.stringify(payload)});result=await api("/auth/login",{method:"POST",body:JSON.stringify({email:payload.email,password:payload.password})});}storeToken(result.access_token);$("auth-form").reset();await loadApp();}catch(error){notice("notice",error.message,"error");}finally{button.disabled=false;}});
 $("create-family-form").addEventListener("submit",async(event)=>{event.preventDefault();clearNotice("notice-app");const button=event.submitter;button.disabled=true;try{const result=await api("/families",{method:"POST",body:JSON.stringify({name:$("family-name").value.trim(),currency:$("family-currency").value})});$("family-name").value="";selectedFamilyId=result.family_id;await loadFamilies();notice("notice-app","家庭「"+result.family_name+"」已建立，建立者已設定為家庭管理員。","success");}catch(error){notice("notice-app",error.message,"error");}finally{button.disabled=false;}});
@@ -1361,6 +1537,98 @@ function chooseTransactionType(type) {
 let transactionFormTouched = false;
 let transactionSaveInFlight = false;
 
+const financialFormSaveState = {
+  account: false,
+  openingBalance: false,
+  transfer: false,
+  creditCardPayment: false,
+  billPayment: false
+};
+
+function financialOperationInFlight() {
+  return transactionSaveInFlight || Object.values(financialFormSaveState).some(Boolean);
+}
+
+function financialFormDraftIsOpen() {
+  return [
+    "account-form-panel",
+    "opening-form-panel",
+    "transfer-form-panel",
+    "credit-payment-form-panel",
+    "bill-payment-form-panel"
+  ].some(id=>$(id)&&!$(id).classList.contains("hidden"));
+}
+
+function resetFinancialDraftsForFamilySwitch() {
+  if(!$("account-form-panel").classList.contains("hidden"))resetAccountForm();
+  if(!$("opening-form-panel").classList.contains("hidden")) {
+    $("opening-form-panel").classList.add("hidden");
+    $("opening-form").classList.add("hidden");
+    openingBalanceAccount=null;
+  }
+  if(!$("transfer-form-panel").classList.contains("hidden"))resetTransferForm();
+  if(!$("credit-payment-form-panel").classList.contains("hidden"))resetCreditCardPaymentForm();
+  if(!$("bill-payment-form-panel").classList.contains("hidden"))resetBillPaymentForm();
+  if(!$("bill-payments-view").classList.contains("hidden")) {
+    $("bill-payments-view").classList.add("hidden");
+    activeBillForPayments=null;
+  }
+}
+
+function setFinancialFormSavingState(formId, buttonId, saving, savingText, idleText, externalControlIds=[]) {
+  const form=$(formId);
+  if(!form)return;
+  form.setAttribute("aria-busy",String(saving));
+  const controls=new Set([
+    ...form.querySelectorAll("input, select, textarea, button"),
+    ...externalControlIds.map(id=>$(id)).filter(Boolean)
+  ]);
+  controls.forEach(control=>{
+    if(saving) {
+      if(control.dataset.financialSaveDisabled===undefined) control.dataset.financialSaveDisabled=String(control.disabled);
+      control.disabled=true;
+      return;
+    }
+    const previous=control.dataset.financialSaveDisabled;
+    if(previous!==undefined) {
+      control.disabled=previous==="true";
+      delete control.dataset.financialSaveDisabled;
+    }
+  });
+  const button=$(buttonId);
+  if(button) {
+    if(saving) {
+      if(button.dataset.financialSaveLabel===undefined) button.dataset.financialSaveLabel=button.textContent;
+      button.textContent=savingText;
+    } else {
+      const previous=button.dataset.financialSaveLabel;
+      button.textContent=idleText||previous||button.textContent;
+      delete button.dataset.financialSaveLabel;
+    }
+  }
+}
+
+function setFinancialActionButtonBusyState(button, saving, savingText="處理中…") {
+  if(!button)return;
+  if(saving) {
+    if(button.dataset.financialActionDisabled===undefined) button.dataset.financialActionDisabled=String(button.disabled);
+    if(button.dataset.financialActionLabel===undefined) button.dataset.financialActionLabel=button.textContent;
+    button.disabled=true;
+    button.textContent=savingText;
+    return;
+  }
+  const previousDisabled=button.dataset.financialActionDisabled;
+  if(previousDisabled!==undefined) {
+    button.disabled=previousDisabled==="true";
+    delete button.dataset.financialActionDisabled;
+  }
+  const previousLabel=button.dataset.financialActionLabel;
+  if(previousLabel!==undefined) {
+    button.textContent=previousLabel;
+    delete button.dataset.financialActionLabel;
+  }
+}
+
 function setTransactionFormSavingState(saving) {
   const form = $("transaction-form");
   if (!form) return;
@@ -1731,6 +1999,10 @@ $("transaction-form").addEventListener("submit",async(event)=>{
     notice("transaction-form-notice", "收支紀錄正在儲存，請勿重複送出。", "error");
     return;
   }
+  if (Object.values(financialFormSaveState).some(Boolean)) {
+    notice("transaction-form-notice", "另一筆帳務操作正在儲存，請完成後再送出。", "error");
+    return;
+  }
   transactionSaveInFlight = true;
   setTransactionFormSavingState(true);
   clearNotice("transaction-notice");
@@ -1971,7 +2243,7 @@ function renderTransfers() {
       edit.addEventListener("click",()=>startEditTransfer(item));
       const voidButton=document.createElement("button");
       voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
-      voidButton.addEventListener("click",()=>voidTransfer(item));
+      voidButton.addEventListener("click",()=>voidTransfer(item,voidButton));
       actions.append(edit,voidButton);
       card.append(actions);
     }
@@ -2009,7 +2281,11 @@ async function showTransfers() {
   }
 }
 
-function resetTransferForm() {
+function resetTransferForm({afterSave=false}={}) {
+  if(financialFormSaveState.transfer&&!afterSave) {
+    notice("transfer-notice","轉帳正在儲存，完成前無法清除表單。","error");
+    return false;
+  }
   editingTransferId=null;
   $("transfer-form").reset();
   $("transfer-form-title").textContent="新增轉帳";
@@ -2018,9 +2294,14 @@ function resetTransferForm() {
   $("transfer-fee-amount").value="0";
   $("transfer-form-panel").classList.add("hidden");
   populateTransferAccountSelects();
+  return true;
 }
 
 function startEditTransfer(item) {
+  if(financialOperationInFlight()) {
+    notice("transfer-notice","另一筆帳務操作正在處理，請完成後再修改轉帳。","error");
+    return;
+  }
   editingTransferId=item.id;
   $("transfer-form-title").textContent="修改轉帳";
   $("transfer-submit").textContent="儲存修改";
@@ -2040,12 +2321,23 @@ function startEditTransfer(item) {
 
 $("open-transfers").addEventListener("click",showTransfers);
 $("close-transfers").addEventListener("click",()=>{
+  if(financialFormSaveState.transfer) {
+    notice("transfer-notice","轉帳正在處理，完成前無法收起此頁。","error");
+    return;
+  }
   $("transfers-view").classList.add("hidden");
   resetTransferForm();
 });
 $("add-transfer-button").addEventListener("click",()=>{
+  if(financialOperationInFlight()) {
+    notice("transfer-notice","另一筆帳務操作正在處理，請完成後再新增轉帳。","error");
+    return;
+  }
   resetTransferForm();
-  if(transferEligibleAccounts().length<2){notice("transfer-notice","請先建立至少兩個啟用中的同幣別帳戶。","error");return;}
+  if(transferEligibleAccounts().length<2) {
+    notice("transfer-notice","請先建立至少兩個啟用中的同幣別帳戶。","error");
+    return;
+  }
   $("transfer-form-panel").classList.remove("hidden");
   $("transfer-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
 });
@@ -2062,9 +2354,14 @@ $("transfer-filter-account").addEventListener("change",loadTransfers);
 $("transfer-include-voided").addEventListener("change",loadTransfers);
 $("transfer-form").addEventListener("submit",async(event)=>{
   event.preventDefault();
-  const button=$("transfer-submit");
-  button.disabled=true;
+  if(financialOperationInFlight()) {
+    notice("transfer-notice","目前有一筆帳務操作正在儲存，請勿重複送出。","error");
+    return;
+  }
+  financialFormSaveState.transfer=true;
+  setFinancialFormSavingState("transfer-form","transfer-submit",true,editingTransferId?"修改儲存中…":"新增儲存中…",null,["close-transfers","add-transfer-button"]);
   clearNotice("transfer-notice");
+  const wasEditing=Boolean(editingTransferId);
   try {
     const from=transferAccounts.find(account=>account.id===Number($("transfer-from-account").value));
     const to=transferAccounts.find(account=>account.id===Number($("transfer-to-account").value));
@@ -2087,29 +2384,43 @@ $("transfer-form").addEventListener("submit",async(event)=>{
       fee_account_id:fee>0?Number(feeAccountId):null,
       note:$("transfer-note").value.trim()||null
     };
-    const wasEditing=Boolean(editingTransferId);
-    if(wasEditing)await api("/transfers/"+editingTransferId+"?family_id="+selectedFamilyId,{method:"PATCH",body:JSON.stringify(payload)});
-    else await api("/transfers?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
-    resetTransferForm();
-    const refreshed=await loadTransfers();
-    await loadAccounts();
-    notice("transfer-notice",refreshed?(wasEditing?"轉帳紀錄已更新，兩端交易明細已同步。":"轉帳已新增，兩端交易明細已建立。"):"資料已儲存，但轉帳清單重新載入失敗，請重新整理。",refreshed?"success":"error");
+    if(wasEditing) {
+      await api("/transfers/"+editingTransferId+"?family_id="+selectedFamilyId,{method:"PATCH",body:JSON.stringify(payload)});
+    } else {
+      await api("/transfers?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
+    }
+    resetTransferForm({afterSave:true});
+    const transferRefreshed=await loadTransfers();
+    const accountsRefreshed=await loadAccounts();
+    const refreshed=transferRefreshed&&accountsRefreshed;
+    notice("transfer-notice",refreshed?(wasEditing?"轉帳紀錄已更新，兩端交易明細已同步。":"轉帳已新增，兩端交易明細已建立。"):"資料已儲存，但轉帳或帳戶清單更新失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
     notice("transfer-notice",error.message,"error");
   } finally {
-    button.disabled=false;
+    financialFormSaveState.transfer=false;
+    setFinancialFormSavingState("transfer-form","transfer-submit",false,null,editingTransferId?"儲存修改":"新增轉帳",["close-transfers","add-transfer-button"]);
   }
 });
 
-async function voidTransfer(item) {
+async function voidTransfer(item,button) {
+  if(financialOperationInFlight()) {
+    notice("transfer-notice","另一筆帳務操作正在處理，請完成後再作廢轉帳。","error");
+    return;
+  }
   if(!window.confirm("確定要作廢這筆帳戶轉帳？系統會一併作廢轉出、轉入及手續費交易，並保留歷史資料。"))return;
+  financialFormSaveState.transfer=true;
+  setFinancialActionButtonBusyState(button,true,"作廢中…");
   try {
     await api("/transfers/"+item.id+"?family_id="+selectedFamilyId,{method:"DELETE"});
-    const refreshed=await loadTransfers();
-    await loadAccounts();
-    notice("transfer-notice",refreshed?"轉帳及相關交易已作廢，歷史資料仍會保留。":"已完成作廢，但轉帳清單重新載入失敗，請重新整理。",refreshed?"success":"error");
+    const transferRefreshed=await loadTransfers();
+    const accountsRefreshed=await loadAccounts();
+    const refreshed=transferRefreshed&&accountsRefreshed;
+    notice("transfer-notice",refreshed?"轉帳及相關交易已作廢，歷史資料仍會保留。":"已完成作廢，但轉帳或帳戶清單更新失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
     notice("transfer-notice",error.message,"error");
+  } finally {
+    financialFormSaveState.transfer=false;
+    setFinancialActionButtonBusyState(button,false);
   }
 }
 
@@ -2230,7 +2541,7 @@ function renderCreditCardPayments() {
       edit.addEventListener("click",()=>startEditCreditCardPayment(item));
       const voidButton=document.createElement("button");
       voidButton.type="button";voidButton.className="danger small";voidButton.textContent="作廢";
-      voidButton.addEventListener("click",()=>voidCreditCardPayment(item));
+      voidButton.addEventListener("click",()=>voidCreditCardPayment(item,voidButton));
       actions.append(edit,voidButton);
       card.append(actions);
     }
@@ -2268,7 +2579,11 @@ async function showCreditCardPayments() {
   }
 }
 
-function resetCreditCardPaymentForm() {
+function resetCreditCardPaymentForm({afterSave=false}={}) {
+  if(financialFormSaveState.creditCardPayment&&!afterSave) {
+    notice("credit-payment-notice","信用卡繳款正在儲存，完成前無法清除表單。","error");
+    return false;
+  }
   editingCreditCardPaymentId=null;
   $("credit-payment-form").reset();
   $("credit-payment-optional-fields").open=false;
@@ -2279,9 +2594,14 @@ function resetCreditCardPaymentForm() {
   $("credit-payment-date").value=localDateString();
   $("credit-payment-form-panel").classList.add("hidden");
   populateCreditCardPaymentAccounts();
+  return true;
 }
 
 function startEditCreditCardPayment(item) {
+  if(financialOperationInFlight()) {
+    notice("credit-payment-notice","另一筆帳務操作正在處理，請完成後再修改繳款。","error");
+    return;
+  }
   editingCreditCardPaymentId=item.id;
   $("credit-payment-form-title").textContent="修改信用卡繳款";
   $("credit-payment-submit").textContent="儲存修改";
@@ -2301,10 +2621,18 @@ function startEditCreditCardPayment(item) {
 
 $("open-credit-card-payments").addEventListener("click",showCreditCardPayments);
 $("close-credit-card-payments").addEventListener("click",()=>{
+  if(financialFormSaveState.creditCardPayment) {
+    notice("credit-payment-notice","信用卡繳款正在處理，完成前無法收起此頁。","error");
+    return;
+  }
   $("credit-card-payments-view").classList.add("hidden");
   resetCreditCardPaymentForm();
 });
 $("add-credit-payment-button").addEventListener("click",()=>{
+  if(financialOperationInFlight()) {
+    notice("credit-payment-notice","另一筆帳務操作正在處理，請完成後再新增信用卡繳款。","error");
+    return;
+  }
   resetCreditCardPaymentForm();
   if(!paymentSourceAccounts().length||!paymentCardAccounts().length) {
     notice("credit-payment-notice","請先建立至少一個銀行／現金／電子支付帳戶及一個信用卡帳戶。","error");
@@ -2321,16 +2649,20 @@ $("credit-payment-filter-account").addEventListener("change",loadCreditCardPayme
 $("credit-payment-include-voided").addEventListener("change",loadCreditCardPayments);
 $("credit-payment-form").addEventListener("submit",async(event)=>{
   event.preventDefault();
-  const button=$("credit-payment-submit");
-  button.disabled=true;
+  if(financialOperationInFlight()) {
+    notice("credit-payment-notice","目前有一筆帳務操作正在儲存，請勿重複送出。","error");
+    return;
+  }
+  financialFormSaveState.creditCardPayment=true;
+  setFinancialFormSavingState("credit-payment-form","credit-payment-submit",true,editingCreditCardPaymentId?"修改儲存中…":"新增繳款中…",null,["close-credit-card-payments","add-credit-payment-button"]);
   clearNotice("credit-payment-notice");
+  const wasEditing=Boolean(editingCreditCardPaymentId);
   try {
     const source=creditCardPaymentAccounts.find(account=>account.id===Number($("credit-payment-source").value));
     const card=creditCardPaymentAccounts.find(account=>account.id===Number($("credit-payment-card").value));
     if(!source||!card)throw new Error("請選擇有效的扣款帳戶及信用卡帳戶。");
     if(source.id===card.id)throw new Error("扣款帳戶不可與信用卡帳戶相同。");
     if(source.currency_code!==card.currency_code)throw new Error("扣款帳戶與信用卡帳戶幣別必須相同。");
-    const wasEditing=Boolean(editingCreditCardPaymentId);
     const payload={
       amount:$("credit-payment-amount").value,
       payment_date:paymentDateTime($("credit-payment-date").value),
@@ -2345,26 +2677,40 @@ $("credit-payment-form").addEventListener("submit",async(event)=>{
       payload.currency_code=source.currency_code;
       await api("/credit-card-payments?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
     }
-    resetCreditCardPaymentForm();
-    const refreshed=await loadCreditCardPayments();
-    await loadAccounts();
-    notice("credit-payment-notice",refreshed?(wasEditing?"信用卡繳款已更新，來源帳戶與信用卡交易明細已同步。":"信用卡繳款已新增，系統已同步兩端帳戶交易。"):"資料已儲存，但清單重新載入失敗，請重新整理。",refreshed?"success":"error");
+    // Restore the original edit-mode selector state before reset re-enables both selectors.
+    setFinancialFormSavingState("credit-payment-form","credit-payment-submit",false,null,wasEditing?"儲存修改":"新增繳款",["close-credit-card-payments","add-credit-payment-button"]);
+    resetCreditCardPaymentForm({afterSave:true});
+    const paymentRefreshed=await loadCreditCardPayments();
+    const accountsRefreshed=await loadAccounts();
+    const refreshed=paymentRefreshed&&accountsRefreshed;
+    notice("credit-payment-notice",refreshed?(wasEditing?"信用卡繳款已更新，來源帳戶與信用卡交易明細已同步。":"信用卡繳款已新增，系統已同步兩端帳戶交易。"):"資料已儲存，但繳款或帳戶清單更新失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
     notice("credit-payment-notice",error.message,"error");
   } finally {
-    button.disabled=false;
+    financialFormSaveState.creditCardPayment=false;
+    setFinancialFormSavingState("credit-payment-form","credit-payment-submit",false,null,editingCreditCardPaymentId?"儲存修改":"新增繳款",["close-credit-card-payments","add-credit-payment-button"]);
   }
 });
 
-async function voidCreditCardPayment(item) {
+async function voidCreditCardPayment(item,button) {
+  if(financialOperationInFlight()) {
+    notice("credit-payment-notice","另一筆帳務操作正在處理，請完成後再作廢信用卡繳款。","error");
+    return;
+  }
   if(!window.confirm("確定要作廢這筆信用卡繳款？系統會一併作廢來源帳戶及信用卡交易，並保留歷史紀錄。"))return;
+  financialFormSaveState.creditCardPayment=true;
+  setFinancialActionButtonBusyState(button,true,"作廢中…");
   try {
     await api("/credit-card-payments/"+item.id+"?family_id="+selectedFamilyId,{method:"DELETE"});
-    const refreshed=await loadCreditCardPayments();
-    await loadAccounts();
-    notice("credit-payment-notice",refreshed?"信用卡繳款及相關交易已作廢，歷史資料仍會保留。":"已完成作廢，但清單重新載入失敗，請重新整理。",refreshed?"success":"error");
+    const paymentRefreshed=await loadCreditCardPayments();
+    const accountsRefreshed=await loadAccounts();
+    const refreshed=paymentRefreshed&&accountsRefreshed;
+    notice("credit-payment-notice",refreshed?"信用卡繳款及相關交易已作廢，歷史資料仍會保留。":"已完成作廢，但繳款或帳戶清單更新失敗，請重新整理。",refreshed?"success":"error");
   } catch(error) {
     notice("credit-payment-notice",error.message,"error");
+  } finally {
+    financialFormSaveState.creditCardPayment=false;
+    setFinancialActionButtonBusyState(button,false);
   }
 }
 
@@ -2792,7 +3138,7 @@ function renderBillPayments() {
       const blocked=!isRefund&&hasActiveBillPaymentRefund(item);
       voidButton.disabled=blocked;
       if(blocked)voidButton.title="此付款已有有效退款，請先作廢退款紀錄";
-      voidButton.addEventListener("click",()=>voidBillPayment(item));
+      voidButton.addEventListener("click",()=>voidBillPayment(item,voidButton));
       actions.append(voidButton);
       card.append(actions);
     }
@@ -2821,6 +3167,10 @@ async function loadBillPayments() {
 
 async function showBillPayments(item) {
   if(!selectedFamilyId||!item)return;
+  if(financialOperationInFlight()) {
+    notice("bill-payment-notice","另一筆帳務操作正在處理，請完成後再切換帳單。","error");
+    return;
+  }
   activeBillForPayments=item;
   $("bill-payments-view").classList.remove("hidden");
   $("bill-payments-title").textContent="帳單付款／退款："+item.title;
@@ -2834,7 +3184,11 @@ async function showBillPayments(item) {
   }
 }
 
-function resetBillPaymentForm() {
+function resetBillPaymentForm({afterSave=false}={}) {
+  if(financialFormSaveState.billPayment&&!afterSave) {
+    notice("bill-payment-notice","帳單付款／退款正在儲存，完成前無法清除表單。","error");
+    return false;
+  }
   billPaymentMode="payment";
   billPaymentOriginalId=null;
   $("bill-payment-form").reset();
@@ -2845,9 +3199,14 @@ function resetBillPaymentForm() {
   $("bill-payment-submit").textContent="確認付款";
   $("bill-payment-form-panel").classList.add("hidden");
   populateBillPaymentAccounts();
+  return true;
 }
 
 function startBillPaymentCreate() {
+  if(financialOperationInFlight()) {
+    notice("bill-payment-notice","另一筆帳務操作正在處理，請完成後再新增帳單付款。","error");
+    return;
+  }
   if(!billPaymentAccounts.filter(account=>account.is_active!==false).length) {
     notice("bill-payment-notice","請先建立至少一個有效帳戶，才能記錄付款。","error");
     return;
@@ -2877,6 +3236,10 @@ function startBillPaymentCreate() {
 }
 
 function startBillRefund(original) {
+  if(financialOperationInFlight()) {
+    notice("bill-payment-notice","另一筆帳務操作正在處理，請完成後再建立退款。","error");
+    return;
+  }
   const refundable=billPaymentRefundable(original);
   if(refundable<=0) {
     notice("bill-payment-notice","此筆付款已無可退款餘額。","error");
@@ -2899,6 +3262,10 @@ function startBillRefund(original) {
 }
 
 $("close-bill-payments").addEventListener("click",()=>{
+  if(financialFormSaveState.billPayment) {
+    notice("bill-payment-notice","帳單付款／退款正在處理，完成前無法離開此頁。","error");
+    return;
+  }
   $("bill-payments-view").classList.add("hidden");
   resetBillPaymentForm();
   $("bills-view").scrollIntoView({behavior:"smooth",block:"start"});
@@ -2911,9 +3278,14 @@ $("bill-payment-amount").addEventListener("input",updateBillPaymentExchangeField
 $("bill-payment-exchange-rate").addEventListener("input",updateBillPaymentExchangeFields);
 $("bill-payment-form").addEventListener("submit",async(event)=>{
   event.preventDefault();
-  const button=$("bill-payment-submit");
-  button.disabled=true;
+  if(financialOperationInFlight()) {
+    notice("bill-payment-notice","目前有一筆帳務操作正在儲存，請勿重複送出。","error");
+    return;
+  }
+  financialFormSaveState.billPayment=true;
+  setFinancialFormSavingState("bill-payment-form","bill-payment-submit",true,billPaymentMode==="refund"?"退款儲存中…":"付款儲存中…",null,["close-bill-payments","add-bill-payment-button"]);
   clearNotice("bill-payment-notice");
+  const wasRefund=billPaymentMode==="refund";
   try {
     if(!activeBillForPayments)throw new Error("請先選擇帳單。");
     const account=billPaymentAccounts.find(row=>row.id===Number($("bill-payment-account").value));
@@ -2928,12 +3300,11 @@ $("bill-payment-form").addEventListener("submit",async(event)=>{
       description:$("bill-payment-description").value.trim()||null,
       note:$("bill-payment-note").value.trim()||null
     };
-    if(account.currency_code!==activeBillForPayments.currency_code){
+    if(account.currency_code!==activeBillForPayments.currency_code) {
       const rate=$("bill-payment-exchange-rate").value.trim();
       if(!(Number(rate)>0))throw new Error("帳單與付款帳戶幣別不同，請輸入實際匯率。");
       payload.exchange_rate=rate;
     }
-    const wasRefund=billPaymentMode==="refund";
     if(wasRefund) {
       const original=billPaymentRows.find(row=>row.id===billPaymentOriginalId&&row.payment_type==="payment");
       if(!original||original.is_voided)throw new Error("找不到有效的原始付款紀錄。");
@@ -2946,7 +3317,7 @@ $("bill-payment-form").addEventListener("submit",async(event)=>{
       payload.bill_id=activeBillForPayments.id;
       await api("/bill-payments?family_id="+selectedFamilyId,{method:"POST",body:JSON.stringify(payload)});
     }
-    resetBillPaymentForm();
+    resetBillPaymentForm({afterSave:true});
     const paymentsRefreshed=await loadBillPayments();
     const billsRefreshed=await loadBills();
     const updated=billsRefreshed?billRows.find(row=>row.id===activeBillForPayments.id):null;
@@ -2959,11 +3330,16 @@ $("bill-payment-form").addEventListener("submit",async(event)=>{
   } catch(error) {
     notice("bill-payment-notice",error.message,"error");
   } finally {
-    button.disabled=false;
+    financialFormSaveState.billPayment=false;
+    setFinancialFormSavingState("bill-payment-form","bill-payment-submit",false,null,billPaymentMode==="refund"?"確認退款":"確認付款",["close-bill-payments","add-bill-payment-button"]);
   }
 });
 
-async function voidBillPayment(item) {
+async function voidBillPayment(item,button) {
+  if(financialOperationInFlight()) {
+    notice("bill-payment-notice","另一筆帳務操作正在處理，請完成後再作廢付款／退款。","error");
+    return;
+  }
   if(item.payment_type==="payment"&&hasActiveBillPaymentRefund(item)) {
     notice("bill-payment-notice","此付款已有有效退款，請先作廢退款紀錄。","error");
     return;
@@ -2971,6 +3347,8 @@ async function voidBillPayment(item) {
   const reason=window.prompt("請輸入作廢原因（可留空）：","");
   if(reason===null)return;
   if(!window.confirm("確定作廢這筆"+(item.payment_type==="refund"?"退款":"付款")+"？系統會一併作廢對應帳戶交易並保留歷史紀錄。"))return;
+  financialFormSaveState.billPayment=true;
+  setFinancialActionButtonBusyState(button,true,"作廢中…");
   try {
     const params=new URLSearchParams({family_id:String(selectedFamilyId)});
     if(reason.trim())params.set("reason",reason.trim());
@@ -2985,6 +3363,9 @@ async function voidBillPayment(item) {
     notice("bill-payment-notice",paymentsRefreshed&&billsRefreshed?"付款／退款紀錄及對應交易已作廢，歷史資料已保留。":"已完成作廢，但部分清單更新失敗，請重新整理。",paymentsRefreshed&&billsRefreshed?"success":"error");
   } catch(error) {
     notice("bill-payment-notice",error.message,"error");
+  } finally {
+    financialFormSaveState.billPayment=false;
+    setFinancialActionButtonBusyState(button,false);
   }
 }
 
