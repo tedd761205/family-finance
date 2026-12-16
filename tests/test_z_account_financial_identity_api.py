@@ -526,3 +526,333 @@ def test_account_report_endpoints_respect_own_account_and_transaction_scopes(
         headers=own_headers,
     )
     assert other_account_summary.status_code == 404
+
+
+def test_bill_refund_credit_card_refund_voids_and_all_reports_stay_consistent(
+    financial_identity_client,
+):
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    bank = create_account(client, headers, family_id, "退款測試銀行", "bank")
+    card = create_account(client, headers, family_id, "退款測試信用卡", "credit_card")
+    add_opening_balance(client, headers, family_id, bank, "1000.0000")
+    add_opening_balance(client, headers, family_id, card, "300.0000")
+
+    suffix = uuid4().hex
+    bill_response = client.post(
+        f"/bills?family_id={family_id}",
+        headers=headers,
+        json={
+            "bill_number": f"REFUND-{suffix[:12]}",
+            "title": "報表一致性測試帳單",
+            "bill_date": "2026-12-01",
+            "due_date": "2026-12-31",
+            "original_amount": "1000.0000",
+            "tax_amount": "0",
+            "discount_amount": "0",
+            "currency_code": "TWD",
+        },
+    )
+    assert bill_response.status_code == 201, bill_response.text
+    bill_id = bill_response.json()["id"]
+
+    payment_date = "2026-12-16T10:00:00+08:00"
+
+    def create_bill_payment(amount):
+        response = client.post(
+            f"/bill-payments?family_id={family_id}",
+            headers=headers,
+            json={
+                "bill_id": bill_id,
+                "account_id": bank["id"],
+                "amount": amount,
+                "currency_code": "TWD",
+                "payment_date": payment_date,
+                "description": "跨報表一致性測試付款",
+            },
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    first_payment = create_bill_payment("400.0000")
+    second_payment = create_bill_payment("200.0000")
+
+    refund_response = client.post(
+        f"/bill-payments/{first_payment['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json={
+            "account_id": bank["id"],
+            "amount": "100.0000",
+            "currency_code": "TWD",
+            "payment_date": payment_date,
+            "description": "退回銀行帳戶的帳單退款",
+        },
+    )
+    assert refund_response.status_code == 201, refund_response.text
+    bill_refund = refund_response.json()
+
+    def create_card_transaction(transaction_type, amount, description):
+        response = client.post(
+            f"/transactions?family_id={family_id}",
+            headers=headers,
+            json={
+                "account_id": card["id"],
+                "transaction_type": transaction_type,
+                "amount": amount,
+                "currency_code": "TWD",
+                "transaction_date": payment_date,
+                "description": description,
+            },
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    card_expense = create_card_transaction(
+        "expense", "200.0000", "信用卡消費"
+    )
+    card_refund = create_card_transaction(
+        "income", "50.0000", "信用卡退款"
+    )
+
+    def amount_map(rows):
+        return {
+            item["currency_code"]: Decimal(str(item["amount"]))
+            for item in rows
+        }
+
+    def snapshot():
+        monthly_response = client.get(
+            f"/reports/monthly-summary?family_id={family_id}&year=2026&month=12",
+            headers=headers,
+        )
+        daily_response = client.get(
+            f"/reports/daily-summary?family_id={family_id}&report_date=2026-12-16",
+            headers=headers,
+        )
+        category_response = client.get(
+            f"/reports/category-summary?family_id={family_id}"
+            "&start_date=2026-12-16&end_date=2026-12-16",
+            headers=headers,
+        )
+        bank_summary_response = client.get(
+            f"/reports/account-summary?family_id={family_id}"
+            f"&account_id={bank['id']}&start_date=2026-12-16&end_date=2026-12-16",
+            headers=headers,
+        )
+        card_summary_response = client.get(
+            f"/reports/account-summary?family_id={family_id}"
+            f"&account_id={card['id']}&start_date=2026-12-16&end_date=2026-12-16",
+            headers=headers,
+        )
+        bank_transactions_response = client.get(
+            f"/reports/account-transactions?family_id={family_id}"
+            f"&account_id={bank['id']}&start_date=2026-12-16&end_date=2026-12-16",
+            headers=headers,
+        )
+        card_transactions_response = client.get(
+            f"/reports/account-transactions?family_id={family_id}"
+            f"&account_id={card['id']}&start_date=2026-12-16&end_date=2026-12-16",
+            headers=headers,
+        )
+        overview_response = client.get(
+            f"/reports/account-overview?family_id={family_id}",
+            headers=headers,
+        )
+        balances_response = client.get(
+            f"/accounts/balances?family_id={family_id}",
+            headers=headers,
+        )
+
+        responses = [
+            monthly_response,
+            daily_response,
+            category_response,
+            bank_summary_response,
+            card_summary_response,
+            bank_transactions_response,
+            card_transactions_response,
+            overview_response,
+            balances_response,
+        ]
+        for response in responses:
+            assert response.status_code == 200, response.text
+
+        overview_data = overview_response.json()
+        return {
+            "monthly": monthly_response.json(),
+            "daily": daily_response.json(),
+            "category": category_response.json(),
+            "bank_summary": bank_summary_response.json(),
+            "card_summary": card_summary_response.json(),
+            "bank_transactions": bank_transactions_response.json(),
+            "card_transactions": card_transactions_response.json(),
+            "overview": overview_data,
+            "balances": {
+                item["account_id"]: Decimal(str(item["balance"]))
+                for item in balances_response.json()["balances"]
+            },
+            "overview_accounts": {
+                item["account_id"]: item
+                for item in overview_data["accounts"]
+            },
+        }
+
+    def assert_household_totals(data, income, expense, count, income_count, expense_count):
+        expected_income = Decimal(income)
+        expected_expense = Decimal(expense)
+
+        assert amount_map(data["monthly"]["total_income"]).get(
+            "TWD", Decimal("0")
+        ) == expected_income
+        assert amount_map(data["monthly"]["total_expense"]).get(
+            "TWD", Decimal("0")
+        ) == expected_expense
+        assert data["monthly"]["transaction_count"] == count
+
+        assert amount_map(data["daily"]["total_income"]).get(
+            "TWD", Decimal("0")
+        ) == expected_income
+        assert amount_map(data["daily"]["total_expense"]).get(
+            "TWD", Decimal("0")
+        ) == expected_expense
+        assert data["daily"]["transaction_count"] == count
+
+        category = data["category"]
+        assert amount_map(category["total_income"]).get(
+            "TWD", Decimal("0")
+        ) == expected_income
+        assert amount_map(category["total_expense"]).get(
+            "TWD", Decimal("0")
+        ) == expected_expense
+        assert category["income_transaction_count"] == income_count
+        assert category["expense_transaction_count"] == expense_count
+        assert sum(
+            item["transaction_count"]
+            for item in category["categories"]
+            if item["category_type"] == "income"
+        ) == income_count
+        assert sum(
+            item["transaction_count"]
+            for item in category["categories"]
+            if item["category_type"] == "expense"
+        ) == expense_count
+        assert data["monthly"]["transaction_count"] == (
+            data["daily"]["transaction_count"]
+        )
+        assert data["monthly"]["transaction_count"] == (
+            category["income_transaction_count"]
+            + category["expense_transaction_count"]
+        )
+
+    # Active state: bank-account bill refund is household income;
+    # credit-card refund reduces card debt but is excluded from household income.
+    before_void = snapshot()
+    assert_household_totals(
+        before_void, "100.0000", "800.0000", 4, 1, 3
+    )
+
+    bank_summary = before_void["bank_summary"]
+    assert Decimal(str(bank_summary["opening_balance"])) == Decimal("1000.0000")
+    assert Decimal(str(bank_summary["total_income"])) == Decimal("100.0000")
+    assert Decimal(str(bank_summary["total_expense"])) == Decimal("600.0000")
+    assert Decimal(str(bank_summary["current_balance"])) == Decimal("500.0000")
+    assert bank_summary["transaction_count"] == 4
+    assert before_void["bank_transactions"]["total_count"] == 4
+
+    card_summary = before_void["card_summary"]
+    assert Decimal(str(card_summary["opening_balance"])) == Decimal("300.0000")
+    assert Decimal(str(card_summary["total_income"])) == Decimal("0.0000")
+    assert Decimal(str(card_summary["total_expense"])) == Decimal("200.0000")
+    assert Decimal(str(card_summary["credit_card_refund_amount"])) == Decimal("50.0000")
+    assert Decimal(str(card_summary["current_balance"])) == Decimal("450.0000")
+    assert card_summary["credit_card_refund_count"] == 1
+    assert card_summary["transaction_count"] == 3
+    assert before_void["card_transactions"]["total_count"] == 3
+
+    assert before_void["balances"][bank["id"]] == Decimal("500.0000")
+    assert before_void["balances"][card["id"]] == Decimal("450.0000")
+    overview_summary = before_void["overview"]["currency_summaries"][0]
+    assert Decimal(str(overview_summary["total_asset_balance"])) == Decimal("500.0000")
+    assert Decimal(str(overview_summary["total_credit_card_debt"])) == Decimal("450.0000")
+    assert Decimal(str(overview_summary["net_position"])) == Decimal("50.0000")
+
+    # Voiding the bill refund removes household income and restores bank balance.
+    void_bill_refund = client.delete(
+        f"/bill-payments/{bill_refund['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_bill_refund.status_code == 200, void_bill_refund.text
+
+    after_bill_refund_void = snapshot()
+    assert_household_totals(
+        after_bill_refund_void, "0", "800.0000", 3, 0, 3
+    )
+    assert Decimal(str(
+        after_bill_refund_void["bank_summary"]["current_balance"]
+    )) == Decimal("400.0000")
+    assert after_bill_refund_void["bank_summary"]["transaction_count"] == 3
+    assert after_bill_refund_void["bank_transactions"]["total_count"] == 3
+    assert after_bill_refund_void["balances"][bank["id"]] == Decimal("400.0000")
+
+    bill_after_refund_void = client.get(
+        f"/bills/{bill_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert bill_after_refund_void.status_code == 200
+    assert bill_after_refund_void.json()["paid_amount"] == "600.0000"
+
+    # Voiding the credit-card refund changes card debt, not household totals.
+    void_card_refund = client.delete(
+        f"/transactions/{card_refund['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_card_refund.status_code == 200, void_card_refund.text
+
+    after_card_refund_void = snapshot()
+    assert_household_totals(
+        after_card_refund_void, "0", "800.0000", 3, 0, 3
+    )
+    assert Decimal(str(
+        after_card_refund_void["card_summary"]["credit_card_refund_amount"]
+    )) == Decimal("0.0000")
+    assert after_card_refund_void["card_summary"]["credit_card_refund_count"] == 0
+    assert Decimal(str(
+        after_card_refund_void["card_summary"]["current_balance"]
+    )) == Decimal("500.0000")
+    assert after_card_refund_void["card_summary"]["transaction_count"] == 2
+    assert after_card_refund_void["card_transactions"]["total_count"] == 2
+    assert after_card_refund_void["balances"][card["id"]] == Decimal("500.0000")
+
+    # Voiding a bill payment removes only that payment and keeps every report aligned.
+    void_first_payment = client.delete(
+        f"/bill-payments/{first_payment['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_first_payment.status_code == 200, void_first_payment.text
+
+    after_payment_void = snapshot()
+    assert_household_totals(
+        after_payment_void, "0", "400.0000", 2, 0, 2
+    )
+    assert Decimal(str(
+        after_payment_void["bank_summary"]["total_expense"]
+    )) == Decimal("200.0000")
+    assert Decimal(str(
+        after_payment_void["bank_summary"]["current_balance"]
+    )) == Decimal("800.0000")
+    assert after_payment_void["bank_summary"]["transaction_count"] == 2
+    assert after_payment_void["bank_transactions"]["total_count"] == 2
+    assert after_payment_void["balances"][bank["id"]] == Decimal("800.0000")
+
+    bill_after_payment_void = client.get(
+        f"/bills/{bill_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert bill_after_payment_void.status_code == 200
+    assert bill_after_payment_void.json()["paid_amount"] == "200.0000"
+    assert bill_after_payment_void.json()["remaining_amount"] == "800.0000"
+
+    final_overview = after_payment_void["overview"]["currency_summaries"][0]
+    assert Decimal(str(final_overview["total_asset_balance"])) == Decimal("800.0000")
+    assert Decimal(str(final_overview["total_credit_card_debt"])) == Decimal("500.0000")
+    assert Decimal(str(final_overview["net_position"])) == Decimal("300.0000")
