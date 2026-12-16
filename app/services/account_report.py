@@ -34,6 +34,7 @@ def get_account_or_raise(
     db: Session,
     family_id: int,
     account_id: int,
+    account_created_by: int | None = None,
 ) -> Account:
     """取得指定家庭的有效帳戶。"""
 
@@ -43,15 +44,18 @@ def get_account_or_raise(
     if account_id <= 0:
         raise ValueError("account_id 必須大於 0")
 
-    account = (
-        db.query(Account)
-        .filter(
-            Account.id == account_id,
-            Account.family_id == family_id,
-            Account.is_active.is_(True),
-        )
-        .first()
+    account_query = db.query(Account).filter(
+        Account.id == account_id,
+        Account.family_id == family_id,
+        Account.is_active.is_(True),
     )
+
+    if account_created_by is not None:
+        account_query = account_query.filter(
+            Account.created_by == account_created_by,
+        )
+
+    account = account_query.first()
 
     if account is None:
         raise ValueError("找不到指定帳戶或帳戶已停用")
@@ -95,13 +99,15 @@ def build_account_transaction_query(
     start_date: date | None = None,
     end_date: date | None = None,
     created_by: int | None = None,
+    account_created_by: int | None = None,
 ):
-    """建立帳戶交易明細查詢。"""
+    """建立帳戶交易明細查詢，並套用帳戶與交易各自的資料範圍。"""
 
     account = get_account_or_raise(
         db=db,
         family_id=family_id,
         account_id=account_id,
+        account_created_by=account_created_by,
     )
 
     start_datetime, end_datetime = get_taiwan_date_range(
@@ -140,6 +146,7 @@ def calculate_account_summary(
     start_date: date | None = None,
     end_date: date | None = None,
     created_by: int | None = None,
+    account_created_by: int | None = None,
 ) -> dict:
     """
     計算指定帳戶的收支統計及目前餘額。
@@ -162,6 +169,7 @@ def calculate_account_summary(
         start_date=start_date,
         end_date=end_date,
         created_by=created_by,
+        account_created_by=account_created_by,
     )
 
     transactions = query.all()
@@ -299,6 +307,7 @@ def calculate_account_transactions(
     page: int = 1,
     page_size: int = 20,
     created_by: int | None = None,
+    account_created_by: int | None = None,
 ) -> dict:
     """
     查詢指定帳戶的交易明細。
@@ -331,6 +340,7 @@ def calculate_account_transactions(
         start_date=start_date,
         end_date=end_date,
         created_by=created_by,
+        account_created_by=account_created_by,
     )
 
     total_count = query.count()

@@ -134,6 +134,11 @@ def get_account_summary(
                 if transaction_scope == "own"
                 else None
             ),
+            account_created_by=(
+                current_user.id
+                if account_scope == "own"
+                else None
+            ),
         )
 
         return result
