@@ -59,6 +59,8 @@
   const fillButton = $("local-receipt-fill");
   const clearButton = $("local-receipt-clear");
   const receiptTypeSelect = $("local-receipt-type");
+  const receiptTypeReviewSelect = $("local-receipt-type-review");
+  const receiptTypeSelects = [receiptTypeSelect, receiptTypeReviewSelect].filter(Boolean);
   const reviewPanel = $("local-receipt-review");
   const merchantInput = $("local-receipt-merchant");
   const amountInput = $("local-receipt-amount");
@@ -1315,6 +1317,25 @@
     return ready;
   }
 
+  function syncReceiptTypeSelections(value = "auto") {
+    const nextValue = String(value || "auto");
+    receiptTypeSelects.forEach((select) => {
+      if (select.value !== nextValue) select.value = nextValue;
+    });
+    return nextValue;
+  }
+
+  function handleReceiptTypeChange(event) {
+    const selectedType = syncReceiptTypeSelections(event?.currentTarget?.value || "auto");
+    if (parsedFields) renderCandidates(parsedFields, []);
+    if (parsedFields) {
+      updateReviewReadiness();
+      if (selectedType !== "auto") {
+        setStatus("已手動選擇「" + receiptTypeLabel() + "」。請再核對辨識欄位；分類不會自動變更帳務金額。");
+      }
+    }
+  }
+
   function effectiveReceiptType() {
     if (receiptTypeSelect && receiptTypeSelect.value !== "auto") return receiptTypeSelect.value;
     return parsedFields ? parsedFields.type : "unknown";
@@ -1582,7 +1603,7 @@
     for (const field of Object.keys(reviewSourceHints)) {
       setReviewSource(field, sources[field] || (fields[field] ? "ocr" : "none"));
     }
-    receiptTypeSelect.value = "auto";
+    syncReceiptTypeSelections("auto");
     reviewPanel.classList.remove("hidden");
     if (invoiceEditDetails) {
       invoiceEditDetails.open = !Boolean(fields.hasElectronicQr) && fields.type === "unknown";
@@ -1718,7 +1739,7 @@
     if (reviewLeftQrContent) reviewLeftQrContent.textContent = "尚未讀取左側 QR Code。";
     if (reviewRightQrContent) reviewRightQrContent.textContent = "尚未讀取右側 QR Code。";
     reviewPanel?.classList.add("hidden");
-    if (receiptTypeSelect) receiptTypeSelect.value = "auto";
+    syncReceiptTypeSelections("auto");
     fillButton.disabled = true;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
@@ -2306,15 +2327,7 @@
     syncInvoiceItemEdits();
     updateReviewReadiness();
   });
-  receiptTypeSelect?.addEventListener("change", () => {
-    if (parsedFields) renderCandidates(parsedFields, []);
-    if (parsedFields) {
-      updateReviewReadiness();
-      if (receiptTypeSelect.value !== "auto") {
-        setStatus("已手動選擇「" + receiptTypeLabel() + "」。請再核對辨識欄位；分類不會自動變更帳務金額。");
-      }
-    }
-  });
+  receiptTypeSelects.forEach((select) => select.addEventListener("change", handleReceiptTypeChange));
   [merchantInput, amountInput, dateInput, invoiceNumberInput].forEach((input) => {
     input?.addEventListener("input", updateReviewReadiness);
   });
