@@ -1,0 +1,54 @@
+/*
+ * Tablet portrait refinements for compact workspaces.
+ * Keeps controls readable on 768–840px iPad viewports without changing
+ * accounting behavior, API calls, permissions, or stored records.
+ */
+@media (min-width: 761px) and (max-width: 840px) {
+  #app-view.workspace-mode > .panel[id$="-view"] {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  #app-view.workspace-mode > .panel[id$="-view"] > .accounts-heading .heading-actions > button {
+    max-width: 100%;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #transactions-view .transaction-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #transactions-view .transaction-filters > .field {
+    min-width: 0;
+  }
+
+  #transactions-view .transaction-filters > button {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+
+  #reports-view .report-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #reports-view .report-filter-grid > * {
+    min-width: 0;
+  }
+}
