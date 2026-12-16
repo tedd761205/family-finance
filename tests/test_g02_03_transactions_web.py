@@ -79,7 +79,7 @@ def test_mobile_transaction_search_quick_ranges_and_pagination_are_served():
     assert 'data-transaction-type-filter="expense"' in page.text
     assert 'id="load-more-transactions"' in page.text
     assert '/static/transaction-list.css?v=20261201-9' in page.text
-    assert '/static/app.js?v=20261215-03' in page.text
+    assert '/static/app.js?v=20261216-01' in page.text
     assert 'id="transaction-sort"' in page.text
     assert 'id="transaction-summary"' in page.text
     assert 'value="amount_desc"' in page.text
@@ -238,7 +238,7 @@ def test_workspace_mode_compacts_dashboard_and_preserves_family_switch_access():
     assert 'id="workspace-family-toggle"' in page.text
     assert 'id="family-panel"' in page.text
     assert '/static/styles.css?v=20261208-01' in page.text
-    assert '/static/app.js?v=20261215-03' in page.text
+    assert '/static/app.js?v=20261216-01' in page.text
     assert "#app-view.workspace-mode .kawaii-dashboard-banner" in stylesheet.text
     assert "#app-view.workspace-mode .family-panel" in stylesheet.text
     assert "#app-view.workspace-mode.workspace-family-open .family-panel" in stylesheet.text
@@ -331,3 +331,43 @@ def test_workspace_pages_keep_primary_actions_reachable_and_collapse_long_second
     # Transaction entry keeps its dedicated sticky quick-add control, so the title is not pinned over it.
     assert '#app-view.workspace-mode > #transactions-view > .accounts-heading' in stylesheet
     assert 'position: relative;' in stylesheet
+
+
+def test_transaction_form_blocks_duplicate_saves_and_locks_controls_until_request_finishes():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+        html = client.get("/").text
+
+    assert 'src="/static/app.js?v=20261216-01" defer' in html
+    assert "let transactionSaveInFlight = false;" in javascript
+    assert "if (transactionSaveInFlight) {" in javascript
+    assert "請勿重複送出" in javascript
+    assert 'form.setAttribute("aria-busy", String(saving));' in javascript
+    assert "control.disabled = true;" in javascript
+    assert "transactionSaveInFlight = false;" in javascript
+    handler = javascript.split('$("transaction-form").addEventListener("submit",async(event)=>{', 1)[1].split("\nasync function voidTransaction", 1)[0]
+    assert handler.index("transactionSaveInFlight = true;") < handler.index("await api(")
+    assert handler.index("setTransactionFormSavingState(true);") < handler.index("await api(")
+    assert 'resetTransactionForm({ afterSave: true });' in handler
+
+
+def test_switching_transaction_edit_targets_confirms_before_discarding_current_changes():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    start = javascript.index("function startEditTransaction(item) {")
+    end = javascript.index('$("open-transactions").addEventListener("click",showTransactions);', start)
+    edit_function = javascript[start:end]
+    assert 'confirmDiscardTransactionForm("放棄目前內容並改為修改其他紀錄")' in edit_function
+    assert edit_function.index("confirmDiscardTransactionForm(") < edit_function.index("editingTransactionId=item.id;")
+    assert "if (transactionSaveInFlight) return false;" in edit_function
+
+
+def test_family_switch_cannot_interrupt_an_inflight_transaction_save():
+    with TestClient(app) as client:
+        javascript = client.get("/static/app.js").text
+
+    assert 'if (selectedFamilyId !== family.family_id && transactionSaveInFlight)' in javascript
+    assert "完成前不能切換家庭" in javascript
+    assert 'function resetTransactionForm({ afterSave = false } = {})' in javascript
+    assert "if (transactionSaveInFlight && !afterSave)" in javascript
