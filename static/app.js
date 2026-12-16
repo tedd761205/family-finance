@@ -295,6 +295,10 @@ async function loadFamilies(preloadedResult=null){
     meta.textContent=family.currency+" · 家庭成員";
     card.append(title,meta);
     card.addEventListener("click",async()=>{
+      if (selectedFamilyId !== family.family_id && transactionSaveInFlight) {
+        notice("transaction-form-notice", "收支紀錄正在儲存，完成前不能切換家庭。", "error");
+        return;
+      }
       if (selectedFamilyId !== family.family_id) {
         if (transactionFormHasUnsavedChanges() &&
             !window.confirm("目前的收支表單有尚未儲存的內容。切換家庭會清除這些內容，確定要切換嗎？")) {
@@ -1355,6 +1359,33 @@ function chooseTransactionType(type) {
 }
 
 let transactionFormTouched = false;
+let transactionSaveInFlight = false;
+
+function setTransactionFormSavingState(saving) {
+  const form = $("transaction-form");
+  if (!form) return;
+  form.setAttribute("aria-busy", String(saving));
+  form.querySelectorAll("input, select, textarea, button").forEach((control) => {
+    if (saving) {
+      if (control.dataset.transactionSaveDisabled === undefined) {
+        control.dataset.transactionSaveDisabled = String(control.disabled);
+      }
+      control.disabled = true;
+      return;
+    }
+    const previous = control.dataset.transactionSaveDisabled;
+    if (previous !== undefined) {
+      control.disabled = previous === "true";
+      delete control.dataset.transactionSaveDisabled;
+    }
+  });
+  const submit = $("transaction-submit");
+  if (submit) {
+    submit.textContent = saving
+      ? (editingTransactionId ? "修改儲存中…" : "新增儲存中…")
+      : (editingTransactionId ? "儲存修改" : "新增紀錄");
+  }
+}
 
 function transactionFormHasUnsavedChanges() {
   const panel = $("transaction-form-panel");
@@ -1372,6 +1403,10 @@ function transactionFormHasUnsavedChanges() {
 }
 
 function confirmDiscardTransactionForm(action) {
+  if (transactionSaveInFlight) {
+    notice("transaction-form-notice", "收支紀錄正在儲存，完成前無法取消或切換表單。", "error");
+    return false;
+  }
   if (!transactionFormHasUnsavedChanges()) return true;
   return window.confirm("收支表單還有尚未儲存的內容。確定要" + action + "並清除嗎？");
 }
@@ -1389,7 +1424,11 @@ transactionFormElement?.addEventListener("reset", () => {
   transactionFormTouched = false;
 });
 
-function resetTransactionForm() {
+function resetTransactionForm({ afterSave = false } = {}) {
+  if (transactionSaveInFlight && !afterSave) {
+    notice("transaction-form-notice", "收支紀錄正在儲存，完成前無法清除表單。", "error");
+    return false;
+  }
   editingTransactionId=null;
   editingTransactionOriginal=null;
   $("transaction-form").reset();
@@ -1409,9 +1448,11 @@ function resetTransactionForm() {
   populateTransactionCategories($("transaction-type").value);
   applyRecentTransactionDefaults();
   renderRecentTransactionDescriptionShortcuts();
+  return true;
 }
 
 function startDuplicateTransaction(item) {
+  if(transactionSaveInFlight) return false;
   if(!item||item.is_voided||
     (item.transaction_type!=="income"&&item.transaction_type!=="expense")) return;
   const managed=item.transfer_id!=null||item.credit_card_payment_id!=null||item.bill_payment_id!=null||item.is_einvoice_managed===true;
@@ -1544,6 +1585,8 @@ function renderTransactionEditReview() {
 }
 
 function startEditTransaction(item) {
+  if (transactionSaveInFlight) return false;
+  if (!confirmDiscardTransactionForm("放棄目前內容並改為修改其他紀錄")) return false;
   editingTransactionId=item.id;
   clearNotice("transaction-form-notice");
   $("transaction-form-title").textContent="修改收支";
@@ -1574,6 +1617,7 @@ function startEditTransaction(item) {
   renderTransactionEditReview();
   $("transaction-form-panel").classList.remove("hidden");
   $("transaction-form-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  return true;
 }
 
 $("open-transactions").addEventListener("click",showTransactions);
@@ -1682,8 +1726,12 @@ $("transaction-filter-end").addEventListener("change",()=>{
 });
 $("transaction-form").addEventListener("submit",async(event)=>{
   event.preventDefault();
-  const button=$("transaction-submit");
-  button.disabled=true;
+  if (transactionSaveInFlight) {
+    notice("transaction-form-notice", "收支紀錄正在儲存，請勿重複送出。", "error");
+    return;
+  }
+  transactionSaveInFlight = true;
+  setTransactionFormSavingState(true);
   clearNotice("transaction-notice");
   clearNotice("transaction-form-notice");
   try {
@@ -1725,7 +1773,10 @@ $("transaction-form").addEventListener("submit",async(event)=>{
       // and transaction type and never change the saved accounting record.
       rememberRecentTransactionDefaults(account.id, type, categoryId, payload.description);
     }
-    resetTransactionForm();
+    // The API has confirmed the write. Restore control states before resetting,
+    // so the new form does not inherit edit-mode disabled states.
+    setTransactionFormSavingState(false);
+    resetTransactionForm({ afterSave: true });
     const refreshed=await loadTransactions();
     await loadAccounts();
     let successMessage;
@@ -1750,7 +1801,8 @@ $("transaction-form").addEventListener("submit",async(event)=>{
     notice("transaction-notice",message,"error");
     $("transaction-form-notice").scrollIntoView({behavior:"smooth",block:"center"});
   } finally {
-    button.disabled=false;
+    transactionSaveInFlight = false;
+    setTransactionFormSavingState(false);
   }
 });
 
