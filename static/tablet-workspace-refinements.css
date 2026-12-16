@@ -308,3 +308,193 @@
     overflow: auto;
   }
 }
+
+/* iPad portrait refinements for notifications and CSV export management. */
+@media (min-width: 761px) and (max-width: 840px) {
+  #notifications-exports-view .accounts-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #notifications-exports-view .accounts-heading .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  #notifications-exports-view .accounts-heading .heading-actions > button {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #notifications-exports-view .family-admin-notification-panel > .section-heading {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #notifications-exports-view .notification-admin-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #notifications-exports-view .notification-admin-card > div {
+    flex: 1 1 400px;
+    min-width: 0;
+  }
+
+  #notifications-exports-view .notification-admin-card strong,
+  #notifications-exports-view .notification-admin-card p,
+  #notifications-exports-view .notification-admin-card span {
+    min-width: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .notification-admin-card > button {
+    flex: 0 0 auto;
+    min-width: 112px;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary {
+    min-height: 54px;
+    gap: 12px;
+    padding: 12px 15px;
+    line-height: 1.5;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .family-admin-export-fold > summary small {
+    max-width: 48%;
+    line-height: 1.45;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .family-admin-export-inner {
+    min-width: 0;
+  }
+
+  #notifications-exports-view .family-admin-export-inner > .section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  #notifications-exports-view .family-admin-export-inner > .section-heading > button {
+    min-height: 44px;
+  }
+
+  #notifications-exports-view .export-admin-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #notifications-exports-view .export-admin-card > div:first-child {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  #notifications-exports-view .export-admin-card strong,
+  #notifications-exports-view .export-admin-card p {
+    min-width: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .export-admin-actions {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #notifications-exports-view .export-admin-actions button,
+  #notifications-exports-view .export-admin-card > button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 10px;
+    white-space: normal;
+  }
+
+  #notifications-exports-view #export-template-form .account-form-grid,
+  #notifications-exports-view #export-schedule-form .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  #notifications-exports-view #export-template-form .field,
+  #notifications-exports-view #export-schedule-form .field {
+    min-width: 0;
+  }
+
+  #notifications-exports-view #export-template-form input,
+  #notifications-exports-view #export-template-form select,
+  #notifications-exports-view #export-template-form textarea,
+  #notifications-exports-view #export-schedule-form input,
+  #notifications-exports-view #export-schedule-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #notifications-exports-view #export-template-form #export-template-description {
+    min-height: 76px;
+  }
+
+  #notifications-exports-view #export-template-form .form-actions button,
+  #notifications-exports-view #export-schedule-form .form-actions button {
+    min-height: 44px;
+  }
+
+  #notifications-exports-view .export-columns-field {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  #notifications-exports-view .export-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #notifications-exports-view .export-column-option {
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 44px;
+    gap: 9px;
+    padding: 8px 6px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  #notifications-exports-view .export-column-option input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+  }
+
+  #notifications-exports-view #export-runs-summary {
+    max-width: 100%;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+}

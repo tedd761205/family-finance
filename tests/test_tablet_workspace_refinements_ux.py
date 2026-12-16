@@ -12,7 +12,7 @@ def _tablet_workspace_assets():
 
 def test_tablet_workspace_stylesheet_loads_after_existing_workspace_assets():
     html, css = _tablet_workspace_assets()
-    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-03"'
+    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-04"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
@@ -102,5 +102,44 @@ def test_ipad_attachment_and_reconciliation_controls_remain_touch_friendly():
     assert "#bank-reconciliation-view .reconciliation-session-actions > button" in css
     assert "#bank-reconciliation-view .reconciliation-manual-select" in css
     assert "min-height: 44px" in css
+    assert "position: fixed" not in css
+    assert "position: sticky" not in css
+
+def test_ipad_portrait_notifications_and_export_cards_are_readable():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="notifications-exports-view"' in html
+    assert 'id="notifications-list"' in html
+    assert 'id="notification-unread-count"' in html
+    assert "#notifications-exports-view .notification-admin-card" in css
+    assert "#notifications-exports-view .notification-admin-card > button" in css
+    assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in css
+    assert "#notifications-exports-view .export-admin-actions" in css
+    assert "#notifications-exports-view .export-admin-card > button" in css
+
+
+def test_ipad_portrait_export_template_and_schedule_forms_keep_touch_targets():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="export-templates-fold"' in html
+    assert 'id="export-template-form"' in html
+    assert 'id="export-template-columns"' in html
+    assert 'id="export-schedules-fold"' in html
+    assert 'id="export-schedule-form"' in html
+    assert "#notifications-exports-view #export-template-form .account-form-grid" in css
+    assert "#notifications-exports-view #export-schedule-form .account-form-grid" in css
+    assert "#notifications-exports-view .export-column-option" in css
+    assert "min-height: 44px" in css
+
+
+def test_ipad_portrait_export_run_history_and_fold_headers_wrap_cleanly():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="export-runs-fold"' in html
+    assert 'id="export-runs-list"' in html
+    assert 'id="export-runs-summary"' in html
+    assert "#notifications-exports-view .family-admin-export-fold > summary" in css
+    assert "#notifications-exports-view #export-runs-summary" in css
+    assert "overflow-wrap: anywhere" in css
     assert "position: fixed" not in css
     assert "position: sticky" not in css
