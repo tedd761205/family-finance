@@ -12,7 +12,7 @@ def _tablet_workspace_assets():
 
 def test_tablet_workspace_stylesheet_loads_after_existing_workspace_assets():
     html, css = _tablet_workspace_assets()
-    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-04"'
+    stylesheet = 'href="/static/tablet-workspace-refinements.css?v=20261216-05"'
 
     assert stylesheet in html
     assert html.index(stylesheet) > html.index(
