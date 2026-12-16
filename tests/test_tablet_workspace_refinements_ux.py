@@ -66,3 +66,41 @@ def test_single_option_bill_filters_use_one_clear_tablet_row():
     assert "#recurring-bills-view > .transaction-filters" in css
     assert "grid-template-columns: minmax(0, 1fr)" in css
 
+def test_ipad_portrait_reconciliation_form_sessions_and_summary_are_readable():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="bank-reconciliation-view"' in html
+    assert 'id="reconciliation-session-form"' in html
+    assert 'id="reconciliation-detail-panel"' in html
+    assert "#bank-reconciliation-view .account-form-grid" in css
+    assert "#bank-reconciliation-view .reconciliation-session-card" in css
+    assert "#bank-reconciliation-view .reconciliation-kpis" in css
+    assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in css
+    assert "#bank-reconciliation-view .reconciliation-advanced-grid" in css
+    assert "min-height: 44px" in css
+
+
+def test_ipad_portrait_attachments_keep_targets_and_cards_readable():
+    html, css = _tablet_workspace_assets()
+
+    assert 'id="attachments-view"' in html
+    assert 'id="attachment-target-type"' in html
+    assert 'id="attachment-target-record"' in html
+    assert 'id="attachment-upload-form"' in html
+    assert 'id="attachments-list"' in html
+    assert "#attachments-view .attachment-target-grid" in css
+    assert "#attachments-view .attachment-admin-card" in css
+    assert "#attachments-view .attachment-admin-actions button" in css
+    assert "#attachments-view .ocr-extracted-text" in css
+    assert "overflow-wrap: anywhere" in css
+
+
+def test_ipad_attachment_and_reconciliation_controls_remain_touch_friendly():
+    _, css = _tablet_workspace_assets()
+
+    assert "#attachments-view .attachment-admin-actions button" in css
+    assert "#bank-reconciliation-view .reconciliation-session-actions > button" in css
+    assert "#bank-reconciliation-view .reconciliation-manual-select" in css
+    assert "min-height: 44px" in css
+    assert "position: fixed" not in css
+    assert "position: sticky" not in css
