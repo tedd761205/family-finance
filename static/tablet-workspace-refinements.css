@@ -82,3 +82,229 @@
     padding: 4px 0;
   }
 }
+
+/* iPad portrait refinements for reconciliation and private attachments. */
+@media (min-width: 761px) and (max-width: 840px) {
+  #bank-reconciliation-view,
+  #attachments-view {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  #bank-reconciliation-view .accounts-heading,
+  #attachments-view .accounts-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #bank-reconciliation-view .accounts-heading .heading-actions,
+  #attachments-view .accounts-heading .heading-actions,
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  #bank-reconciliation-view .accounts-heading .heading-actions > button,
+  #attachments-view .accounts-heading .heading-actions > button,
+  #bank-reconciliation-view #reconciliation-detail-panel .heading-actions > button {
+    min-width: 0;
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  #bank-reconciliation-view .account-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  #bank-reconciliation-view .account-form-grid > .field,
+  #attachments-view .attachment-target-grid > .field {
+    min-width: 0;
+  }
+
+  #bank-reconciliation-view input,
+  #bank-reconciliation-view select,
+  #attachments-view .attachment-target-grid select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-card {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-info {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions {
+    flex: 0 1 210px;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  #bank-reconciliation-view .reconciliation-session-actions > button {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi {
+    min-width: 0;
+    padding: 11px;
+  }
+
+  #bank-reconciliation-view .reconciliation-kpi strong {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-top {
+    gap: 12px;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-identity {
+    flex: 1 1 0;
+  }
+
+  #bank-reconciliation-view .reconciliation-row-amount {
+    max-width: 42%;
+    font-size: 15px;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #bank-reconciliation-view .reconciliation-advanced-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #bank-reconciliation-view .reconciliation-report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #bank-reconciliation-view .reconciliation-manual-match button,
+  #bank-reconciliation-view .reconciliation-manual-select,
+  #bank-reconciliation-view .reconciliation-candidate-card button {
+    min-height: 44px;
+    min-width: 0;
+  }
+
+  #attachments-view .attachment-target-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #attachments-view .attachment-target-grid .field {
+    margin-bottom: 8px;
+  }
+
+  #attachments-view .accounts-summary {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #attachments-view .accounts-summary > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #attachments-view #attachment-upload-panel {
+    min-width: 0;
+    padding: 18px;
+  }
+
+  #attachments-view #attachment-file {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    margin-top: 7px;
+    font-size: 15px;
+  }
+
+  #attachments-view #attachment-upload-submit {
+    min-height: 44px;
+  }
+
+  #attachments-view .attachment-admin-card {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  #attachments-view .attachment-admin-info {
+    flex: 1 1 320px;
+    width: auto;
+    min-width: 0;
+  }
+
+  #attachments-view .attachment-admin-info strong,
+  #attachments-view .attachment-admin-info p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  #attachments-view .attachment-admin-actions {
+    display: grid;
+    flex: 0 1 240px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #attachments-view .attachment-admin-actions button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    white-space: normal;
+  }
+
+  #attachments-view #ocr-result-panel .section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #attachments-view #ocr-result-panel .section-heading > span {
+    max-width: 100%;
+    line-height: 1.5;
+  }
+
+  #attachments-view .ocr-extracted-text,
+  #attachments-view .ocr-suggested-fields,
+  #attachments-view .ocr-suggested-fields pre {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  #attachments-view .ocr-extracted-text {
+    max-height: 300px;
+    overflow: auto;
+  }
+}
