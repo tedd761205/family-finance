@@ -38,6 +38,7 @@ def calculate_account_overview(
     family_id: int,
     active_only: bool = True,
     created_by: Optional[int] = None,
+    account_created_by: Optional[int] = None,
 ) -> dict:
     """
     計算家庭帳戶總覽。
@@ -59,6 +60,13 @@ def calculate_account_overview(
     if active_only:
         query = query.filter(
             Account.is_active.is_(True)
+        )
+
+    # 帳戶 own 範圍只列出目前成員建立的帳戶；
+    # 交易 own 範圍則由下方餘額服務獨立套用。
+    if account_created_by is not None:
+        query = query.filter(
+            Account.created_by == account_created_by
         )
 
     accounts = (
