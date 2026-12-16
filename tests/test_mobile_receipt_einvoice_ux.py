@@ -1,6 +1,27 @@
+from collections import Counter
+from html.parser import HTMLParser
+
 from fastapi.testclient import TestClient
 
 from main import app
+
+
+class _ElementIdCollector(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == "id" and value:
+                self.ids.append(value)
+
+    @classmethod
+    def feed_and_get(cls, html):
+        collector = cls()
+        collector.feed(html)
+        collector.close()
+        return collector.ids
 
 
 def _receipt_invoice_mobile_assets():
@@ -64,3 +85,26 @@ def test_invoice_csv_workspace_preserves_existing_preview_and_history_modes():
     assert "#einvoice-csv-view .einvoice-mode-tabs" in css
     assert "#einvoice-csv-view .einvoice-history-filters input" in css
     assert "min-height: 48px" in css
+
+
+def test_workspace_html_uses_unique_element_ids():
+    with TestClient(app) as client:
+        html = client.get("/").text
+
+    counts = Counter(_ElementIdCollector.feed_and_get(html))
+    duplicates = {element_id: count for element_id, count in counts.items() if count > 1}
+    assert duplicates == {}
+
+
+def test_receipt_type_selectors_are_unique_and_stay_synchronized():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        receipt_script = client.get("/static/local-receipt-ocr.js").text
+
+    assert html.count('id="local-receipt-type"') == 1
+    assert html.count('id="local-receipt-type-review"') == 1
+    assert 'const receiptTypeReviewSelect = $("local-receipt-type-review");' in receipt_script
+    assert 'const receiptTypeSelects = [receiptTypeSelect, receiptTypeReviewSelect].filter(Boolean);' in receipt_script
+    assert 'receiptTypeSelects.forEach((select) => select.addEventListener("change", handleReceiptTypeChange));' in receipt_script
+    assert 'syncReceiptTypeSelections("auto");' in receipt_script
+    assert 'syncReceiptTypeSelections(event?.currentTarget?.value || "auto")' in receipt_script
