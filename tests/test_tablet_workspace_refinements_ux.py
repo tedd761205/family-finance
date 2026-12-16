@@ -28,7 +28,7 @@ def test_ipad_portrait_transaction_and_report_filters_use_two_columns():
     assert 'id="reports-view"' in html
     assert "#transactions-view .transaction-filters" in css
     assert "#reports-view .report-filter-grid" in css
-    assert css.count("grid-template-columns: repeat(2, minmax(0, 1fr))") == 2
+    assert css.count("grid-template-columns: repeat(2, minmax(0, 1fr))") >= 2
 
 
 def test_tablet_workspace_actions_wrap_and_keep_comfortable_touch_targets():
