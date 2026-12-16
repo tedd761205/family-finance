@@ -49,8 +49,8 @@ def get_account_overview(
     - reports.view
 
     資料範圍：
-    - family：使用家庭全部有效交易計算餘額。
-    - own：只使用目前登入者建立的有效交易計算餘額。
+    - accounts：own 只列出目前登入者建立的帳戶。
+    - transactions：own 只使用目前登入者建立的有效交易計算餘額。
     """
 
     try:
@@ -67,7 +67,13 @@ def get_account_overview(
         )
 
     try:
-        scope = require_data_scope(
+        account_scope = require_data_scope(
+            db=db,
+            roles=roles,
+            family_id=family_id,
+            resource="accounts",
+        )
+        transaction_scope = require_data_scope(
             db=db,
             roles=roles,
             family_id=family_id,
@@ -85,7 +91,10 @@ def get_account_overview(
             family_id=family_id,
             active_only=active_only,
             created_by=(
-                current_user.id if scope == "own" else None
+                current_user.id if transaction_scope == "own" else None
+            ),
+            account_created_by=(
+                current_user.id if account_scope == "own" else None
             ),
         )
 
