@@ -18,7 +18,7 @@ def test_read_only_transaction_details_assets_are_loaded_after_existing_mobile_r
     ) > page.text.index(
         'href="/static/mobile-transaction-filter-summary.css?v=20261214-02"'
     )
-    assert 'src="/static/app.js?v=20261215-03"' in page.text
+    assert 'src="/static/app.js?v=20261216-01"' in page.text
 
 
 def test_transaction_cards_offer_a_separate_read_only_details_disclosure():
