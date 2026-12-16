@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
+from app.services.daily_report import calculate_daily_summary
 from app.services.monthly_report import calculate_monthly_summary
 
 
@@ -83,6 +85,44 @@ def test_monthly_report_groups_daily_rows_by_taiwan_date_and_currency():
         {"currency_code": "USD", "amount": Decimal("10.00")},
     ]
     assert result["total_expense"] == [
+        {"currency_code": "TWD", "amount": Decimal("35.00")},
+        {"currency_code": "USD", "amount": Decimal("0.0000")},
+    ]
+
+
+def test_daily_and_monthly_report_count_only_transactions_included_in_household_totals():
+    rows = [
+        transaction("income", "100.00", "TWD", datetime(2026, 11, 1, 16, 30, tzinfo=timezone.utc)),
+        transaction("expense", "30.00", "TWD", datetime(2026, 11, 1, 17, 0, tzinfo=timezone.utc)),
+        transaction("income", "10.00", "USD", datetime(2026, 11, 1, 18, 0, tzinfo=timezone.utc)),
+        transaction("expense", "5.00", "TWD", datetime(2026, 11, 1, 18, 30, tzinfo=timezone.utc), transfer_id=9),
+        transaction("expense", "200.00", "TWD", datetime(2026, 11, 1, 19, 0, tzinfo=timezone.utc), transfer_id=9, related_transaction_id=19),
+        transaction("opening_balance", "500.00", "TWD", datetime(2026, 11, 1, 20, 0, tzinfo=timezone.utc)),
+        transaction("income", "20.00", "TWD", datetime(2026, 11, 1, 21, 0, tzinfo=timezone.utc), account_type="credit_card"),
+        transaction("expense", "90.00", "TWD", datetime(2026, 11, 1, 22, 0, tzinfo=timezone.utc), credit_card_payment_id=33),
+    ]
+    db = FakeDB(rows)
+
+    daily = calculate_daily_summary(
+        db,
+        family_id=7,
+        report_date=date(2026, 11, 2),
+    )
+    monthly = calculate_monthly_summary(
+        db,
+        family_id=7,
+        year=2026,
+        month=11,
+    )
+
+    # 只計入三筆 TWD 收支及一筆 USD 收入；其餘項目不計入筆數。
+    assert daily["transaction_count"] == 4
+    assert daily["transaction_count"] == monthly["transaction_count"]
+    assert daily["total_income"] == [
+        {"currency_code": "TWD", "amount": Decimal("100.00")},
+        {"currency_code": "USD", "amount": Decimal("10.00")},
+    ]
+    assert daily["total_expense"] == [
         {"currency_code": "TWD", "amount": Decimal("35.00")},
         {"currency_code": "USD", "amount": Decimal("0.0000")},
     ]

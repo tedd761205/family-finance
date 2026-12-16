@@ -87,6 +87,7 @@ def calculate_daily_summary(
 
     income_by_currency = defaultdict(Decimal)
     expense_by_currency = defaultdict(Decimal)
+    transaction_count = 0
 
     for transaction in transactions:
 
@@ -94,7 +95,7 @@ def calculate_daily_summary(
         amount = Decimal(transaction.amount)
         currency_code = transaction.currency_code
 
-        # 期初餘額不計入每日收支
+        # 期初餘額不計入每日收支或有效收支筆數
         if transaction_type == "opening_balance":
             continue
 
@@ -112,13 +113,14 @@ def calculate_daily_summary(
 
             if is_transfer_fee:
                 expense_by_currency[currency_code] += amount
+                transaction_count += 1
 
             continue
 
         # 一般收入
         if transaction_type == "income":
 
-            # 信用卡退款不計入家庭收入
+            # 信用卡退款不計入家庭收入或有效收支筆數
             if (
                 transaction.account is not None
                 and transaction.account.account_type == "credit_card"
@@ -126,10 +128,12 @@ def calculate_daily_summary(
                 continue
 
             income_by_currency[currency_code] += amount
+            transaction_count += 1
 
         # 一般支出，包含信用卡消費
         elif transaction_type == "expense":
             expense_by_currency[currency_code] += amount
+            transaction_count += 1
 
     # 整合所有出現過的幣別
     currencies = sorted(
@@ -167,5 +171,5 @@ def calculate_daily_summary(
         "total_income": total_income,
         "total_expense": total_expense,
         "net_amount": net_amount,
-        "transaction_count": len(transactions),
+        "transaction_count": transaction_count,
     }
