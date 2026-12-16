@@ -1587,6 +1587,7 @@ function renderTransactionEditReview() {
 function startEditTransaction(item) {
   if (transactionSaveInFlight) return false;
   if (!confirmDiscardTransactionForm("放棄目前內容並改為修改其他紀錄")) return false;
+  transactionFormTouched = false;
   editingTransactionId=item.id;
   clearNotice("transaction-form-notice");
   $("transaction-form-title").textContent="修改收支";
