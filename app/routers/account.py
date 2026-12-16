@@ -41,6 +41,7 @@ from app.dependencies.permissions import (
 
 from app.models.user import User
 from app.models.account import Account
+from app.models.transaction import Transaction
 
 from app.schemas.account import (
     AccountCreate,
@@ -637,6 +638,34 @@ def update_account(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="目前不開放透過修改 API 重新啟用帳戶",
         )
+
+    # 幣別與帳戶類型會決定所有交易的解讀方式。
+    # 一旦已有任何歷史交易（包含已作廢紀錄），就不能再改變這兩個欄位，
+    # 否則歷史金額可能被顯示成另一種幣別，或套用錯誤的資產／負債算法。
+    financial_identity_fields = ("account_type", "currency_code")
+    changed_financial_identity = [
+        field
+        for field in financial_identity_fields
+        if field in changes and changes[field] != getattr(account, field)
+    ]
+    if changed_financial_identity:
+        has_transaction_history = (
+            db.query(Transaction.id)
+            .filter(
+                Transaction.family_id == family_id,
+                Transaction.account_id == account.id,
+            )
+            .first()
+            is not None
+        )
+        if has_transaction_history:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "此帳戶已有交易紀錄，為維護歷史帳務一致性，"
+                    "不可變更帳戶類型或幣別；如需不同幣別或類型，請建立新帳戶。"
+                ),
+            )
 
     # 使用修改後的完整資料進行驗證
     new_account_type = changes.get(

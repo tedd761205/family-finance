@@ -1,0 +1,380 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from main import app
+
+
+@pytest.fixture
+def financial_identity_client(monkeypatch):
+    from app.database import engine, get_db
+
+    monkeypatch.setenv("JWT_SECRET_KEY", "account-identity-test-secret-key-32-bytes")
+
+    def override_get_db():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def ensure_financial_identity_schema():
+    from app.database import Base, engine
+    from app import models  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+def seed_permissions():
+    from app.database import engine
+    from app.models.permission import Permission
+    from app.permission_catalog import PERMISSION_CATALOG
+
+    with Session(engine) as db:
+        existing = {item.code for item in db.query(Permission).all()}
+        for item in PERMISSION_CATALOG:
+            if item["code"] not in existing:
+                db.add(Permission(**item))
+        db.commit()
+
+
+def create_family(client, suffix=None):
+    suffix = suffix or uuid4().hex
+    seed_permissions()
+    email = f"account-identity-{suffix}@example.com"
+    password = "Account-identity-test-password-123!"
+
+    registered = client.post("/auth/register", json={
+        "email": email,
+        "password": password,
+        "display_name": "帳戶一致性測試",
+    })
+    assert registered.status_code == 201, registered.text
+
+    login = client.post("/auth/login", json={
+        "email": email,
+        "password": password,
+    })
+    assert login.status_code == 200, login.text
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    family = client.post("/families", headers=headers, json={
+        "name": f"帳戶一致性測試家庭 {suffix}",
+        "currency": "TWD",
+    })
+    assert family.status_code == 201, family.text
+    return headers, family.json()["family_id"]
+
+
+def create_account(client, headers, family_id, name, account_type, currency="TWD"):
+    response = client.post(
+        f"/accounts?family_id={family_id}",
+        headers=headers,
+        json={
+            "name": name,
+            "account_type": account_type,
+            "currency_code": currency,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def add_opening_balance(client, headers, family_id, account, amount):
+    response = client.post(
+        f"/transactions?family_id={family_id}",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "transaction_type": "opening_balance",
+            "amount": str(amount),
+            "currency_code": account["currency_code"],
+            "transaction_date": "2026-12-16T00:00:00+08:00",
+            "description": "期初餘額",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def account_balances(client, headers, family_id):
+    response = client.get(
+        f"/accounts/balances?family_id={family_id}",
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    return {
+        item["account_id"]: Decimal(str(item["balance"]))
+        for item in response.json()["balances"]
+    }
+
+
+def test_financial_account_identity_is_locked_after_active_or_voided_transactions(
+    financial_identity_client,
+):
+    from app.database import engine
+    from app.models.transaction import Transaction
+
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    account = create_account(client, headers, family_id, "台幣銀行帳戶", "bank")
+
+    add_opening_balance(client, headers, family_id, account, "1250.0000")
+
+    change_currency_while_active = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"currency_code": "USD"},
+    )
+    assert change_currency_while_active.status_code == 409
+    assert "不可變更帳戶類型或幣別" in change_currency_while_active.json()["detail"]
+
+    change_type_while_active = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"account_type": "credit_card"},
+    )
+    assert change_type_while_active.status_code == 409
+
+    # A voided row is still financial history and must keep the original
+    # account currency/type stable.
+    with Session(engine) as db:
+        row = db.query(Transaction).filter(
+            Transaction.family_id == family_id,
+            Transaction.account_id == account["id"],
+        ).one()
+        row.is_voided = True
+        row.voided_at = datetime.now(timezone.utc)
+        db.commit()
+
+    change_currency_after_void = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"currency_code": "USD"},
+    )
+    assert change_currency_after_void.status_code == 409
+
+    change_type_after_void = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"account_type": "credit_card"},
+    )
+    assert change_type_after_void.status_code == 409
+
+    rename = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"name": "台幣主要銀行帳戶", "institution_name": "測試銀行"},
+    )
+    assert rename.status_code == 200, rename.text
+    assert rename.json()["name"] == "台幣主要銀行帳戶"
+    assert rename.json()["currency_code"] == "TWD"
+    assert rename.json()["account_type"] == "bank"
+
+
+def test_account_without_transaction_history_can_change_currency_and_type(
+    financial_identity_client,
+):
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    account = create_account(client, headers, family_id, "尚未使用帳戶", "bank")
+
+    updated = client.patch(
+        f"/accounts/{account['id']}?family_id={family_id}",
+        headers=headers,
+        json={"account_type": "time_deposit", "currency_code": "USD"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["account_type"] == "time_deposit"
+    assert updated.json()["currency_code"] == "USD"
+
+
+def test_account_overview_includes_time_deposit_and_e_wallet_assets(
+    financial_identity_client,
+):
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    bank = create_account(client, headers, family_id, "銀行", "bank")
+    deposit = create_account(client, headers, family_id, "定期存款", "time_deposit")
+    wallet = create_account(client, headers, family_id, "電子支付", "e_wallet")
+    card = create_account(client, headers, family_id, "信用卡", "credit_card")
+
+    add_opening_balance(client, headers, family_id, bank, "1000.0000")
+    add_opening_balance(client, headers, family_id, deposit, "2000.0000")
+    add_opening_balance(client, headers, family_id, wallet, "3000.0000")
+    add_opening_balance(client, headers, family_id, card, "750.0000")
+
+    response = client.get(
+        f"/reports/account-overview?family_id={family_id}",
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+
+    summary = response.json()["currency_summaries"]
+    assert len(summary) == 1
+    assert summary[0]["currency_code"] == "TWD"
+    assert Decimal(str(summary[0]["total_asset_balance"])) == Decimal("6000.0000")
+    assert Decimal(str(summary[0]["total_credit_card_debt"])) == Decimal("750.0000")
+    assert Decimal(str(summary[0]["net_position"])) == Decimal("5250.0000")
+    assert summary[0]["asset_account_count"] == 3
+    assert summary[0]["credit_card_count"] == 1
+
+
+def test_transfer_create_update_and_void_keep_account_balances_and_report_net_of_principal(
+    financial_identity_client,
+):
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    source = create_account(client, headers, family_id, "轉出帳戶", "bank")
+    destination = create_account(client, headers, family_id, "轉入帳戶", "cash")
+    add_opening_balance(client, headers, family_id, source, "1000.0000")
+    add_opening_balance(client, headers, family_id, destination, "200.0000")
+
+    created = client.post(
+        f"/transfers?family_id={family_id}",
+        headers=headers,
+        json={
+            "from_account_id": source["id"],
+            "to_account_id": destination["id"],
+            "amount": "500.0000",
+            "currency_code": "TWD",
+            "transfer_date": "2026-12-16T10:00:00+08:00",
+            "description": "家庭帳戶調度",
+            "fee_amount": "10.0000",
+            "fee_account_id": source["id"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    transfer_id = created.json()["id"]
+
+    balances_after_create = account_balances(client, headers, family_id)
+    assert balances_after_create[source["id"]] == Decimal("490.0000")
+    assert balances_after_create[destination["id"]] == Decimal("700.0000")
+
+    detail = client.get(
+        f"/transfers/{transfer_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert detail.status_code == 200, detail.text
+    rows = detail.json()["transactions"]
+    assert len(rows) == 3
+    assert sum(row["transaction_type"] == "expense" for row in rows) == 2
+    assert sum(row["transaction_type"] == "income" for row in rows) == 1
+    pair = [row for row in rows if row["related_transaction_id"] is not None]
+    assert len(pair) == 2
+    assert pair[0]["related_transaction_id"] == pair[1]["id"]
+    assert pair[1]["related_transaction_id"] == pair[0]["id"]
+
+    updated = client.patch(
+        f"/transfers/{transfer_id}?family_id={family_id}",
+        headers=headers,
+        json={"amount": "400.0000", "fee_amount": "5.0000"},
+    )
+    assert updated.status_code == 200, updated.text
+    balances_after_update = account_balances(client, headers, family_id)
+    assert balances_after_update[source["id"]] == Decimal("595.0000")
+    assert balances_after_update[destination["id"]] == Decimal("600.0000")
+
+    report = client.get(
+        f"/reports/monthly-summary?family_id={family_id}&year=2026&month=12",
+        headers=headers,
+    )
+    assert report.status_code == 200, report.text
+    assert report.json()["total_expense"] == [
+        {"currency_code": "TWD", "amount": "5.0000"}
+    ]
+    assert report.json()["total_income"] == [
+        {"currency_code": "TWD", "amount": "0.0000"}
+    ]
+
+    voided = client.delete(
+        f"/transfers/{transfer_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert voided.status_code == 200, voided.text
+    balances_after_void = account_balances(client, headers, family_id)
+    assert balances_after_void[source["id"]] == Decimal("1000.0000")
+    assert balances_after_void[destination["id"]] == Decimal("200.0000")
+
+    final_detail = client.get(
+        f"/transfers/{transfer_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert final_detail.status_code == 200
+    assert all(row["is_voided"] for row in final_detail.json()["transactions"])
+
+
+def test_credit_card_payment_create_update_and_void_keep_both_balances_and_stay_out_of_household_income_expense(
+    financial_identity_client,
+):
+    client = financial_identity_client
+    headers, family_id = create_family(client)
+    source = create_account(client, headers, family_id, "繳款來源帳戶", "bank")
+    card = create_account(client, headers, family_id, "家庭信用卡", "credit_card")
+    add_opening_balance(client, headers, family_id, source, "1000.0000")
+    add_opening_balance(client, headers, family_id, card, "500.0000")
+
+    created = client.post(
+        f"/credit-card-payments?family_id={family_id}",
+        headers=headers,
+        json={
+            "from_account_id": source["id"],
+            "credit_card_account_id": card["id"],
+            "amount": "200.0000",
+            "currency_code": "TWD",
+            "payment_date": "2026-12-16T11:00:00+08:00",
+            "description": "信用卡帳單繳款",
+        },
+    )
+    assert created.status_code == 201, created.text
+    payment_id = created.json()["id"]
+
+    balances_after_create = account_balances(client, headers, family_id)
+    assert balances_after_create[source["id"]] == Decimal("800.0000")
+    assert balances_after_create[card["id"]] == Decimal("300.0000")
+
+    updated = client.patch(
+        f"/credit-card-payments/{payment_id}?family_id={family_id}",
+        headers=headers,
+        json={"amount": "150.0000", "description": "信用卡帳單更正"},
+    )
+    assert updated.status_code == 200, updated.text
+    balances_after_update = account_balances(client, headers, family_id)
+    assert balances_after_update[source["id"]] == Decimal("850.0000")
+    assert balances_after_update[card["id"]] == Decimal("350.0000")
+
+    report = client.get(
+        f"/reports/monthly-summary?family_id={family_id}&year=2026&month=12",
+        headers=headers,
+    )
+    assert report.status_code == 200, report.text
+    assert report.json()["total_income"] == []
+    assert report.json()["total_expense"] == []
+
+    voided = client.delete(
+        f"/credit-card-payments/{payment_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert voided.status_code == 200, voided.text
+    balances_after_void = account_balances(client, headers, family_id)
+    assert balances_after_void[source["id"]] == Decimal("1000.0000")
+    assert balances_after_void[card["id"]] == Decimal("500.0000")
+
+    detail = client.get(
+        f"/credit-card-payments/{payment_id}?family_id={family_id}",
+        headers=headers,
+    )
+    assert detail.status_code == 200, detail.text
+    assert len(detail.json()["transactions"]) == 2
+    assert all(row["is_voided"] for row in detail.json()["transactions"])

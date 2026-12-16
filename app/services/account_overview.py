@@ -25,7 +25,10 @@ ZERO = Decimal("0.0000")
 
 ASSET_ACCOUNT_TYPES = {
     "bank",
+    "time_deposit",
     "cash",
+    "e_wallet",
+    # Keep the historical alias so any pre-existing records remain visible.
     "e_payment",
 }
 
