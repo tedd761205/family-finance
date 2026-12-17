@@ -588,3 +588,148 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
     assert Decimal(str(overview_by_currency["USD"]["total_asset_balance"])) == Decimal("170.0000")
     assert overview_by_currency["TWD"]["net_position"] == "8401.0000"
     assert overview_by_currency["USD"]["net_position"] == "170.0000"
+
+
+    def read_account_balances():
+        response = bill_payment_client.get(
+            f"/accounts/balances?family_id={family_id}",
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return {
+            item["account_id"]: Decimal(str(item["balance"]))
+            for item in response.json()["balances"]
+        }
+
+    # The original payment cannot be voided while any linked refund is active.
+    blocked_twd_payment_void = bill_payment_client.delete(
+        f"/bill-payments/{payment_data['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    blocked_usd_payment_void = bill_payment_client.delete(
+        f"/bill-payments/{usd_payment.json()['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert blocked_twd_payment_void.status_code == 409
+    assert blocked_usd_payment_void.status_code == 409
+
+    # Void the TWD-account refunds one by one. Bill amounts remain USD,
+    # while each reversal changes the TWD cash balance by its actual
+    # account-side amount.
+    void_first_twd_refund = bill_payment_client.delete(
+        f"/bill-payments/{refund_data['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_first_twd_refund.status_code == 200, void_first_twd_refund.text
+    assert read_account_balances()[twd_account_id] == Decimal("7765.0000")
+    bill_after_first_refund_void = bill_payment_client.get(
+        f"/bills/{bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert bill_after_first_refund_void.json()["paid_amount"] == "70.0000"
+    assert bill_after_first_refund_void.json()["remaining_amount"] == "30.0000"
+
+    void_second_twd_refund = bill_payment_client.delete(
+        f"/bill-payments/{second_refund.json()['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_second_twd_refund.status_code == 200, void_second_twd_refund.text
+    assert read_account_balances()[twd_account_id] == Decimal("6790.0000")
+    bill_after_all_twd_refunds_void = bill_payment_client.get(
+        f"/bills/{bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert bill_after_all_twd_refunds_void.json()["paid_amount"] == "100.0000"
+    assert bill_after_all_twd_refunds_void.json()["remaining_amount"] == "0.0000"
+
+    void_twd_payment = bill_payment_client.delete(
+        f"/bill-payments/{payment_data['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_twd_payment.status_code == 200, void_twd_payment.text
+    assert read_account_balances()[twd_account_id] == Decimal("10000.0000")
+    final_twd_bill = bill_payment_client.get(
+        f"/bills/{bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert final_twd_bill.json()["paid_amount"] == "0.0000"
+    assert final_twd_bill.json()["remaining_amount"] == "100.0000"
+
+    # Repeat the complete reversal on the same-currency USD account.
+    void_usd_refund = bill_payment_client.delete(
+        f"/bill-payments/{usd_refund.json()['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_usd_refund.status_code == 200, void_usd_refund.text
+    assert read_account_balances()[usd_account_id] == Decimal("160.0000")
+    bill_after_usd_refund_void = bill_payment_client.get(
+        f"/bills/{usd_bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert bill_after_usd_refund_void.json()["paid_amount"] == "40.0000"
+    assert bill_after_usd_refund_void.json()["remaining_amount"] == "0.0000"
+
+    void_usd_payment = bill_payment_client.delete(
+        f"/bill-payments/{usd_payment.json()['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert void_usd_payment.status_code == 200, void_usd_payment.text
+    assert read_account_balances()[usd_account_id] == Decimal("200.0000")
+    final_usd_bill = bill_payment_client.get(
+        f"/bills/{usd_bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert final_usd_bill.json()["paid_amount"] == "0.0000"
+    assert final_usd_bill.json()["remaining_amount"] == "40.0000"
+
+    # Once every foreign-currency payment/refund is voided, household
+    # reports have no cash-flow entries; account balances retain only
+    # their own-currency opening balances.
+    final_monthly = bill_payment_client.get(
+        f"/reports/monthly-summary?family_id={family_id}&year=2026&month=11",
+        headers=headers,
+    )
+    final_daily = bill_payment_client.get(
+        f"/reports/daily-summary?family_id={family_id}&report_date=2026-11-19",
+        headers=headers,
+    )
+    final_category = bill_payment_client.get(
+        f"/reports/category-summary?family_id={family_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    for response in (final_monthly, final_daily, final_category):
+        assert response.status_code == 200, response.text
+    assert final_monthly.json()["total_income"] == []
+    assert final_monthly.json()["total_expense"] == []
+    assert final_monthly.json()["transaction_count"] == 0
+    assert final_daily.json()["total_income"] == []
+    assert final_daily.json()["total_expense"] == []
+    assert final_daily.json()["transaction_count"] == 0
+    assert final_category.json()["total_income"] == []
+    assert final_category.json()["total_expense"] == []
+    assert final_category.json()["income_transaction_count"] == 0
+    assert final_category.json()["expense_transaction_count"] == 0
+
+    final_twd_summary = bill_payment_client.get(
+        f"/reports/account-summary?family_id={family_id}"
+        f"&account_id={twd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    final_usd_summary = bill_payment_client.get(
+        f"/reports/account-summary?family_id={family_id}"
+        f"&account_id={usd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert final_twd_summary.status_code == 200, final_twd_summary.text
+    assert final_usd_summary.status_code == 200, final_usd_summary.text
+    assert Decimal(str(final_twd_summary.json()["current_balance"])) == Decimal("10000.0000")
+    assert Decimal(str(final_twd_summary.json()["total_income"])) == Decimal("0.0000")
+    assert Decimal(str(final_twd_summary.json()["total_expense"])) == Decimal("0.0000")
+    assert final_twd_summary.json()["transaction_count"] == 1
+    assert Decimal(str(final_usd_summary.json()["current_balance"])) == Decimal("200.0000")
+    assert Decimal(str(final_usd_summary.json()["total_income"])) == Decimal("0.0000")
+    assert Decimal(str(final_usd_summary.json()["total_expense"])) == Decimal("0.0000")
+    assert final_usd_summary.json()["transaction_count"] == 1
