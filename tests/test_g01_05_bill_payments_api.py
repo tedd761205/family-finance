@@ -376,6 +376,20 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
     assert second_refund.json()["exchange_rate"] == "32.5000000000"
     assert second_refund.json()["exchange_difference"] == "12.0000"
 
+    payment_history = bill_payment_client.get(
+        f"/bill-payments?family_id={family_id}&bill_id={bill['id']}&limit=200",
+        headers=headers,
+    )
+    assert payment_history.status_code == 200, payment_history.text
+    history_by_id = {
+        item["id"]: item for item in payment_history.json()["payments"]
+    }
+    assert Decimal(str(history_by_id[payment_data["id"]]["exchange_difference"])) == Decimal("0.0000")
+    assert Decimal(str(history_by_id[refund_data["id"]]["exchange_difference"])) == Decimal("-6.0000")
+    assert Decimal(str(history_by_id[second_refund.json()["id"]]["exchange_difference"])) == Decimal("12.0000")
+    assert history_by_id[refund_data["id"]]["account_currency_code"] == "TWD"
+    assert history_by_id[second_refund.json()["id"]]["account_currency_code"] == "TWD"
+
     final_bill = bill_payment_client.get(
         f"/bills/{bill['id']}?family_id={family_id}", headers=headers,
     )
