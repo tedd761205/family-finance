@@ -10,7 +10,7 @@
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/static/images/family-finance-pwa-192.png">
   <title>家庭記帳系統</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261208-01">
+  <link rel="stylesheet" href="/static/styles.css?v=20261217-01">
   <link rel="stylesheet" href="/static/navigation-ux.css?v=20261214-01">
   <link rel="stylesheet" href="/static/family-admin-mobile.css?v=20261208-01">
   <link rel="stylesheet" href="/static/transaction-list.css?v=20261201-9">
@@ -871,6 +871,10 @@
           </div>
         </details>
         <div class="accounts-summary"><strong id="bill-payments-count">0 筆付款／退款</strong><span class="muted tiny">付款會記為帳戶支出；退款會記為帳戶收入，並連結原始付款。</span></div>
+        <div id="bill-payment-fx-summary" class="bill-payment-fx-summary hidden" role="status" aria-live="polite">
+          <strong>已實現匯兌損益（僅計入未作廢退款）</strong>
+          <div id="bill-payment-fx-summary-content"></div>
+        </div>
         <p id="bill-payments-loading" class="muted hidden">正在載入付款／退款紀錄…</p>
         <div id="bill-payments-list" class="bill-payments-list"></div>
         <div id="bill-payments-empty" class="empty-state hidden"><div class="empty-icon">付</div><h3>尚無付款紀錄</h3><p class="muted">新增第一筆付款，系統會自動同步帳戶交易及帳單餘額。</p></div>
@@ -1600,7 +1604,7 @@
       } catch {}
     })();
   </script>
-  <script src="/static/app.js?v=20261216-02" defer></script>
+  <script src="/static/app.js?v=20261217-01" defer></script>
   <script src="/static/reconciliation.js?v=20261215-01" defer></script>
   <script src="/static/local-receipt-parser.js?v=20261201-3" defer></script>
   <script src="/static/local-receipt-ocr.js?v=20261216-01" defer></script>
