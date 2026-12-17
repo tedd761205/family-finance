@@ -284,6 +284,27 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
     )
     assert usd_account.status_code == 201, usd_account.text
     usd_account_id = usd_account.json()["id"]
+
+    # The ledger test uses opening balances dated before the bill activity.
+    # Opening balances must stay in account balances/details but remain out
+    # of household income/expense reports.
+    for account_id, amount, description in [
+        (twd_account_id, "10000.0000", "台幣帳戶期初餘額"),
+        (usd_account_id, "200.0000", "美元帳戶期初餘額"),
+    ]:
+        opening = bill_payment_client.post(
+            f"/transactions?family_id={family_id}",
+            headers=headers,
+            json={
+                "account_id": account_id,
+                "transaction_type": "opening_balance",
+                "amount": amount,
+                "currency_code": "TWD" if account_id == twd_account_id else "USD",
+                "transaction_date": "2026-11-01T00:00:00+08:00",
+                "description": description,
+            },
+        )
+        assert opening.status_code == 201, opening.text
     bill = create_test_bill(
         bill_payment_client, headers, family_id,
         number="BILL-USD-" + suffix[:8], amount="100.0000", currency_code="USD",
@@ -371,3 +392,199 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
             ("income", Decimal("636.0000"), "TWD"),
             ("income", Decimal("975.0000"), "TWD"),
         ]
+
+
+    # A second bill paid from a USD account must remain in USD rather than
+    # being mixed with the TWD account-side value of the first USD bill.
+    usd_bill = create_test_bill(
+        bill_payment_client,
+        headers,
+        family_id,
+        number="BILL-USD-ACCOUNT-" + suffix[:8],
+        amount="40.0000",
+        currency_code="USD",
+    )
+    usd_payment = bill_payment_client.post(
+        f"/bill-payments?family_id={family_id}",
+        headers=headers,
+        json=payment_payload(
+            usd_bill["id"], usd_account_id, "40.0000", "USD"
+        ),
+    )
+    assert usd_payment.status_code == 201, usd_payment.text
+    assert usd_payment.json()["exchange_rate"] == "1.0000000000"
+    assert usd_payment.json()["exchange_difference"] == "0.0000"
+
+    usd_refund = bill_payment_client.post(
+        f"/bill-payments/{usd_payment.json()['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json=refund_payload(usd_account_id, "10.0000", "USD"),
+    )
+    assert usd_refund.status_code == 201, usd_refund.text
+    assert usd_refund.json()["account_amount"] == "10.0000"
+    assert usd_refund.json()["account_currency_code"] == "USD"
+    assert usd_refund.json()["exchange_rate"] == "1.0000000000"
+    assert usd_refund.json()["exchange_difference"] == "0.0000"
+
+    twd_bill_after_refunds = bill_payment_client.get(
+        f"/bills/{bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    usd_bill_after_refund = bill_payment_client.get(
+        f"/bills/{usd_bill['id']}?family_id={family_id}",
+        headers=headers,
+    )
+    assert twd_bill_after_refunds.status_code == 200
+    assert twd_bill_after_refunds.json()["paid_amount"] == "50.0000"
+    assert twd_bill_after_refunds.json()["remaining_amount"] == "50.0000"
+    assert usd_bill_after_refund.status_code == 200
+    assert usd_bill_after_refund.json()["paid_amount"] == "30.0000"
+    assert usd_bill_after_refund.json()["remaining_amount"] == "10.0000"
+
+    def indexed_amounts(rows):
+        return {
+            row["currency_code"]: Decimal(str(row["amount"]))
+            for row in rows
+        }
+
+    monthly = bill_payment_client.get(
+        f"/reports/monthly-summary?family_id={family_id}&year=2026&month=11",
+        headers=headers,
+    )
+    assert monthly.status_code == 200, monthly.text
+    monthly_data = monthly.json()
+    assert indexed_amounts(monthly_data["total_income"]) == {
+        "TWD": Decimal("1611.0000"),
+        "USD": Decimal("10.0000"),
+    }
+    assert indexed_amounts(monthly_data["total_expense"]) == {
+        "TWD": Decimal("3210.0000"),
+        "USD": Decimal("40.0000"),
+    }
+    assert monthly_data["transaction_count"] == 5
+    assert sum(
+        row["transaction_count"] for row in monthly_data["daily_reports"]
+    ) == 5
+    assert {
+        row["currency_code"]
+        for row in monthly_data["daily_reports"]
+    } == {"TWD", "USD"}
+
+    daily_payment_day = bill_payment_client.get(
+        f"/reports/daily-summary?family_id={family_id}&report_date=2026-11-18",
+        headers=headers,
+    )
+    assert daily_payment_day.status_code == 200, daily_payment_day.text
+    assert indexed_amounts(daily_payment_day.json()["total_expense"]) == {
+        "TWD": Decimal("3210.0000"),
+        "USD": Decimal("40.0000"),
+    }
+    assert daily_payment_day.json()["transaction_count"] == 2
+
+    daily_refund_day = bill_payment_client.get(
+        f"/reports/daily-summary?family_id={family_id}&report_date=2026-11-19",
+        headers=headers,
+    )
+    assert daily_refund_day.status_code == 200, daily_refund_day.text
+    assert indexed_amounts(daily_refund_day.json()["total_income"]) == {
+        "TWD": Decimal("1611.0000"),
+        "USD": Decimal("10.0000"),
+    }
+    assert daily_refund_day.json()["transaction_count"] == 3
+
+    category = bill_payment_client.get(
+        f"/reports/category-summary?family_id={family_id}"
+        "&start_date=2026-11-18&end_date=2026-11-19",
+        headers=headers,
+    )
+    assert category.status_code == 200, category.text
+    category_data = category.json()
+    assert indexed_amounts(category_data["total_income"]) == {
+        "TWD": Decimal("1611.0000"),
+        "USD": Decimal("10.0000"),
+    }
+    assert indexed_amounts(category_data["total_expense"]) == {
+        "TWD": Decimal("3210.0000"),
+        "USD": Decimal("40.0000"),
+    }
+    assert category_data["income_transaction_count"] == 3
+    assert category_data["expense_transaction_count"] == 2
+    assert {
+        row["currency_code"] for row in category_data["categories"]
+    } == {"TWD", "USD"}
+
+    twd_summary = bill_payment_client.get(
+        f"/reports/account-summary?family_id={family_id}"
+        f"&account_id={twd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    usd_summary = bill_payment_client.get(
+        f"/reports/account-summary?family_id={family_id}"
+        f"&account_id={usd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert twd_summary.status_code == 200, twd_summary.text
+    assert usd_summary.status_code == 200, usd_summary.text
+    twd_data = twd_summary.json()
+    usd_data = usd_summary.json()
+
+    assert twd_data["currency_code"] == "TWD"
+    assert Decimal(str(twd_data["opening_balance"])) == Decimal("10000.0000")
+    assert Decimal(str(twd_data["total_expense"])) == Decimal("3210.0000")
+    assert Decimal(str(twd_data["total_income"])) == Decimal("1611.0000")
+    assert Decimal(str(twd_data["current_balance"])) == Decimal("8401.0000")
+    assert twd_data["transaction_count"] == 4
+
+    assert usd_data["currency_code"] == "USD"
+    assert Decimal(str(usd_data["opening_balance"])) == Decimal("200.0000")
+    assert Decimal(str(usd_data["total_expense"])) == Decimal("40.0000")
+    assert Decimal(str(usd_data["total_income"])) == Decimal("10.0000")
+    assert Decimal(str(usd_data["current_balance"])) == Decimal("170.0000")
+    assert usd_data["transaction_count"] == 3
+
+    twd_details = bill_payment_client.get(
+        f"/reports/account-transactions?family_id={family_id}"
+        f"&account_id={twd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    usd_details = bill_payment_client.get(
+        f"/reports/account-transactions?family_id={family_id}"
+        f"&account_id={usd_account_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert twd_details.status_code == 200, twd_details.text
+    assert usd_details.status_code == 200, usd_details.text
+    assert twd_details.json()["total_count"] == 4
+    assert usd_details.json()["total_count"] == 3
+    assert {item["currency_code"] for item in twd_details.json()["transactions"]} == {"TWD"}
+    assert {item["currency_code"] for item in usd_details.json()["transactions"]} == {"USD"}
+
+    balances = bill_payment_client.get(
+        f"/accounts/balances?family_id={family_id}",
+        headers=headers,
+    )
+    assert balances.status_code == 200, balances.text
+    balance_by_account = {
+        item["account_id"]: Decimal(str(item["balance"]))
+        for item in balances.json()["balances"]
+    }
+    assert balance_by_account[twd_account_id] == Decimal("8401.0000")
+    assert balance_by_account[usd_account_id] == Decimal("170.0000")
+
+    overview = bill_payment_client.get(
+        f"/reports/account-overview?family_id={family_id}",
+        headers=headers,
+    )
+    assert overview.status_code == 200, overview.text
+    overview_by_currency = {
+        item["currency_code"]: item
+        for item in overview.json()["currency_summaries"]
+    }
+    assert Decimal(str(overview_by_currency["TWD"]["total_asset_balance"])) == Decimal("8401.0000")
+    assert Decimal(str(overview_by_currency["USD"]["total_asset_balance"])) == Decimal("170.0000")
+    assert overview_by_currency["TWD"]["net_position"] == "8401.0000"
+    assert overview_by_currency["USD"]["net_position"] == "170.0000"
