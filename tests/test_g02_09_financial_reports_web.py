@@ -137,3 +137,25 @@ def test_monthly_daily_report_csv_includes_month_range_and_daily_iso_dates():
     assert 'const monthStart=period+"-01"' in javascript
     assert 'reportDateIso(item.report_date)' in javascript
     assert '["每日明細",reportDateIso(item.report_date)' in javascript
+
+
+
+def test_realized_fx_report_workspace_and_csv_export_are_available():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+        schema = client.get("/openapi.json").json()
+
+    assert 'id="realized-fx-summary-grid"' in html
+    assert 'id="realized-fx-details-fold"' in html
+    assert 'id="export-realized-fx-report"' in html
+    assert "已實現匯兌損益" in html
+    assert "function renderRealizedFxReport(data)" in javascript
+    assert '"/reports/realized-fx-summary?"' in javascript
+    assert '"/reports/realized-fx-summary.csv?"' in javascript
+    assert "function downloadRealizedFxCsv()" in javascript
+    assert "fx-summary-card" in css
+    assert "fx-refund-row" in css
+    assert "/reports/realized-fx-summary" in schema["paths"]
+    assert "/reports/realized-fx-summary.csv" in schema["paths"]
