@@ -747,3 +747,142 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
     assert Decimal(str(final_usd_summary.json()["total_income"])) == Decimal("0.0000")
     assert Decimal(str(final_usd_summary.json()["total_expense"])) == Decimal("0.0000")
     assert final_usd_summary.json()["transaction_count"] == 1
+
+
+def test_realized_fx_report_groups_active_refunds_by_month_currency_and_account(bill_payment_client):
+    suffix = uuid4().hex
+    headers, family_id, twd_account_id = setup_family_and_account(bill_payment_client, suffix)
+
+    usd_account_response = bill_payment_client.post(
+        f"/accounts?family_id={family_id}",
+        headers=headers,
+        json={"name": "測試美元帳戶", "account_type": "bank", "currency_code": "USD"},
+    )
+    assert usd_account_response.status_code == 201, usd_account_response.text
+    usd_account_id = usd_account_response.json()["id"]
+
+    usd_bill = create_test_bill(
+        bill_payment_client, headers, family_id,
+        number=f"FX-USD-{suffix[:8]}", amount="500.0000", currency_code="USD",
+    )
+    original_twd = bill_payment_client.post(
+        f"/bill-payments?family_id={family_id}",
+        headers=headers,
+        json=payment_payload(usd_bill["id"], twd_account_id, "100.0000", "USD", "32.1000000000"),
+    )
+    assert original_twd.status_code == 201, original_twd.text
+
+    loss_refund = bill_payment_client.post(
+        f"/bill-payments/{original_twd.json()['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json=refund_payload(twd_account_id, "20.0000", "USD", "31.8000000000"),
+    )
+    assert loss_refund.status_code == 201, loss_refund.text
+
+    gain_refund = bill_payment_client.post(
+        f"/bill-payments/{original_twd.json()['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json=refund_payload(twd_account_id, "30.0000", "USD", "32.5000000000"),
+    )
+    assert gain_refund.status_code == 201, gain_refund.text
+
+    void_refund = bill_payment_client.post(
+        f"/bill-payments/{original_twd.json()['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json=refund_payload(twd_account_id, "5.0000", "USD", "30.0000000000"),
+    )
+    assert void_refund.status_code == 201, void_refund.text
+    void_result = bill_payment_client.delete(
+        f"/bill-payments/{void_refund.json()['id']}?family_id={family_id}&reason=exclude-from-fx-report",
+        headers=headers,
+    )
+    assert void_result.status_code == 200, void_result.text
+
+    twd_bill = create_test_bill(
+        bill_payment_client, headers, family_id,
+        number=f"FX-TWD-{suffix[:8]}", amount="1000.0000", currency_code="TWD",
+    )
+    original_usd = bill_payment_client.post(
+        f"/bill-payments?family_id={family_id}",
+        headers=headers,
+        json=payment_payload(twd_bill["id"], usd_account_id, "100.0000", "TWD", "0.0310000000"),
+    )
+    assert original_usd.status_code == 201, original_usd.text
+    usd_refund = bill_payment_client.post(
+        f"/bill-payments/{original_usd.json()['id']}/refund?family_id={family_id}",
+        headers=headers,
+        json=refund_payload(usd_account_id, "10.0000", "TWD", "0.0320000000"),
+    )
+    assert usd_refund.status_code == 201, usd_refund.text
+
+    response = bill_payment_client.get(
+        f"/reports/realized-fx-summary?family_id={family_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["refund_count"] == 3
+    assert len(data["summary"]) == 2
+
+    groups = {
+        (item["account_currency_code"], item["account_id"]): item
+        for item in data["summary"]
+    }
+    twd = groups[("TWD", twd_account_id)]
+    assert twd["month"] == "2026-11"
+    assert twd["gross_gain_amount"] == "12.0000"
+    assert twd["gross_loss_amount"] == "6.0000"
+    assert twd["net_amount"] == "6.0000"
+    assert twd["refund_count"] == 2
+
+    usd = groups[("USD", usd_account_id)]
+    assert usd["gross_gain_amount"] == "0.0100"
+    assert usd["gross_loss_amount"] == "0.0000"
+    assert usd["net_amount"] == "0.0100"
+    assert usd["refund_count"] == 1
+
+    refund_ids = {item["refund_id"] for item in data["refunds"]}
+    assert refund_ids == {
+        loss_refund.json()["id"],
+        gain_refund.json()["id"],
+        usd_refund.json()["id"],
+    }
+    assert void_refund.json()["id"] not in refund_ids
+
+    outside_range = bill_payment_client.get(
+        f"/reports/realized-fx-summary?family_id={family_id}"
+        "&start_date=2026-11-20&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert outside_range.status_code == 200, outside_range.text
+    assert outside_range.json()["refund_count"] == 0
+    assert outside_range.json()["summary"] == []
+
+    csv_response = bill_payment_client.get(
+        f"/reports/realized-fx-summary.csv?family_id={family_id}"
+        "&start_date=2026-11-01&end_date=2026-11-30",
+        headers=headers,
+    )
+    assert csv_response.status_code == 200, csv_response.text
+    assert csv_response.text.startswith("\ufeff")
+    assert "測試水電費" in csv_response.text
+    assert "匯兌收益" in csv_response.text
+    assert "匯兌損失" in csv_response.text
+    assert str(void_refund.json()["id"]) not in csv_response.text
+
+
+def test_realized_fx_report_requires_authentication(bill_payment_client):
+    response = bill_payment_client.get("/reports/realized-fx-summary?family_id=1")
+    assert response.status_code == 401
+
+
+def test_realized_fx_report_rejects_reversed_date_range(bill_payment_client):
+    suffix = uuid4().hex
+    headers, family_id, _ = setup_family_and_account(bill_payment_client, suffix)
+    response = bill_payment_client.get(
+        f"/reports/realized-fx-summary?family_id={family_id}"
+        "&start_date=2026-11-30&end_date=2026-11-01",
+        headers=headers,
+    )
+    assert response.status_code == 422
