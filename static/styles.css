@@ -71,6 +71,9 @@
 
 /* G-02-07 bill payment and refund workspace */
 .bill-payments-panel{padding:28px 30px;margin:18px 0 48px}
+.bill-payment-fx-summary{display:grid;gap:7px;margin:12px 0;padding:12px 14px;border:1px solid #dfe9e2;border-radius:12px;background:#f8faf8;min-width:0}
+.bill-payment-fx-summary>strong{font-size:13px;color:#36594e}
+.bill-payment-fx-summary-row,.bill-payment-fx-summary-content p{margin:0;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .bill-payments-list{display:grid;gap:11px}
 .bill-payment-card{border:1px solid #e1eae3;border-radius:13px;padding:16px;background:#fff;min-width:0}
 .bill-payment-voided{opacity:.72;background:#f8f8f8}
