@@ -1,3 +1,5 @@
+import csv
+import io
 from uuid import uuid4
 
 import pytest
@@ -869,7 +871,8 @@ def test_realized_fx_report_groups_active_refunds_by_month_currency_and_account(
     assert "測試水電費" in csv_response.text
     assert "匯兌收益" in csv_response.text
     assert "匯兌損失" in csv_response.text
-    assert str(void_refund.json()["id"]) not in csv_response.text
+    csv_rows = list(csv.reader(io.StringIO(csv_response.text.lstrip("\ufeff"))))
+    assert str(void_refund.json()["id"]) not in {row[3] for row in csv_rows[1:]}
 
 
 def test_realized_fx_report_requires_authentication(bill_payment_client):
