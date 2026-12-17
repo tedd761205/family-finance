@@ -3433,3 +3433,34 @@ body.invoice-camera-open{overflow:hidden}
     line-height: 1.4;
   }
 }
+
+
+/* Realized FX report: compact currency/account summaries and phone-friendly details. */
+.fx-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.fx-summary-card{min-width:0;border:1px solid #e2ebe5;border-radius:13px;padding:14px;background:#fbfdfb}
+.fx-summary-card h4{margin:0 0 12px;color:#24483d;font-size:14px}
+.fx-summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fx-summary-metric{display:grid;gap:5px;min-width:0;padding:9px 8px;border-radius:9px;background:#f0f5f1}
+.fx-summary-metric span{font-size:11px;color:#718079}
+.fx-summary-metric strong{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fx-summary-metric.gain strong,.fx-refund-result.gain{color:#28734e}
+.fx-summary-metric.loss strong,.fx-refund-result.loss{color:#a34c36}
+.fx-summary-metric.net strong{color:#285c4c}
+.fx-summary-card>p{margin:10px 0 0}
+.fx-refund-list{display:grid;gap:9px;margin-top:12px}
+.fx-refund-row{min-width:0;border:1px solid #e6ece8;border-radius:11px;padding:12px;background:#fff}
+.fx-refund-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fx-refund-heading strong{font-size:13px;overflow-wrap:anywhere}
+.fx-refund-result{flex:none;font-size:11px;font-weight:750;padding:4px 7px;border-radius:6px;background:#eef5ef}
+.fx-refund-amount{margin:8px 0 5px;font-size:13px;font-weight:650;line-height:1.6;overflow-wrap:anywhere}
+.fx-refund-row .tiny{margin:0}
+.fx-refund-difference{margin:7px 0 0;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .fx-summary-grid{grid-template-columns:1fr;gap:9px}
+ .fx-summary-card{padding:12px}
+ .fx-summary-metrics{gap:5px}
+ .fx-summary-metric{padding:8px 6px}
+ .fx-summary-metric strong{font-size:12px}
+ .fx-refund-row{padding:11px}
+ .fx-refund-heading{align-items:flex-start}
+}

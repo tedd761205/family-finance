@@ -3701,6 +3701,7 @@ async function deactivateRecurringBill(item) {
 // G-02-09：家庭財務報表
 // --------------------------------------------------
 let monthlyReportData=null;
+let realizedFxReportData=null;
 let yearlyReportData=null;
 let categoryReportData=null;
 
@@ -3817,7 +3818,7 @@ function downloadReportCsv(fileName,headers,rows) {
 }
 
 function setReportExportAvailability(enabled) {
-  for(const id of ["export-monthly-report","export-yearly-report","export-category-report"]) {
+  for(const id of ["export-monthly-report","export-yearly-report","export-category-report","export-realized-fx-report"]) {
     const button=$(id);
     if(button)button.disabled=!enabled;
   }
@@ -3889,6 +3890,57 @@ function downloadCategoryReportCsv() {
   ]);
   const suffix=[data.start_date||"不限開始日",data.end_date||"不限結束日"].join("_");
   downloadReportCsv("家庭財務報表_分類_"+suffix+".csv",["收支類型","分類名稱","幣別","金額","交易筆數","同幣別類型占比(%)"],rows);
+}
+
+
+function realizedFxMoney(value,currency) {
+  const amount=Number(value||0);
+  try {
+    return new Intl.NumberFormat("zh-TW",{
+      minimumFractionDigits:2,
+      maximumFractionDigits:4
+    }).format(amount)+" "+currency;
+  } catch {
+    return amount.toFixed(4)+" "+currency;
+  }
+}
+
+async function downloadRealizedFxCsv() {
+  if(!selectedFamilyId||!realizedFxReportData) {
+    notice("reports-notice","請先載入匯兌損益報表，再下載 CSV。","error");
+    return false;
+  }
+  const params=new URLSearchParams({family_id:String(selectedFamilyId)});
+  const start=$("report-start-date").value,end=$("report-end-date").value;
+  if(start)params.set("start_date",start);
+  if(end)params.set("end_date",end);
+  try {
+    const response=await fetch("/reports/realized-fx-summary.csv?"+params.toString(),{
+      headers:token()?{Authorization:"Bearer "+token()}:{}
+    });
+    if(!response.ok) {
+      let message="下載失敗（HTTP "+response.status+"）";
+      try { const body=await response.json();if(body.detail)message=body.detail; } catch {}
+      throw new Error(message);
+    }
+    const blob=await response.blob();
+    const disposition=response.headers.get("content-disposition")||"";
+    const match=disposition.match(/filename="([^"]+)"/i);
+    const link=document.createElement("a");
+    const url=URL.createObjectURL(blob);
+    link.href=url;
+    link.download=match?match[1]:"realized-fx-report.csv";
+    link.style.display="none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    notice("reports-notice","已開始下載完整匯兌損益 CSV。","success");
+    return true;
+  } catch(error) {
+    notice("reports-notice","匯兌損益 CSV 下載失敗："+error.message,"error");
+    return false;
+  }
 }
 
 function reportDateIso(value) {
@@ -4004,13 +4056,71 @@ function renderCategoryReport(data) {
   }
 }
 
+
+function renderRealizedFxReport(data) {
+  const host=$("realized-fx-summary-grid");
+  host.replaceChildren();
+  const groups=data.summary||[];
+  $("realized-fx-empty").classList.toggle("hidden",groups.length>0);
+  for(const item of groups) {
+    const card=document.createElement("article");
+    card.className="fx-summary-card";
+    const title=document.createElement("h4");
+    title.textContent=item.month+" · 帳戶 #"+item.account_id+" · "+item.account_currency_code;
+    const metrics=document.createElement("div");
+    metrics.className="fx-summary-metrics";
+    for(const [label,value,kind] of [
+      ["匯兌收益",item.gross_gain_amount,"gain"],
+      ["匯兌損失",item.gross_loss_amount,"loss"],
+      ["淨匯差",item.net_amount,"net"]
+    ]) {
+      const metric=document.createElement("div");
+      metric.className="fx-summary-metric "+kind;
+      const name=document.createElement("span");name.textContent=label;
+      const amount=document.createElement("strong");
+      const number=Number(value||0);
+      amount.textContent=(kind==="net"&&number>0?"+":"")+realizedFxMoney(value,item.account_currency_code);
+      metric.append(name,amount);metrics.append(metric);
+    }
+    const count=document.createElement("p");
+    count.className="tiny muted";
+    count.textContent=item.refund_count+" 筆有效退款匯差";
+    card.append(title,metrics,count);host.append(card);
+  }
+
+  const detailHost=$("realized-fx-details-list");
+  detailHost.replaceChildren();
+  const refunds=data.refunds||[];
+  $("realized-fx-details-count").textContent=refunds.length+" 筆";
+  for(const item of refunds) {
+    const card=document.createElement("article");card.className="fx-refund-row";
+    const heading=document.createElement("div");heading.className="fx-refund-heading";
+    const label=document.createElement("strong");
+    label.textContent=String(item.payment_date||"").slice(0,10)+" · "+(item.bill_title||"帳單");
+    const result=document.createElement("span");result.className="fx-refund-result "+item.result;
+    result.textContent=item.result==="gain"?"匯兌收益":"匯兌損失";
+    heading.append(label,result);
+    const amount=document.createElement("p");amount.className="fx-refund-amount";
+    amount.textContent="退款 "+realizedFxMoney(item.refund_amount,item.bill_currency_code)
+      +" · 實際退回 "+realizedFxMoney(item.account_amount,item.account_currency_code);
+    const rate=document.createElement("p");rate.className="tiny muted";
+    rate.textContent="帳戶 #"+item.account_id+" · 原付款匯率 "+item.original_exchange_rate
+      +" · 退款匯率 "+item.refund_exchange_rate;
+    const difference=document.createElement("p");difference.className="fx-refund-difference";
+    difference.textContent=(item.result==="gain"?"收益 +":"損失 ")
+      +realizedFxMoney(item.exchange_difference,item.account_currency_code);
+    card.append(heading,amount,rate,difference);detailHost.append(card);
+  }
+  $("realized-fx-details-empty").classList.toggle("hidden",refunds.length>0);
+}
+
 async function loadFinancialReports() {
   if(!selectedFamilyId){notice("notice-app","請先建立或選擇家庭，再查看財務報表。","error");return false;}
   const year=Number($("report-year").value),month=Number($("report-month").value);
   const start=$("report-start-date").value,end=$("report-end-date").value;
   if(!Number.isInteger(year)||year<2000||year>2100){notice("reports-notice","報表年份必須介於 2000 至 2100。","error");return false;}
   if(start&&end&&start>end){notice("reports-notice","分類開始日期不可晚於結束日期。","error");return false;}
-  monthlyReportData=null;yearlyReportData=null;categoryReportData=null;
+  monthlyReportData=null;yearlyReportData=null;categoryReportData=null;realizedFxReportData=null;
   setReportExportAvailability(false);
   $("reports-loading").classList.remove("hidden");clearNotice("reports-notice");
   try {
@@ -4018,13 +4128,17 @@ async function loadFinancialReports() {
     if(start)categoryParams.set("start_date",start);
     if(end)categoryParams.set("end_date",end);
     if($("report-category-type").value)categoryParams.set("transaction_type",$("report-category-type").value);
-    const [monthly,yearly,categories]=await Promise.all([
+    const fxParams=new URLSearchParams({family_id:String(selectedFamilyId)});
+    if(start)fxParams.set("start_date",start);
+    if(end)fxParams.set("end_date",end);
+    const [monthly,yearly,categories,realizedFx]=await Promise.all([
       api("/reports/monthly-summary?family_id="+selectedFamilyId+"&year="+year+"&month="+month),
       api("/reports/yearly-summary?family_id="+selectedFamilyId+"&year="+year),
-      api("/reports/category-summary?"+categoryParams.toString())
+      api("/reports/category-summary?"+categoryParams.toString()),
+      api("/reports/realized-fx-summary?"+fxParams.toString())
     ]);
-    monthlyReportData=monthly;yearlyReportData=yearly;categoryReportData=categories;
-    renderMonthlyReport(monthly);renderMonthlyDailyReport(monthly);renderYearlyReport(yearly);renderCategoryReport(categories);
+    monthlyReportData=monthly;yearlyReportData=yearly;categoryReportData=categories;realizedFxReportData=realizedFx;
+    renderMonthlyReport(monthly);renderMonthlyDailyReport(monthly);renderYearlyReport(yearly);renderCategoryReport(categories);renderRealizedFxReport(realizedFx);
     setReportExportAvailability(true);
     notice("reports-notice","財務報表已更新。","success");
     return true;
@@ -4059,6 +4173,7 @@ $("apply-reports").addEventListener("click",loadFinancialReports);
 $("export-monthly-report").addEventListener("click",downloadMonthlyReportCsv);
 $("export-yearly-report").addEventListener("click",downloadYearlyReportCsv);
 $("export-category-report").addEventListener("click",downloadCategoryReportCsv);
+$("export-realized-fx-report").addEventListener("click",downloadRealizedFxCsv);
 
 
 // --------------------------------------------------
