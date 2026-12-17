@@ -102,3 +102,33 @@ def test_bill_payment_action_is_attached_only_to_bill_cards():
     bills = javascript.split("function renderBills()", 1)[1].split("async function loadBills()", 1)[0]
     assert 'payments.textContent="付款／退款"' in bills
     assert "actions.append(payments,edit,voidButton)" in bills
+
+
+
+def test_bill_payment_history_groups_realized_fx_gains_and_losses_by_account_currency():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+
+    assert 'id="bill-payment-fx-summary"' in page
+    assert 'id="bill-payment-fx-summary-content"' in page
+    assert "function renderBillPaymentFxSummary()" in javascript
+    assert "totalsByCurrency" in javascript
+    assert "匯兌收益" in javascript
+    assert "匯兌損失" in javascript
+    assert "淨收益" in javascript
+    assert "淨損失" in javascript
+    assert "item.is_voided||item.payment_type!==\"refund\"" in javascript
+    assert "作廢前匯差（不列入統計）" in javascript
+    assert "完整匯兌損益暫不彙總" in javascript
+    assert "maximumFractionDigits:4" in javascript
+    assert ".bill-payment-fx-summary" in css
+
+
+def test_bill_payment_exchange_summary_refreshes_versioned_app_and_styles_assets():
+    with TestClient(app) as client:
+        page = client.get("/").text
+
+    assert '/static/app.js?v=20261217-01' in page
+    assert '/static/styles.css?v=20261217-01' in page

@@ -3004,6 +3004,7 @@ async function voidBill(item) {
 // --------------------------------------------------
 let activeBillForPayments=null;
 let billPaymentRows=[];
+let billPaymentTotal=0;
 let billPaymentAccounts=[];
 let billPaymentMode="payment";
 let billPaymentOriginalId=null;
@@ -3068,6 +3069,72 @@ function hasActiveBillPaymentRefund(payment) {
   return billPaymentRows.some(row=>row.payment_type==="refund"&&row.original_payment_id===payment.id&&!row.is_voided);
 }
 
+function billPaymentFxMoney(value,currencyCode) {
+  const amount=Number(value||0);
+  try {
+    return new Intl.NumberFormat("zh-TW",{
+      style:"currency",
+      currency:currencyCode||"TWD",
+      minimumFractionDigits:2,
+      maximumFractionDigits:4
+    }).format(amount);
+  } catch {
+    return amount.toFixed(4)+" "+(currencyCode||"");
+  }
+}
+
+function renderBillPaymentFxSummary() {
+  const panel=$("bill-payment-fx-summary");
+  const content=$("bill-payment-fx-summary-content");
+  if(!panel||!content)return;
+  content.replaceChildren();
+  panel.classList.add("hidden");
+
+  // The API returns at most 200 rows per request. Never present a partial
+  // collection as the whole-bill realized FX result.
+  if(billPaymentTotal>billPaymentRows.length) {
+    const message=document.createElement("p");
+    message.textContent="共 "+billPaymentTotal+" 筆紀錄，目前載入 "+billPaymentRows.length+" 筆；完整匯兌損益暫不彙總，避免少算。各筆退款仍顯示匯差。";
+    content.append(message);
+    panel.classList.remove("hidden");
+    return;
+  }
+
+  const totalsByCurrency=new Map();
+  for(const item of billPaymentRows) {
+    if(item.is_voided||item.payment_type!=="refund")continue;
+    if(item.currency_code===item.account_currency_code)continue;
+    const difference=Number(item.exchange_difference||0);
+    if(!Number.isFinite(difference)||difference===0)continue;
+    const currencyCode=item.account_currency_code;
+    if(!totalsByCurrency.has(currencyCode)) {
+      totalsByCurrency.set(currencyCode,{gain:0,loss:0,count:0});
+    }
+    const total=totalsByCurrency.get(currencyCode);
+    if(difference>0)total.gain+=difference;
+    else total.loss+=Math.abs(difference);
+    total.count+=1;
+  }
+
+  if(!totalsByCurrency.size)return;
+  for(const [currencyCode,total] of [...totalsByCurrency.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
+    const gain=Number(total.gain.toFixed(4));
+    const loss=Number(total.loss.toFixed(4));
+    const net=Number((gain-loss).toFixed(4));
+    const netLabel=net>0?"淨收益":net<0?"淨損失":"淨額";
+    const netSign=net>0?"+":net<0?"−":"";
+    const row=document.createElement("p");
+    row.className="bill-payment-fx-summary-row";
+    row.textContent=currencyCode
+      +"｜收益 "+billPaymentFxMoney(gain,currencyCode)
+      +"｜損失 "+billPaymentFxMoney(loss,currencyCode)
+      +"｜"+netLabel+" "+netSign+billPaymentFxMoney(Math.abs(net),currencyCode)
+      +"（"+total.count+" 筆有匯差退款）";
+    content.append(row);
+  }
+  panel.classList.remove("hidden");
+}
+
 function renderBillPayments() {
   const list=$("bill-payments-list");
   list.replaceChildren();
@@ -3095,9 +3162,14 @@ function renderBillPayments() {
     if(item.currency_code!==item.account_currency_code){
       const exchange=document.createElement("p");
       exchange.className="tiny muted";
+      const difference=Number(item.exchange_difference||0);
+      const differenceLabel=isRefund&&difference!==0
+        ? (item.is_voided?"作廢前匯差（不列入統計）：":difference>0?"匯兌收益：":"匯兌損失：")
+          +(difference>0?"+":"−")+billPaymentFxMoney(Math.abs(difference),item.account_currency_code)
+        : "";
       exchange.textContent="實際帳戶"+(isRefund?"入帳：":"扣款：")+money(item.account_amount,item.account_currency_code)
         +" · 匯率 1 "+item.currency_code+" = "+Number(item.exchange_rate)+" "+item.account_currency_code
-        +(isRefund?" · 匯差："+(Number(item.exchange_difference)>0?"+":"")+money(item.exchange_difference,item.account_currency_code):"");
+        +(differenceLabel?" · "+differenceLabel:"");
       card.append(exchange);
     }
     if(item.description) {
@@ -3144,6 +3216,7 @@ function renderBillPayments() {
     }
     list.append(card);
   }
+  renderBillPaymentFxSummary();
 }
 
 async function loadBillPayments() {
@@ -3155,6 +3228,7 @@ async function loadBillPayments() {
     if($("bill-payment-include-voided").checked)params.set("include_voided","true");
     const result=await api("/bill-payments?"+params.toString());
     billPaymentRows=result.payments||[];
+    billPaymentTotal=Number(result.total||billPaymentRows.length);
     renderBillPayments();
     return true;
   } catch(error) {
