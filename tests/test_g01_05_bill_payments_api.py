@@ -626,8 +626,8 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
         f"/bills/{bill['id']}?family_id={family_id}",
         headers=headers,
     )
-    assert bill_after_first_refund_void.json()["paid_amount"] == "70.0000"
-    assert bill_after_first_refund_void.json()["remaining_amount"] == "30.0000"
+    assert Decimal(str(bill_after_first_refund_void.json()["paid_amount"])) == Decimal("70.0000")
+    assert Decimal(str(bill_after_first_refund_void.json()["remaining_amount"])) == Decimal("30.0000")
 
     void_second_twd_refund = bill_payment_client.delete(
         f"/bill-payments/{second_refund.json()['id']}?family_id={family_id}",
@@ -639,8 +639,8 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
         f"/bills/{bill['id']}?family_id={family_id}",
         headers=headers,
     )
-    assert bill_after_all_twd_refunds_void.json()["paid_amount"] == "100.0000"
-    assert bill_after_all_twd_refunds_void.json()["remaining_amount"] == "0.0000"
+    assert Decimal(str(bill_after_all_twd_refunds_void.json()["paid_amount"])) == Decimal("100.0000")
+    assert Decimal(str(bill_after_all_twd_refunds_void.json()["remaining_amount"])) == Decimal("0.0000")
 
     void_twd_payment = bill_payment_client.delete(
         f"/bill-payments/{payment_data['id']}?family_id={family_id}",
@@ -652,8 +652,8 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
         f"/bills/{bill['id']}?family_id={family_id}",
         headers=headers,
     )
-    assert final_twd_bill.json()["paid_amount"] == "0.0000"
-    assert final_twd_bill.json()["remaining_amount"] == "100.0000"
+    assert Decimal(str(final_twd_bill.json()["paid_amount"])) == Decimal("0.0000")
+    assert Decimal(str(final_twd_bill.json()["remaining_amount"])) == Decimal("100.0000")
 
     # Repeat the complete reversal on the same-currency USD account.
     void_usd_refund = bill_payment_client.delete(
@@ -666,8 +666,8 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
         f"/bills/{usd_bill['id']}?family_id={family_id}",
         headers=headers,
     )
-    assert bill_after_usd_refund_void.json()["paid_amount"] == "40.0000"
-    assert bill_after_usd_refund_void.json()["remaining_amount"] == "0.0000"
+    assert Decimal(str(bill_after_usd_refund_void.json()["paid_amount"])) == Decimal("40.0000")
+    assert Decimal(str(bill_after_usd_refund_void.json()["remaining_amount"])) == Decimal("0.0000")
 
     void_usd_payment = bill_payment_client.delete(
         f"/bill-payments/{usd_payment.json()['id']}?family_id={family_id}",
@@ -679,8 +679,8 @@ def test_cross_currency_bill_payment_and_partial_refunds_preserve_actual_rates(b
         f"/bills/{usd_bill['id']}?family_id={family_id}",
         headers=headers,
     )
-    assert final_usd_bill.json()["paid_amount"] == "0.0000"
-    assert final_usd_bill.json()["remaining_amount"] == "40.0000"
+    assert Decimal(str(final_usd_bill.json()["paid_amount"])) == Decimal("0.0000")
+    assert Decimal(str(final_usd_bill.json()["remaining_amount"])) == Decimal("40.0000")
 
     # Once every foreign-currency payment/refund is voided, household
     # reports have no cash-flow entries; account balances retain only
