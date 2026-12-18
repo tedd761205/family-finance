@@ -4076,6 +4076,7 @@ function renderRealizedFxAccountFilter(data) {
   const select=$("realized-fx-account-filter");
   const selected=select.value;
   const ids=new Set([
+    ...realizedFxAccounts.map(item=>Number(item.id)),
     ...(data.summary||[]).map(item=>Number(item.account_id)),
     ...(data.refunds||[]).map(item=>Number(item.account_id))
   ]);
@@ -4091,8 +4092,8 @@ function renderRealizedFxAccountFilter(data) {
   }
   select.value=selected&&ids.has(Number(selected))?selected:"";
   $("realized-fx-account-filter-hint").textContent=realizedFxAccounts.length
-    ?"帳戶名稱依目前帳戶查看權限顯示；只列出所選期間有匯差的帳戶。"
-    :"目前無法讀取帳戶名稱，仍可使用帳戶編號篩選。";
+    ?"帳戶名稱依目前帳戶查看權限顯示；可選擇帳戶查看該帳戶的匯差。"
+    :"目前無法讀取帳戶名稱，仍可使用報表中的帳戶編號篩選。";
 }
 
 async function loadRealizedFxAccounts() {
