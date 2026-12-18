@@ -3704,6 +3704,7 @@ let monthlyReportData=null;
 let realizedFxReportData=null;
 let realizedFxAccounts=[];
 let realizedFxReportFamilyId=null;
+let realizedFxReportRequestId=0;
 let yearlyReportData=null;
 let categoryReportData=null;
 
@@ -4108,7 +4109,7 @@ async function loadRealizedFxAccounts() {
     return true;
   } catch {
     // reports.view does not imply accounts.view; keep the FX report usable by ID.
-    realizedFxAccounts=[];
+    if(selectedFamilyId===familyId&&realizedFxReportFamilyId===familyId)realizedFxAccounts=[];
     return false;
   }
 }
@@ -4116,6 +4117,7 @@ async function loadRealizedFxAccounts() {
 async function loadRealizedFxReport() {
   if(!selectedFamilyId)return false;
   const familyId=selectedFamilyId;
+  const requestId=++realizedFxReportRequestId;
   const params=new URLSearchParams({family_id:String(familyId)});
   const start=$("report-start-date").value,end=$("report-end-date").value;
   const accountId=$("realized-fx-account-filter").value;
@@ -4129,14 +4131,14 @@ async function loadRealizedFxReport() {
   $("realized-fx-status").textContent="";
   try {
     const data=await api("/reports/realized-fx-summary?"+params.toString());
-    if(selectedFamilyId!==familyId)return false;
+    if(selectedFamilyId!==familyId||requestId!==realizedFxReportRequestId)return false;
     realizedFxReportData=data;
     renderRealizedFxReport(data);
     $("export-realized-fx-report").disabled=false;
     $("realized-fx-status").textContent="共 "+(data.refund_count||0)+" 筆有效匯差退款。";
     return true;
   } catch(error) {
-    if(selectedFamilyId!==familyId)return false;
+    if(selectedFamilyId!==familyId||requestId!==realizedFxReportRequestId)return false;
     realizedFxReportData=null;
     $("realized-fx-summary-grid").replaceChildren();
     $("realized-fx-details-list").replaceChildren();
@@ -4145,7 +4147,7 @@ async function loadRealizedFxReport() {
     $("realized-fx-status").textContent="匯兌報表載入失敗："+error.message;
     return false;
   } finally {
-    $("realized-fx-loading").classList.add("hidden");
+    if(requestId===realizedFxReportRequestId)$("realized-fx-loading").classList.add("hidden");
   }
 }
 
