@@ -3702,6 +3702,8 @@ async function deactivateRecurringBill(item) {
 // --------------------------------------------------
 let monthlyReportData=null;
 let realizedFxReportData=null;
+let realizedFxAccounts=[];
+let realizedFxReportFamilyId=null;
 let yearlyReportData=null;
 let categoryReportData=null;
 
@@ -3818,10 +3820,12 @@ function downloadReportCsv(fileName,headers,rows) {
 }
 
 function setReportExportAvailability(enabled) {
-  for(const id of ["export-monthly-report","export-yearly-report","export-category-report","export-realized-fx-report"]) {
+  for(const id of ["export-monthly-report","export-yearly-report","export-category-report"]) {
     const button=$(id);
     if(button)button.disabled=!enabled;
   }
+  const fxButton=$("export-realized-fx-report");
+  if(fxButton)fxButton.disabled=!enabled||!realizedFxReportData;
 }
 
 function downloadMonthlyReportCsv() {
@@ -3912,8 +3916,10 @@ async function downloadRealizedFxCsv() {
   }
   const params=new URLSearchParams({family_id:String(selectedFamilyId)});
   const start=$("report-start-date").value,end=$("report-end-date").value;
+  const accountId=$("realized-fx-account-filter").value;
   if(start)params.set("start_date",start);
   if(end)params.set("end_date",end);
+  if(accountId)params.set("account_id",accountId);
   try {
     const response=await fetch("/reports/realized-fx-summary.csv?"+params.toString(),{
       headers:token()?{Authorization:"Bearer "+token()}:{}
@@ -4057,7 +4063,92 @@ function renderCategoryReport(data) {
 }
 
 
+
+function realizedFxAccountLabel(accountId) {
+  const id=Number(accountId);
+  const account=realizedFxAccounts.find(item=>Number(item.id)===id);
+  if(!account)return "帳戶 #"+id;
+  const currency=account.currency_code?" · "+account.currency_code:"";
+  return account.name+"（#"+id+currency+"）";
+}
+
+function renderRealizedFxAccountFilter(data) {
+  const select=$("realized-fx-account-filter");
+  const selected=select.value;
+  const ids=new Set([
+    ...(data.summary||[]).map(item=>Number(item.account_id)),
+    ...(data.refunds||[]).map(item=>Number(item.account_id))
+  ]);
+  if(selected)ids.add(Number(selected));
+  select.replaceChildren(new Option("全部帳戶",""));
+  const accountMap=new Map(realizedFxAccounts.map(item=>[Number(item.id),item]));
+  for(const id of [...ids].filter(Number.isFinite).sort((a,b)=>a-b)) {
+    const account=accountMap.get(id);
+    const label=account
+      ?account.name+"（"+(account.currency_code||"") +" · #"+id+"）"
+      :"帳戶 #"+id;
+    select.add(new Option(label,String(id)));
+  }
+  select.value=selected&&ids.has(Number(selected))?selected:"";
+  $("realized-fx-account-filter-hint").textContent=realizedFxAccounts.length
+    ?"帳戶名稱依目前帳戶查看權限顯示；只列出所選期間有匯差的帳戶。"
+    :"目前無法讀取帳戶名稱，仍可使用帳戶編號篩選。";
+}
+
+async function loadRealizedFxAccounts() {
+  const familyId=selectedFamilyId;
+  realizedFxAccounts=[];
+  realizedFxReportFamilyId=familyId;
+  try {
+    const result=await api("/accounts?family_id="+familyId+"&include_inactive=true");
+    if(selectedFamilyId!==familyId||realizedFxReportFamilyId!==familyId)return false;
+    realizedFxAccounts=result.accounts||[];
+    return true;
+  } catch {
+    // reports.view does not imply accounts.view; keep the FX report usable by ID.
+    realizedFxAccounts=[];
+    return false;
+  }
+}
+
+async function loadRealizedFxReport() {
+  if(!selectedFamilyId)return false;
+  const familyId=selectedFamilyId;
+  const params=new URLSearchParams({family_id:String(familyId)});
+  const start=$("report-start-date").value,end=$("report-end-date").value;
+  const accountId=$("realized-fx-account-filter").value;
+  if(start)params.set("start_date",start);
+  if(end)params.set("end_date",end);
+  if(accountId)params.set("account_id",accountId);
+
+  realizedFxReportData=null;
+  $("export-realized-fx-report").disabled=true;
+  $("realized-fx-loading").classList.remove("hidden");
+  $("realized-fx-status").textContent="";
+  try {
+    const data=await api("/reports/realized-fx-summary?"+params.toString());
+    if(selectedFamilyId!==familyId)return false;
+    realizedFxReportData=data;
+    renderRealizedFxReport(data);
+    $("export-realized-fx-report").disabled=false;
+    $("realized-fx-status").textContent="共 "+(data.refund_count||0)+" 筆有效匯差退款。";
+    return true;
+  } catch(error) {
+    if(selectedFamilyId!==familyId)return false;
+    realizedFxReportData=null;
+    $("realized-fx-summary-grid").replaceChildren();
+    $("realized-fx-details-list").replaceChildren();
+    $("realized-fx-empty").classList.add("hidden");
+    $("realized-fx-details-empty").classList.remove("hidden");
+    $("realized-fx-status").textContent="匯兌報表載入失敗："+error.message;
+    return false;
+  } finally {
+    $("realized-fx-loading").classList.add("hidden");
+  }
+}
+
 function renderRealizedFxReport(data) {
+  renderRealizedFxAccountFilter(data);
   const host=$("realized-fx-summary-grid");
   host.replaceChildren();
   const groups=data.summary||[];
@@ -4066,7 +4157,7 @@ function renderRealizedFxReport(data) {
     const card=document.createElement("article");
     card.className="fx-summary-card";
     const title=document.createElement("h4");
-    title.textContent=item.month+" · 帳戶 #"+item.account_id+" · "+item.account_currency_code;
+    title.textContent=item.month+" · "+realizedFxAccountLabel(item.account_id);
     const metrics=document.createElement("div");
     metrics.className="fx-summary-metrics";
     for(const [label,value,kind] of [
@@ -4104,7 +4195,7 @@ function renderRealizedFxReport(data) {
     amount.textContent="退款 "+realizedFxMoney(item.refund_amount,item.bill_currency_code)
       +" · 實際退回 "+realizedFxMoney(item.account_amount,item.account_currency_code);
     const rate=document.createElement("p");rate.className="tiny muted";
-    rate.textContent="帳戶 #"+item.account_id+" · 原付款匯率 "+item.original_exchange_rate
+    rate.textContent=realizedFxAccountLabel(item.account_id)+" · 原付款匯率 "+item.original_exchange_rate
       +" · 退款匯率 "+item.refund_exchange_rate;
     const difference=document.createElement("p");difference.className="fx-refund-difference";
     difference.textContent=(item.result==="gain"?"收益 +":"損失 ")
@@ -4128,17 +4219,15 @@ async function loadFinancialReports() {
     if(start)categoryParams.set("start_date",start);
     if(end)categoryParams.set("end_date",end);
     if($("report-category-type").value)categoryParams.set("transaction_type",$("report-category-type").value);
-    const fxParams=new URLSearchParams({family_id:String(selectedFamilyId)});
-    if(start)fxParams.set("start_date",start);
-    if(end)fxParams.set("end_date",end);
-    const [monthly,yearly,categories,realizedFx]=await Promise.all([
+    const [monthly,yearly,categories]=await Promise.all([
       api("/reports/monthly-summary?family_id="+selectedFamilyId+"&year="+year+"&month="+month),
       api("/reports/yearly-summary?family_id="+selectedFamilyId+"&year="+year),
-      api("/reports/category-summary?"+categoryParams.toString()),
-      api("/reports/realized-fx-summary?"+fxParams.toString())
+      api("/reports/category-summary?"+categoryParams.toString())
     ]);
-    monthlyReportData=monthly;yearlyReportData=yearly;categoryReportData=categories;realizedFxReportData=realizedFx;
-    renderMonthlyReport(monthly);renderMonthlyDailyReport(monthly);renderYearlyReport(yearly);renderCategoryReport(categories);renderRealizedFxReport(realizedFx);
+    monthlyReportData=monthly;yearlyReportData=yearly;categoryReportData=categories;
+    renderMonthlyReport(monthly);renderMonthlyDailyReport(monthly);renderYearlyReport(yearly);renderCategoryReport(categories);
+    await loadRealizedFxAccounts();
+    await loadRealizedFxReport();
     setReportExportAvailability(true);
     notice("reports-notice","財務報表已更新。","success");
     return true;
@@ -4173,6 +4262,7 @@ $("apply-reports").addEventListener("click",loadFinancialReports);
 $("export-monthly-report").addEventListener("click",downloadMonthlyReportCsv);
 $("export-yearly-report").addEventListener("click",downloadYearlyReportCsv);
 $("export-category-report").addEventListener("click",downloadCategoryReportCsv);
+$("apply-realized-fx-filter").addEventListener("click",loadRealizedFxReport);
 $("export-realized-fx-report").addEventListener("click",downloadRealizedFxCsv);
 
 
