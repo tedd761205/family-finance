@@ -177,6 +177,5 @@ def test_realized_fx_report_shows_account_filter_and_permission_fallback():
     assert '"/accounts?family_id="+familyId+"&include_inactive=true"' in javascript
     assert 'realizedFxAccounts=[];' in javascript
     assert 'if(accountId)params.set("account_id",accountId)' in javascript
-    assert 'if(accountId)params.set("account_id",accountId)' in javascript
-    assert "目前無法讀取帳戶名稱，仍可使用帳戶編號篩選。" in javascript
+    assert "目前無法讀取帳戶名稱，仍可使用報表中的帳戶編號篩選。" in javascript
     assert "fx-report-filter-row" in css
