@@ -159,3 +159,23 @@ def test_realized_fx_report_workspace_and_csv_export_are_available():
     assert "fx-refund-row" in css
     assert "/reports/realized-fx-summary" in schema["paths"]
     assert "/reports/realized-fx-summary.csv" in schema["paths"]
+
+
+
+def test_realized_fx_report_shows_account_filter_and_permission_fallback():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+
+    assert 'id="realized-fx-account-filter"' in html
+    assert 'id="apply-realized-fx-filter"' in html
+    assert 'id="realized-fx-account-filter-hint"' in html
+    assert 'id="realized-fx-loading"' in html
+    assert "function realizedFxAccountLabel(accountId)" in javascript
+    assert "function renderRealizedFxAccountFilter(data)" in javascript
+    assert '"/accounts?family_id="+familyId+"&include_inactive=true"' in javascript
+    assert 'realizedFxAccounts=[];' in javascript
+    assert 'if(accountId)params.set("account_id",accountId)' in javascript
+    assert "目前無法讀取帳戶名稱，仍可使用報表中的帳戶編號篩選。" in javascript
+    assert "fx-report-filter-row" in css

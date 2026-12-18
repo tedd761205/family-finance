@@ -3464,3 +3464,19 @@ body.invoice-camera-open{overflow:hidden}
  .fx-refund-row{padding:11px}
  .fx-refund-heading{align-items:flex-start}
 }
+
+
+/* Realized FX account filter: compact, readable and thumb-friendly. */
+.fx-report-filter-row{display:flex;align-items:end;gap:10px;max-width:560px;margin:14px 0 4px}
+.fx-report-filter-row .field{flex:1;min-width:0;margin:0}
+.fx-report-filter-row .field select{min-height:42px}
+#realized-fx-account-filter-hint,#realized-fx-status{margin:7px 0 10px;line-height:1.6}
+@media(max-width:760px){
+ .fx-report-filter-row{max-width:none;gap:8px;align-items:end}
+ .fx-report-filter-row .field{flex:1}
+ .fx-report-filter-row button{min-height:42px;white-space:nowrap}
+}
+@media(max-width:360px){
+ .fx-report-filter-row{align-items:stretch;flex-direction:column}
+ .fx-report-filter-row button{width:100%}
+}
