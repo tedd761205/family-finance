@@ -4097,6 +4097,7 @@ function renderRealizedFxAccountFilter(data) {
 
 async function loadRealizedFxAccounts() {
   const familyId=selectedFamilyId;
+  if(realizedFxReportFamilyId!==familyId)$("realized-fx-account-filter").value="";
   realizedFxAccounts=[];
   realizedFxReportFamilyId=familyId;
   try {
