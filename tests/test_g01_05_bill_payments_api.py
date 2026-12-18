@@ -827,6 +827,19 @@ def test_realized_fx_report_groups_active_refunds_by_month_currency_and_account(
     assert data["refund_count"] == 3
     assert len(data["summary"]) == 2
 
+
+    account_list = bill_payment_client.get(
+        f"/accounts?family_id={family_id}&include_inactive=true",
+        headers=headers,
+    )
+    assert account_list.status_code == 200, account_list.text
+    visible_accounts = {
+        item["id"]: item["name"]
+        for item in account_list.json()["accounts"]
+    }
+    assert visible_accounts[twd_account_id] == "測試銀行帳戶"
+    assert visible_accounts[usd_account_id] == "測試美元帳戶"
+
     groups = {
         (item["account_currency_code"], item["account_id"]): item
         for item in data["summary"]
@@ -837,6 +850,17 @@ def test_realized_fx_report_groups_active_refunds_by_month_currency_and_account(
     assert twd["gross_loss_amount"] == "6.0000"
     assert twd["net_amount"] == "6.0000"
     assert twd["refund_count"] == 2
+
+
+    only_twd_account = bill_payment_client.get(
+        f"/reports/realized-fx-summary?family_id={family_id}"
+        f"&start_date=2026-11-01&end_date=2026-11-30&account_id={twd_account_id}",
+        headers=headers,
+    )
+    assert only_twd_account.status_code == 200, only_twd_account.text
+    assert only_twd_account.json()["refund_count"] == 2
+    assert {row["account_id"] for row in only_twd_account.json()["refunds"]} == {twd_account_id}
+    assert {row["account_currency_code"] for row in only_twd_account.json()["refunds"]} == {"TWD"}
 
     usd = groups[("USD", usd_account_id)]
     assert usd["gross_gain_amount"] == "0.0100"
@@ -873,6 +897,18 @@ def test_realized_fx_report_groups_active_refunds_by_month_currency_and_account(
     assert "匯兌損失" in csv_response.text
     csv_rows = list(csv.reader(io.StringIO(csv_response.text.lstrip("\ufeff"))))
     assert str(void_refund.json()["id"]) not in {row[3] for row in csv_rows[1:]}
+
+
+    filtered_csv = bill_payment_client.get(
+        f"/reports/realized-fx-summary.csv?family_id={family_id}"
+        f"&start_date=2026-11-01&end_date=2026-11-30&account_id={usd_account_id}",
+        headers=headers,
+    )
+    assert filtered_csv.status_code == 200, filtered_csv.text
+    filtered_rows = list(csv.reader(io.StringIO(filtered_csv.text.lstrip("\ufeff"))))
+    assert len(filtered_rows) == 2
+    assert all(row[8] == "USD" for row in filtered_rows[1:])
+    assert all(row[9] == str(usd_account_id) for row in filtered_rows[1:])
 
 
 def test_realized_fx_report_requires_authentication(bill_payment_client):
