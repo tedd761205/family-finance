@@ -282,8 +282,8 @@ def test_monthly_budget_comparison_is_feature_gated_and_registered(monkeypatch):
     assert 'id="monthly-budget-list"' in html
     assert 'id="monthly-budget-manage-fold"' in html
     assert 'id="monthly-budget-form"' in html
-    assert 'src="/static/monthly-budget.js?v=20261221-01"' in html
-    assert 'href="/static/monthly-budget.css?v=20261221-01"' in html
+    assert 'src="/static/monthly-budget.js?v=20261221-02"' in html
+    assert 'href="/static/monthly-budget.css?v=20261221-02"' in html
     assert "function renderItem(item)" in javascript
     assert "/budgets/monthly?family_id=" in javascript
     assert "method: \"PUT\"" in javascript
@@ -316,3 +316,20 @@ def test_monthly_budget_public_config_reports_enabled_when_feature_flag_is_true(
         config = client.get("/app-config").json()
 
     assert config["monthly_budgets_enabled"] is True
+
+
+
+def test_monthly_budget_mobile_interactions_prevent_period_and_family_races():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/monthly-budget.js").text
+
+    assert 'id="monthly-budget-status" class="tiny muted" role="status" aria-live="polite"' in html
+    assert "editingPeriod = { year: Number(report.year), month: Number(report.month) }" in javascript
+    assert "報表年月已切換；此表單仍在編輯 " in javascript
+    assert "year: editingExisting && editingPeriod ? editingPeriod.year : selected.year" in javascript
+    assert "async function loadCategories(familyId, expectedRequestId)" in javascript
+    assert "expectedRequestId !== requestId" in javascript
+    assert "bridge()?.getSelectedFamilyId?.() !== familyId" in javascript
+    assert 'button.textContent = "正在停用…"' in javascript
+    assert 'button.textContent = "停用預算"' in javascript
