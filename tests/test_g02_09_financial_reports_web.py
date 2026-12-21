@@ -203,3 +203,32 @@ def test_realized_fx_yearly_trend_uses_full_year_and_keeps_account_currencies_se
     assert "overflow-x:auto" in css
     assert ".fx-year-trend-bar.gain" in css
     assert ".fx-year-trend-bar.loss" in css
+
+def test_financial_overview_combines_yearly_flows_current_account_positions_and_fx_without_currency_mixing():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/realized-fx-trend.js").text
+        css = client.get("/static/realized-fx-trend.css").text
+        schema = client.get("/openapi.json").json()
+
+    assert 'id="finance-overview-title"' in html
+    assert 'id="financial-overview-grid"' in html
+    assert 'id="financial-overview-status"' in html
+    assert 'id="refresh-financial-overview"' in html
+    assert 'id="financial-overview-empty"' in html
+    assert '"/reports/yearly-summary?family_id=" + familyId + "&year=" + year' in javascript
+    assert '"/reports/account-overview?family_id=" + familyId + "&active_only=true"' in javascript
+    assert '"/reports/realized-fx-summary?"' in javascript
+    assert "function renderFinancialOverview(yearly, accountOverview, fxData, year, dataStatus = {})" in javascript
+    assert "年度收支 · 期間累計" in javascript
+    assert "帳戶資產 · 目前餘額" in javascript
+    assert "年度已實現匯差 · 獨立備忘" in javascript
+    assert "const allCurrencies = new Set(" in javascript
+    assert "position?.total_asset_balance" in javascript
+    assert "position?.total_credit_card_debt" in javascript
+    assert "accountOverview?.accounts" in javascript
+    assert "finance-overview-card" in css
+    assert "finance-overview-metric" in css
+    assert "@media(max-width:760px)" in css
+    assert "/reports/yearly-summary" in schema["paths"]
+    assert "/reports/account-overview" in schema["paths"]
