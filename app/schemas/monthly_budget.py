@@ -14,7 +14,7 @@ class MonthlyBudgetUpsert(BaseModel):
     budget_amount: Decimal = Field(..., gt=0, max_digits=20, decimal_places=4)
     note: str | None = Field(default=None, max_length=500)
 
-    @field_validator("currency_code")
+    @field_validator("currency_code", mode="before")
     @classmethod
     def validate_currency_code(cls, value: str) -> str:
         normalized = value.strip().upper()
