@@ -45,3 +45,47 @@
  .fx-year-trend-heading{flex-direction:column}
  .fx-year-trend-heading button{width:100%}
 }
+
+
+/* Financial report overview: keep annual flows, current positions and FX memo separate. */
+.finance-overview-block{margin:8px 0 18px;padding:16px;border:1px solid #e4ebe5;border-radius:14px;background:#fbfdfb}
+.finance-overview-block .report-heading{margin-bottom:8px}
+.finance-overview-block .report-heading h3{margin:0 0 4px}
+.finance-overview-block .report-heading p{margin:0;line-height:1.6}
+.finance-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+.finance-overview-card{min-width:0;padding:14px;border:1px solid #e1eae3;border-radius:12px;background:#fff}
+.finance-overview-card h4{margin:0 0 12px;color:#24483d;font-size:16px}
+.finance-overview-sections{display:grid;grid-template-columns:1fr;gap:10px}
+.finance-overview-section{min-width:0;padding-top:10px;border-top:1px solid #edf1ee}
+.finance-overview-section h5{margin:0 0 8px;color:#52685e;font-size:12px}
+.finance-overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.finance-overview-metric{display:grid;gap:4px;min-width:0;padding:8px 7px;border-radius:8px;background:#f3f7f3}
+.finance-overview-metric span{font-size:10px;line-height:1.35;color:#718079}
+.finance-overview-metric strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.finance-overview-metric.income strong{color:#28734e}
+.finance-overview-metric.expense strong{color:#a34c36}
+.finance-overview-metric.net strong{color:#285c4c}
+.finance-overview-section>p{margin:7px 0 0;line-height:1.5}
+.finance-overview-unavailable{padding:7px 8px;border-radius:8px;background:#f8f6ef}
+.finance-overview-accounts{margin-top:12px;border-top:1px solid #edf1ee;padding-top:10px}
+.finance-overview-accounts>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:#315a4b;list-style:none}
+.finance-overview-accounts>summary::-webkit-details-marker{display:none}
+.finance-overview-accounts>summary small{font-weight:500;color:#718079}
+.finance-overview-account-list{display:grid;gap:7px;margin-top:9px}
+.finance-overview-account-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed #e8eee9}
+.finance-overview-account-identity{display:grid;gap:2px;min-width:0}
+.finance-overview-account-identity strong{font-size:12px;overflow-wrap:anywhere}
+.finance-overview-account-identity small{font-size:10px;color:#718079}
+.finance-overview-account-balance{font-size:11px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#financial-overview-status{margin:7px 0;line-height:1.6}
+@media(max-width:760px){
+ .finance-overview-block{padding:12px}
+ .finance-overview-block .report-heading{align-items:flex-start}
+ .finance-overview-block .report-heading-actions{width:auto}
+ .finance-overview-grid{grid-template-columns:1fr;gap:9px}
+ .finance-overview-card{padding:11px}
+ .finance-overview-metric{padding:7px 5px}
+ .finance-overview-metric strong{font-size:11px}
+ .finance-overview-account-row{align-items:flex-start}
+ .finance-overview-account-balance{max-width:48%;line-height:1.5}
+}
