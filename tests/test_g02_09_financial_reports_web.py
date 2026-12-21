@@ -266,3 +266,43 @@ def test_annual_financial_health_review_calculates_currency_isolated_indicators(
     assert ".finance-health-spending-row" in css
     assert ".finance-health-allocation-row" in css
     assert "@media(max-width:760px)" in css
+
+
+def test_monthly_budget_comparison_is_feature_gated_and_registered():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/monthly-budget.js").text
+        css = client.get("/static/monthly-budget.css").text
+        schema = client.get("/openapi.json").json()
+        config = client.get("/app-config").json()
+
+    assert 'id="monthly-budget-block"' in html
+    assert 'id="monthly-budget-summary"' in html
+    assert 'id="monthly-budget-list"' in html
+    assert 'id="monthly-budget-manage-fold"' in html
+    assert 'id="monthly-budget-form"' in html
+    assert 'src="/static/monthly-budget.js?v=20261221-01"' in html
+    assert 'href="/static/monthly-budget.css?v=20261221-01"' in html
+    assert "function renderItem(item)" in javascript
+    assert "/budgets/monthly?family_id=" in javascript
+    assert "method: \"PUT\"" in javascript
+    assert 'method: "DELETE"' in javascript
+    assert "categories.create" in javascript
+    assert "categories.void" in javascript
+    assert ".monthly-budget-summary-card" in css
+    assert ".monthly-budget-item.over-budget" in css
+    assert "@media(max-width:760px)" in css
+    assert "/budgets/monthly" in schema["paths"]
+    assert "/budgets/monthly/{budget_id}" in schema["paths"]
+    assert config["monthly_budgets_enabled"] is False
+
+
+def test_monthly_budget_schema_reuses_expense_categories_and_multi_currency_periods():
+    with TestClient(app) as client:
+        schema = client.get("/openapi.json").json()
+
+    upsert = schema["components"]["schemas"]["MonthlyBudgetUpsert"]["properties"]
+    assert set(("category_id", "year", "month", "currency_code", "budget_amount", "note")) <= set(upsert)
+    assert upsert["year"]["maximum"] == 2100
+    assert upsert["month"]["maximum"] == 12
+    assert upsert["currency_code"]["maxLength"] == 3
