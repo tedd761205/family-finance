@@ -951,6 +951,20 @@
           <button class="secondary small report-filter-button" id="apply-reports" type="button">套用條件</button>
         </div>
         <p id="reports-loading" class="muted hidden">正在計算財務報表…</p>
+        <section class="report-block finance-overview-block" aria-labelledby="finance-overview-title">
+          <div class="report-heading">
+            <div>
+              <h3 id="finance-overview-title">年度財務總覽</h3>
+              <p class="muted tiny">同時查看本年度收支、目前帳戶資產部位及已實現匯差；各幣別分開顯示，不做未設定的匯率換算。</p>
+            </div>
+            <div class="report-heading-actions">
+              <button class="secondary small" id="refresh-financial-overview" type="button">更新總覽</button>
+            </div>
+          </div>
+          <p id="financial-overview-status" class="tiny muted" role="status" aria-live="polite"></p>
+          <div id="financial-overview-grid" class="finance-overview-grid"></div>
+          <div id="financial-overview-empty" class="empty-state hidden">目前所選年度沒有可顯示的財務總覽資料。</div>
+        </section>
         <section class="report-block">
           <div class="report-heading"><div><h3>月份收支摘要</h3><p class="muted tiny" id="monthly-report-period"></p></div><div class="report-heading-actions"><span class="count" id="monthly-report-count">0 筆交易</span><button class="secondary small" id="export-monthly-report" type="button" disabled>下載 CSV</button></div></div>
           <div id="monthly-report-summary" class="report-summary-grid"></div>
