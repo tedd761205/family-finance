@@ -168,15 +168,6 @@ def upsert_monthly_budget(
     _ensure_feature_enabled()
     roles = _get_roles(db, current_user, family_id)
     category_scope = _scope(db, roles, family_id, "categories")
-    _check_category_access(
-        db,
-        category_id=data.category_id,
-        family_id=family_id,
-        current_user=current_user,
-        category_scope=category_scope,
-        require_active=True,
-    )
-
     existing = (
         db.query(MonthlyBudget)
         .options(joinedload(MonthlyBudget.category))
@@ -189,6 +180,15 @@ def upsert_monthly_budget(
             MonthlyBudget.voided_at.is_(None),
         )
         .first()
+    )
+
+    _check_category_access(
+        db,
+        category_id=data.category_id,
+        family_id=family_id,
+        current_user=current_user,
+        category_scope=category_scope,
+        require_active=existing is None,
     )
 
     if existing is not None:
