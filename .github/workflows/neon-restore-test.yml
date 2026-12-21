@@ -240,6 +240,7 @@ jobs:
                   "docs/g01-08-migration-history-audit.md",
                   "docs/g01-08-production-migration-runbook.md",
                   "tests/test_agent_database_dispatch_workflow.py",
+                  "tests/test_g01_08_migration_rehearsal_workflow.py",
                   "tests/test_neon_restore_workflow.py",
               }
               changed_paths = {
