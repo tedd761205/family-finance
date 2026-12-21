@@ -326,10 +326,13 @@ def test_monthly_budget_mobile_interactions_prevent_period_and_family_races():
 
     assert 'id="monthly-budget-status" class="tiny muted" role="status" aria-live="polite"' in html
     assert "editingPeriod = { year: Number(report.year), month: Number(report.month) }" in javascript
+    assert "editingFamilyId = String(bridge().getSelectedFamilyId())" in javascript
+    assert "家庭已切換；此表單仍在編輯原家庭的預算。" in javascript
     assert "報表年月已切換；此表單仍在編輯 " in javascript
     assert "year: editingExisting && editingPeriod ? editingPeriod.year : selected.year" in javascript
     assert "async function loadCategories(familyId, expectedRequestId)" in javascript
     assert "expectedRequestId !== requestId" in javascript
     assert "bridge()?.getSelectedFamilyId?.() !== familyId" in javascript
+    assert "正在載入新家庭的支出分類…" in javascript
     assert 'button.textContent = "正在停用…"' in javascript
     assert 'button.textContent = "停用預算"' in javascript
