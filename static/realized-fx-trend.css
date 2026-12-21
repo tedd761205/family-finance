@@ -1,0 +1,47 @@
+/* Realized FX yearly trend: currency/account-isolated monthly comparison. */
+.fx-year-trend-block{margin:18px 0 16px;padding:16px 0 4px;border-top:1px solid #e3ebe5}
+.fx-year-trend-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.fx-year-trend-heading h4{margin:0;color:#24483d;font-size:15px}
+.fx-year-trend-heading p{margin:4px 0 0}
+.fx-year-trend-list{display:grid;gap:12px;margin-top:12px}
+.fx-year-trend-card{min-width:0;border:1px solid #e2ebe5;border-radius:13px;padding:14px;background:#fbfdfb}
+.fx-year-trend-card h5{margin:0;color:#24483d;font-size:14px}
+.fx-year-trend-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.fx-year-trend-total{display:grid;gap:4px;min-width:0;padding:9px;border-radius:9px;background:#f0f5f1}
+.fx-year-trend-total span{font-size:11px;color:#718079}
+.fx-year-trend-total strong{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fx-year-trend-total.gain strong{color:#28734e}
+.fx-year-trend-total.loss strong{color:#a34c36}
+.fx-year-trend-total.net strong{color:#285c4c}
+.fx-year-trend-legend{display:flex;align-items:center;gap:14px;margin:5px 0 9px}
+.fx-year-trend-legend span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#718079}
+.fx-year-trend-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px}
+.fx-year-trend-legend .gain:before{background:#57936f}
+.fx-year-trend-legend .loss:before{background:#c77960}
+.fx-year-trend-chart{max-width:100%;overflow-x:auto;padding:2px 0 8px;overscroll-behavior-x:contain}
+.fx-year-trend-months{display:grid;grid-template-columns:repeat(12,minmax(48px,1fr));gap:5px;min-width:650px}
+.fx-year-trend-month{display:grid;grid-template-rows:auto 58px auto auto;gap:4px;min-width:0;padding:7px 3px;border:1px solid #e8eee9;border-radius:8px;background:#fff;text-align:center}
+.fx-year-trend-month-label{font-size:11px;font-weight:700;color:#52685e}
+.fx-year-trend-bars{height:58px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
+.fx-year-trend-bar{display:block;width:11px;max-width:40%;border-radius:5px 5px 0 0}
+.fx-year-trend-bar.gain{background:#57936f}
+.fx-year-trend-bar.loss{background:#c77960}
+.fx-year-trend-month-gain,.fx-year-trend-month-loss{font-size:10px;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fx-year-trend-month-gain{color:#28734e}
+.fx-year-trend-month-loss{color:#a34c36}
+.fx-year-trend-month-net{font-size:10px;font-weight:750;line-height:1.35;color:#285c4c;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#realized-fx-year-trend-status{margin:8px 0;line-height:1.6}
+@media(max-width:760px){
+ .fx-year-trend-block{margin-top:14px;padding-top:13px}
+ .fx-year-trend-heading{align-items:flex-start}
+ .fx-year-trend-heading button{min-height:40px;white-space:nowrap}
+ .fx-year-trend-card{padding:11px}
+ .fx-year-trend-totals{gap:5px}
+ .fx-year-trend-total{padding:8px 6px}
+ .fx-year-trend-total strong{font-size:12px}
+ .fx-year-trend-months{min-width:650px}
+}
+@media(max-width:380px){
+ .fx-year-trend-heading{flex-direction:column}
+ .fx-year-trend-heading button{width:100%}
+}
