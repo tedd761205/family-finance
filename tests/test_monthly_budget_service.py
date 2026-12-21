@@ -134,6 +134,7 @@ def test_monthly_budget_model_matches_new_alembic_revision():
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
+    from app.database import Base
     from app.models.monthly_budget import MonthlyBudget
 
     scripts = ScriptDirectory.from_config(Config("alembic.ini"))
@@ -142,7 +143,7 @@ def test_monthly_budget_model_matches_new_alembic_revision():
     assert revision is not None
     assert revision.down_revision == "b3c5d7e9f1a2"
     assert scripts.get_current_head() == "c8d0e2f4a6b8"
-    assert "monthly_budgets" in MonthlyBudget.metadata.tables
+    assert "monthly_budgets" in Base.metadata.tables
 
     table = MonthlyBudget.__table__
     assert {
