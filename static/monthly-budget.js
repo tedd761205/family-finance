@@ -7,6 +7,7 @@
   let categoryRows = [];
   let latestReport = null;
   let editingExisting = false;
+  let editingPeriod = null;
 
   function enabled() {
     return Boolean(bridge()?.isMonthlyBudgetsEnabled?.()) &&
@@ -76,12 +77,16 @@
     fold.classList.toggle("hidden", !canManage());
   }
 
-  async function loadCategories(familyId) {
+  async function loadCategories(familyId, expectedRequestId) {
     const result = await bridge().api(
       "/categories?family_id=" + encodeURIComponent(familyId) +
       "&category_type=expense&include_inactive=true"
     );
-    categoryRows = Array.isArray(result.categories) ? result.categories : [];
+    const rows = Array.isArray(result.categories) ? result.categories : [];
+    // Ignore stale category responses after a family switch or a newer report request.
+    if (expectedRequestId !== requestId ||
+        bridge()?.getSelectedFamilyId?.() !== familyId) return;
+    categoryRows = rows;
     const select = $("monthly-budget-category");
     if (!select) return;
     const selected = select.value;
@@ -206,7 +211,7 @@
       if (canVoid()) {
         const remove = node("button", "danger small", "停用預算");
         remove.type = "button";
-        remove.addEventListener("click", () => voidBudget(item));
+        remove.addEventListener("click", () => voidBudget(item, remove));
         actions.append(remove);
       }
       card.append(actions);
@@ -242,6 +247,7 @@
   function resetForm() {
     $("monthly-budget-form")?.reset();
     editingExisting = false;
+    editingPeriod = null;
     $("monthly-budget-submit").textContent = "儲存這個月份的預算";
     $("monthly-budget-category").disabled = categoryRows.length === 0;
     updateFormPermission();
@@ -249,6 +255,8 @@
 
   function beginEdit(item) {
     editingExisting = true;
+    const report = latestReport || period();
+    editingPeriod = { year: Number(report.year), month: Number(report.month) };
     const fold = $("monthly-budget-manage-fold");
     if (fold) fold.open = true;
     $("monthly-budget-category").value = String(item.category_id);
@@ -257,15 +265,20 @@
     $("monthly-budget-note").value = item.note || "";
     $("monthly-budget-submit").textContent = "更新這個月份的預算";
     updateFormPermission();
+    status("正在修改 " + periodLabel(editingPeriod.year, editingPeriod.month) + " 的預算。");
     $("monthly-budget-amount").focus();
   }
 
-  async function voidBudget(item) {
+  async function voidBudget(item, button) {
     const accepted = window.confirm(
       "確定停用「" + item.category_name + "」的 " + item.currency_code +
       " 預算？\n\n實際支出交易不會被修改，預算紀錄會保留在稽核紀錄中。"
     );
     if (!accepted) return;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "正在停用…";
+    }
     const familyId = bridge().getSelectedFamilyId();
     try {
       await bridge().api(
@@ -279,6 +292,10 @@
       status("預算已停用，實際交易沒有變更。");
       await load();
     } catch (error) {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "停用預算";
+      }
       status(error.message || "停用預算失敗。", true);
     }
   }
@@ -296,6 +313,16 @@
     }
     const familyId = bridge().getSelectedFamilyId();
     const selected = period();
+    if (editingExisting && editingPeriod &&
+        (selected.year !== editingPeriod.year || selected.month !== editingPeriod.month)) {
+      status(
+        "報表年月已切換；此表單仍在編輯 " +
+        periodLabel(editingPeriod.year, editingPeriod.month) +
+        " 的預算。請先按「清除表單」，再選擇其他月份。",
+        true
+      );
+      return;
+    }
     const amountText = $("monthly-budget-amount").value;
     const amountValue = Number(amountText);
     if (!Number.isFinite(amountValue) || amountValue <= 0) {
@@ -304,8 +331,8 @@
     }
     const payload = {
       category_id: Number($("monthly-budget-category").value),
-      year: selected.year,
-      month: selected.month,
+      year: editingExisting && editingPeriod ? editingPeriod.year : selected.year,
+      month: editingExisting && editingPeriod ? editingPeriod.month : selected.month,
       currency_code: $("monthly-budget-currency").value,
       budget_amount: amountText,
       note: $("monthly-budget-note").value.trim() || null
@@ -351,7 +378,7 @@
     $("monthly-budget-period").textContent = periodLabel(selected.year, selected.month);
 
     const categoryTask = canManage()
-      ? loadCategories(familyId).catch((error) => ({ error }))
+      ? loadCategories(familyId, currentRequest).catch((error) => ({ error }))
       : Promise.resolve(null);
     try {
       const [reportResult, categoryResult] = await Promise.all([
