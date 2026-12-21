@@ -229,6 +229,10 @@ jobs:
 
           baseline_revision = "b3c5d7e9f1a2"
           expected_chain = [
+              ("c9e1a4b6d8f0", "a8c4e2f6b1d3"),
+              ("d1e3f5a7b9c2", "c9e1a4b6d8f0"),
+              ("e2f4a6b8c0d1", "d1e3f5a7b9c2"),
+              ("b3c5d7e9f1a2", "e2f4a6b8c0d1"),
               ("c8d0e2f4a6b8", "b3c5d7e9f1a2"),
           ]
           for revision_id, expected_parent in expected_chain:
@@ -285,7 +289,154 @@ jobs:
           expected_new = {
               "monthly_budgets",
           }
-          expected_counts = {          expected_counts = {}
+          engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
+          try:
+              with engine.connect() as connection:
+                  version_rows = connection.execute(text(
+                      "SELECT version_num FROM public.alembic_version ORDER BY version_num"
+                  )).scalars().all()
+                  current = set(MigrationContext.configure(
+                      connection, opts={"version_table_schema": "public"}
+                  ).get_current_heads())
+                  tables = set(connection.execute(text("""
+                      SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public'
+                  """)).scalars())
+                  missing_existing = sorted(expected_existing - tables)
+                  already_migrated = sorted(expected_new & tables)
+                  unexpected_tables = sorted(tables - expected_existing - expected_new)
+                  payment_columns = set(connection.execute(text("""
+                      SELECT column_name FROM information_schema.columns
+                      WHERE table_schema='public' AND table_name='bill_payments'
+                  """)).scalars())
+                  if version_rows != [baseline_revision]:
+                      raise SystemExit(
+                          "Restored public.alembic_version must contain exactly "
+                          f"{baseline_revision}; found {version_rows}."
+                      )
+                  if current != {baseline_revision}:
+                      raise SystemExit(
+                          "Alembic's public-schema version lookup disagrees with "
+                          f"the direct version-table read: found {sorted(current)}."
+                      )
+                  if missing_existing:
+                      raise SystemExit(f"Restored baseline is missing tables: {missing_existing}")
+                  if already_migrated:
+                      raise SystemExit(f"Unexpected target tables already exist: {already_migrated}")
+                  if unexpected_tables:
+                      raise SystemExit(f"Unexpected tables in restored baseline: {unexpected_tables}")
+                  counts = {}
+                  for table in sorted(expected_existing):
+                      counts[table] = connection.execute(text(f'SELECT count(*) FROM public."{table}"')).scalar_one()
+          finally:
+              engine.dispose()
+
+          print(f"Target database: {url.database}")
+          print(f"Target host matched configured isolated host: {expected_host}")
+          print(f"Restored Alembic baseline: {baseline_revision}")
+          print(f"Repository Alembic head: {heads[0]}")
+          print(f"Existing baseline tables: {len(expected_existing)}")
+          print("All pre-migration public table row counts:")
+          for table, count in counts.items():
+              print(f"  {table}: {count}")
+          PY
+
+      - name: Resolve direct Neon endpoint for migration
+        env:
+          DATABASE_URL: ${{ secrets.NEON_RESTORE_TEST_DATABASE_URL }}
+          EXPECTED_POOLER_HOST: ${{ vars.NEON_RESTORE_TEST_HOST }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from sqlalchemy.engine import make_url
+
+          url = make_url(os.environ["DATABASE_URL"])
+          expected_host = os.environ["EXPECTED_POOLER_HOST"]
+          if url.host != expected_host:
+              raise SystemExit("Refusing to resolve a direct endpoint from an unexpected Neon host.")
+          if "-pooler." not in url.host:
+              raise SystemExit("Expected the configured restore-test URL to use the Neon pooler host.")
+          direct_host = url.host.replace("-pooler.", ".", 1)
+          direct_url = url.set(host=direct_host)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(
+                  "DATABASE_URL="
+                  + direct_url.render_as_string(hide_password=False)
+                  + "\n"
+              )
+          print(f"Resolved isolated direct Neon endpoint: {direct_host}")
+          PY
+
+      - name: Apply pending migrations to isolated restored snapshot
+        env:
+          PGOPTIONS: "-c search_path=public"
+        run: |
+          set -euo pipefail
+          python -m alembic upgrade c8d0e2f4a6b8 2>&1 | tee migration-rehearsal-artifacts/alembic-upgrade.log
+          python -m alembic current 2>&1 | tee migration-rehearsal-artifacts/alembic-current.txt
+
+      - name: Verify upgraded schema and preserved baseline data
+        env:
+          DATABASE_URL: ${{ secrets.NEON_RESTORE_TEST_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          python - <<'PY' | tee migration-rehearsal-artifacts/verification.txt
+          import os
+          import re
+          from alembic.config import Config
+          from alembic.runtime.migration import MigrationContext
+          from alembic.script import ScriptDirectory
+          from sqlalchemy import create_engine, text
+          from sqlalchemy.engine import make_url
+
+          expected_existing = {
+              "accounts",
+              "alembic_version",
+              "attachments",
+              "audit_logs",
+              "bank_import_batches",
+              "bank_import_rows",
+              "bill_payments",
+              "bills",
+              "categories",
+              "credit_card_payments",
+              "einvoice_category_rules",
+              "einvoice_import_batches",
+              "einvoice_items",
+              "einvoice_payments",
+              "einvoice_postings",
+              "einvoices",
+              "export_runs",
+              "export_schedules",
+              "export_template_versions",
+              "export_templates",
+              "families",
+              "family_invitations",
+              "family_members",
+              "member_roles",
+              "notifications",
+              "ocr_tasks",
+              "password_reset_tokens",
+              "permissions",
+              "purchase_line_items",
+              "reconciliation_exclusions",
+              "reconciliation_issues",
+              "reconciliation_matches",
+              "reconciliation_sessions",
+              "recurring_bills",
+              "revoked_tokens",
+              "role_data_scopes",
+              "role_permissions",
+              "roles",
+              "transactions",
+              "transfers",
+              "user_identities",
+              "users",
+          }
+          expected_new = {
+              "monthly_budgets",
+          }
+          expected_counts = {}
           with open("migration-rehearsal-artifacts/baseline.txt", encoding="utf-8") as f:
               for line in f:
                   parts = line.strip().split(": ", 1)
@@ -619,7 +770,7 @@ jobs:
 
                   print(f"Final Alembic revision: {sorted(current)}")
                   print(f"Public table count after upgrade: {len(tables)}")
-                  print(f"G-03 tables verified: {len(expected_new)}")
+                  print(f"New monthly-budget table verified: {len(expected_new)}")
                   print(f"Required indexes verified: {len(required_indexes)}")
                   print(f"Required G-03 foreign keys verified: {len(required_foreign_keys)}")
                   payment_columns = set(connection.execute(text("""
