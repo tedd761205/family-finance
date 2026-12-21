@@ -76,6 +76,7 @@ jobs:
               "ocr_tasks", "notifications", "export_templates",
               "export_template_versions", "export_schedules", "export_runs",
               "family_invitations", "einvoice_import_batches", "einvoices", "einvoice_items", "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+              "monthly_budgets",
           }
           with engine.connect() as connection:
               tables = set(connection.execute(text("""
@@ -117,6 +118,7 @@ jobs:
               "ocr_tasks", "notifications", "export_templates",
               "export_template_versions", "export_schedules", "export_runs",
               "family_invitations", "einvoice_import_batches", "einvoices", "einvoice_items", "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+              "monthly_budgets",
           }
 
           try:
