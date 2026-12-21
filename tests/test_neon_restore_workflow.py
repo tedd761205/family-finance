@@ -63,7 +63,7 @@ def test_neon_restore_baseline_matches_current_production_schema():
     assert "42-table Production baseline at b3c5d7e9f1a2" in validation
     table_block = validation.split(
         "cat > /tmp/expected-public-tables.txt <<'TABLES'", 1
-    )[1].split("\\n          TABLES", 1)[0]
+    )[1].split("\n          TABLES", 1)[0]
     actual_tables = {line.strip() for line in table_block.splitlines() if line.strip()}
     expected_tables = {
         "accounts",
