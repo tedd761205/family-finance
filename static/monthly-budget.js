@@ -327,7 +327,7 @@
     } catch (error) {
       status(error.message || "儲存預算失敗。", true);
     } finally {
-      submit.disabled = false;
+      updateFormPermission();
     }
   }
 
@@ -354,7 +354,7 @@
       ? loadCategories(familyId).catch((error) => ({ error }))
       : Promise.resolve(null);
     try {
-      const [reportResult] = await Promise.all([
+      const [reportResult, categoryResult] = await Promise.all([
         api.api(
           "/budgets/monthly?family_id=" + encodeURIComponent(familyId) +
           "&year=" + selected.year + "&month=" + selected.month
@@ -366,8 +366,14 @@
           period().year !== selected.year ||
           period().month !== selected.month) return;
       render(reportResult);
+      const budgetScope = reportResult.budget_scope === "own" ? "個人預算範圍" : "家庭預算範圍";
+      const actualScope = reportResult.actual_scope === "own" ? "個人交易範圍" : "家庭交易範圍";
+      const categoryWarning = categoryResult?.error
+        ? "；分類選單目前無法讀取，請確認分類查看權限"
+        : "";
       status("已更新 " + periodLabel(selected.year, selected.month) +
-        " 的預算與支出比較；未編列預算的支出也會另外列示。");
+        " 的預算與支出比較（" + budgetScope + "／" + actualScope +
+        "）；未編列預算的支出也會另外列示" + categoryWarning + "。");
     } catch (error) {
       if (currentRequest !== requestId) return;
       $("monthly-budget-list").replaceChildren();
