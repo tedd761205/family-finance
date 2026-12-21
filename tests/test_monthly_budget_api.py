@@ -407,3 +407,112 @@ def test_monthly_budget_void_cannot_change_another_users_budget_in_own_scope(mon
     assert existing.updated_by is None
     assert db.committed is False
     assert audit_entries == []
+
+
+def test_monthly_budget_report_applies_own_scope_to_budgets_and_actuals(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "require_permission",
+        lambda **_kwargs: (None, ["member"]),
+    )
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "_scope",
+        lambda _db, _roles, _family_id, _resource: "own",
+    )
+    captured = {}
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "calculate_monthly_budget_report",
+        lambda _db, **kwargs: captured.update(kwargs) or {
+            "family_id": kwargs["family_id"],
+            "year": kwargs["year"],
+            "month": kwargs["month"],
+            "items": [],
+            "currency_summaries": [],
+        },
+    )
+
+    result = monthly_budget_router.get_monthly_budget_report(
+        family_id=3,
+        year=2026,
+        month=12,
+        current_user=SimpleNamespace(id=7),
+        db=_FakeSession(),
+    )
+
+    assert result["budget_scope"] == "own"
+    assert result["actual_scope"] == "own"
+    assert captured["budget_created_by"] == 7
+    assert captured["transaction_created_by"] == 7
+
+
+def test_monthly_budget_report_keeps_family_scope_unfiltered(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "require_permission",
+        lambda **_kwargs: (None, ["finance"]),
+    )
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "_scope",
+        lambda _db, _roles, _family_id, _resource: "family",
+    )
+    captured = {}
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "calculate_monthly_budget_report",
+        lambda _db, **kwargs: captured.update(kwargs) or {
+            "family_id": kwargs["family_id"],
+            "year": kwargs["year"],
+            "month": kwargs["month"],
+            "items": [],
+            "currency_summaries": [],
+        },
+    )
+
+    result = monthly_budget_router.get_monthly_budget_report(
+        family_id=3,
+        year=2026,
+        month=12,
+        current_user=SimpleNamespace(id=7),
+        db=_FakeSession(),
+    )
+
+    assert result["budget_scope"] == "family"
+    assert result["actual_scope"] == "family"
+    assert captured["budget_created_by"] is None
+    assert captured["transaction_created_by"] is None
+
+
+def test_monthly_budget_report_without_reports_permission_does_not_query(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+
+    def _deny_report_access(**_kwargs):
+        raise PermissionError("no report access")
+
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "require_permission",
+        _deny_report_access,
+    )
+    queried = []
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "calculate_monthly_budget_report",
+        lambda *_args, **_kwargs: queried.append(True),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        monthly_budget_router.get_monthly_budget_report(
+            family_id=3,
+            year=2026,
+            month=12,
+            current_user=SimpleNamespace(id=7),
+            db=_FakeSession(),
+        )
+
+    assert error.value.status_code == 403
+    assert queried == []
