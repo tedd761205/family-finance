@@ -250,6 +250,7 @@ def test_annual_financial_health_review_calculates_currency_isolated_indicators(
     assert "function calculateSavingsRate(income, expense)" in javascript
     assert "((income - expense) / income) * 100" in javascript
     assert "if (!(income > 0)) return null;" in javascript
+    assert 'value === null || value === undefined || value === ""' in javascript
     assert "function calculateExpenseChange(current, previous)" in javascript
     assert "previous > 0 ? (delta / previous) * 100 : null" in javascript
     assert "function renderFinancialHealthOverview(yearly, accountOverview, year)" in javascript
