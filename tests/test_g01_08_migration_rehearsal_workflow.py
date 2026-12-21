@@ -59,3 +59,25 @@ def test_migration_rehearsal_still_requires_fresh_restore_provenance():
     assert 'timedelta(hours=24)' in metadata
     assert '"neon-restore-test-provenance"' in metadata
     assert "not artifact.get(\"expired\")" in metadata
+
+
+def test_monthly_budget_migration_rehearsal_uses_verified_live_baseline():
+    rehearsal = Path(
+        ".github/workflows/g01-08-restored-db-migration-rehearsal.yml"
+    ).read_text(encoding="utf-8")
+    production = Path(".github/workflows/alembic-upgrade.yml").read_text(encoding="utf-8")
+    runbook = Path("docs/g01-08-production-migration-runbook.md").read_text(encoding="utf-8")
+
+    assert '"baseline_revision": "b3c5d7e9f1a2"' in rehearsal
+    assert '"target_revision": "c8d0e2f4a6b8"' in rehearsal
+    assert 'baseline_revision = "b3c5d7e9f1a2"' in rehearsal
+    assert '("c8d0e2f4a6b8", "b3c5d7e9f1a2")' in rehearsal
+    assert '"monthly_budgets"' in rehearsal
+    assert "python -m alembic upgrade c8d0e2f4a6b8" in rehearsal
+
+    assert '"baseline_revision": "b3c5d7e9f1a2"' in production
+    assert '"target_revision": "c8d0e2f4a6b8"' in production
+    assert 'baseline = "b3c5d7e9f1a2"' in production
+    assert "python -m alembic upgrade c8d0e2f4a6b8" in production
+    assert "monthly_budgets" in production
+    assert "No Production DDL, backup, restore or rehearsal has been executed" in runbook
