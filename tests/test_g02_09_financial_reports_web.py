@@ -179,3 +179,27 @@ def test_realized_fx_report_shows_account_filter_and_permission_fallback():
     assert 'if(accountId)params.set("account_id",accountId)' in javascript
     assert "目前無法讀取帳戶名稱，仍可使用報表中的帳戶編號篩選。" in javascript
     assert "fx-report-filter-row" in css
+
+
+def test_realized_fx_yearly_trend_uses_full_year_and_keeps_account_currencies_separate():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/realized-fx-trend.js").text
+        css = client.get("/static/realized-fx-trend.css").text
+
+    assert 'id="realized-fx-year-trend-list"' in html
+    assert 'id="refresh-realized-fx-year-trend"' in html
+    assert 'id="realized-fx-year-trend-status"' in html
+    assert 'href="/static/realized-fx-trend.css?v=20261221-01"' in html
+    assert 'src="/static/realized-fx-trend.js?v=20261221-01"' in html
+    assert "function loadRealizedFxYearTrend()" in javascript
+    assert 'params.set("start_date",year+"-01-01")' in javascript
+    assert 'params.set("end_date",year+"-12-31")' in javascript
+    assert 'if(accountId)params.set("account_id",accountId)' in javascript
+    assert 'const groupKey=accountId+"|"+currency' in javascript
+    assert "Array.from({ length: 12 }, () => null)" in javascript
+    assert "realized-fx-summary?" in javascript
+    assert ".fx-year-trend-months" in css
+    assert "overflow-x:auto" in css
+    assert ".fx-year-trend-bar.gain" in css
+    assert ".fx-year-trend-bar.loss" in css
