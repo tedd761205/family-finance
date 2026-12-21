@@ -1,17 +1,29 @@
 # Current monthly-budget Production migration status — 2026-12-21
 
-> **HOLD — do not dispatch the Production migration yet.** Production is currently at `b3c5d7e9f1a2`. The proposed migration adds only `monthly_budgets` and targets `c8d0e2f4a6b8`. No Production DDL, backup, restore or rehearsal has been executed for this change.
+> **COMPLETED — Production migration applied.** The guarded **Apply Alembic Migration** workflow run [#20](https://github.com/tedd761205/family-finance/actions/runs/50740039023) successfully applied revision `c8d0e2f4a6b8` to the Neon Production branch. Its later verification step encountered a Python syntax error in the workflow script; the database migration itself completed and was confirmed by direct read-only checks. PR [#314](https://github.com/tedd761205/family-finance/pull/314) repairs that workflow typo. No migration rerun is required.
 
 ## Verified live state
 
 - Neon project: `wild-credit-40100572`.
 - Production branch: `br-jolly-breeze-b3mereg2` (`production`).
 - Database: `neondb`.
-- Live Alembic revision: `b3c5d7e9f1a2` (read-only verified on 2026-12-21).
-- New revision: `c8d0e2f4a6b8`, whose parent is exactly `b3c5d7e9f1a2`.
-- The Production baseline has 41 application tables (including the existing e-invoice tables) plus `alembic_version`, for 42 public tables total. The new revision creates only `monthly_budgets`; existing financial tables and rows are not rewritten.
-- Feature flag `MONTHLY_BUDGETS_ENABLED` remains off by default. The UI and API are unavailable until the migration has been reviewed, applied and the flag is explicitly enabled.
-- The old restore-test branch and November 30 backup records are not evidence of a fresh restore from a current backup.
+- Previous live Alembic revision: `b3c5d7e9f1a2`.
+- Current live Alembic revision: `c8d0e2f4a6b8`.
+- Production now has 42 original public tables plus `monthly_budgets`, for 43 public tables total.
+- The new `monthly_budgets` table currently has 0 rows, 15 columns, 5 indexes, 5 foreign keys and 5 check constraints.
+- All 42 pre-existing public tables' row counts match the migration preflight report exactly; no differences were found.
+- Existing public triggers remain at 8. The active `reconciliation.update` permission exists and the three checked system roles have no missing grants.
+- Feature flag `MONTHLY_BUDGETS_ENABLED` is not configured on Render and remains off by default. The budget feature is not yet enabled for users.
+- The isolated rehearsal succeeded in [G-01-08 run #21](https://github.com/tedd761205/family-finance/actions/runs/50738754893), following [Neon Restore Test #34](https://github.com/tedd761205/family-finance/actions/runs/50738381751) and backup run `50724545454`.
+
+## Migration execution record
+
+- Production migration workflow: `50740039023`.
+- Backup workflow: `50724545454`.
+- Restore Test workflow: `50738381751`.
+- Isolated migration rehearsal: `50738754893`.
+- Migration: `b3c5d7e9f1a2 -> c8d0e2f4a6b8`.
+- The post-migration workflow verification command was blocked by a duplicated `expected_tables` Python assignment. The database state was then independently checked read-only, including all 42 prior table row counts, new-table structure and role permission checks. Do not rerun the production migration to address the workflow typo.
 
 ## Isolated rehearsal gate
 
