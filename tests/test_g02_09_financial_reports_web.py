@@ -307,3 +307,12 @@ def test_monthly_budget_schema_reuses_expense_categories_and_multi_currency_peri
     assert upsert["year"]["maximum"] == 2100
     assert upsert["month"]["maximum"] == 12
     assert upsert["currency_code"]["maxLength"] == 3
+
+
+def test_monthly_budget_public_config_reports_enabled_when_feature_flag_is_true(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+
+    with TestClient(app) as client:
+        config = client.get("/app-config").json()
+
+    assert config["monthly_budgets_enabled"] is True
