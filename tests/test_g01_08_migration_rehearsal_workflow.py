@@ -37,8 +37,8 @@ def test_migration_rehearsal_validates_downloaded_restore_provenance():
     assert "migration-rehearsal-artifacts/restore-provenance.txt" in validation
     assert 'if not re.fullmatch(r"[0-9]+", run_id)' in validation
     assert '"restore_run_id": run_id' in validation
-    assert '"baseline_revision": "a8c4e2f6b1d3"' in validation
-    assert '"target_revision": "e2f4a6b8c0d1"' in validation
+    assert '"baseline_revision": "b3c5d7e9f1a2"' in validation
+    assert '"target_revision": "c8d0e2f4a6b8"' in validation
     assert "Restore provenance conflicts with expected" in validation
     assert 'provenance_text += f"' in validation
     assert 'provenance_text += "' in validation
@@ -59,3 +59,25 @@ def test_migration_rehearsal_still_requires_fresh_restore_provenance():
     assert 'timedelta(hours=24)' in metadata
     assert '"neon-restore-test-provenance"' in metadata
     assert "not artifact.get(\"expired\")" in metadata
+
+
+def test_monthly_budget_migration_rehearsal_uses_verified_live_baseline():
+    rehearsal = Path(
+        ".github/workflows/g01-08-restored-db-migration-rehearsal.yml"
+    ).read_text(encoding="utf-8")
+    production = Path(".github/workflows/alembic-upgrade.yml").read_text(encoding="utf-8")
+    runbook = Path("docs/g01-08-production-migration-runbook.md").read_text(encoding="utf-8")
+
+    assert '"baseline_revision": "b3c5d7e9f1a2"' in rehearsal
+    assert '"target_revision": "c8d0e2f4a6b8"' in rehearsal
+    assert 'baseline_revision = "b3c5d7e9f1a2"' in rehearsal
+    assert '("c8d0e2f4a6b8", "b3c5d7e9f1a2")' in rehearsal
+    assert '"monthly_budgets"' in rehearsal
+    assert "python -m alembic upgrade c8d0e2f4a6b8" in rehearsal
+
+    assert '"baseline_revision": "b3c5d7e9f1a2"' in production
+    assert '"target_revision": "c8d0e2f4a6b8"' in production
+    assert 'baseline = "b3c5d7e9f1a2"' in production
+    assert "python -m alembic upgrade c8d0e2f4a6b8" in production
+    assert "monthly_budgets" in production
+    assert "No Production DDL, backup, restore or rehearsal has been executed" in runbook

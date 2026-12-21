@@ -1,22 +1,19 @@
-# Current production migration status — 2026-11-30
+# Current production migration status — 2026-12-21
 
-> This status supersedes the historical baseline and target described below. The remainder of this document is retained as an audit record, not as current deployment instructions.
+> **HOLD — no Production DDL has been run or authorized.** The live revision below was read directly from the Neon Production branch in a read-only query. This supersedes the older November 30 status block.
 
 - Verified Production Neon project: `wild-credit-40100572`; branch: `br-jolly-breeze-b3mereg2` (`production`); database: `neondb`.
-- Verified Production Alembic revision: `a8c4e2f6b1d3`.
-- Current repository head: `e2f4a6b8c0d1`.
-- Pending linear revisions:
-  1. `c9e1a4b6d8f0` — persist family e-invoice imports, invoices, and invoice items.
-  2. `d1e3f5a7b9c2` — invoice item categories and reusable category rules.
-  3. `e2f4a6b8c0d1` — invoice postings and multi-account payments.
-- The three revisions form the verified parent chain `a8c4e2f6b1d3 → c9e1a4b6d8f0 → d1e3f5a7b9c2 → e2f4a6b8c0d1`.
-- PR #136 and PR #137 are merged. The restored-snapshot rehearsal and guarded Production migration workflows now target `a8c4e2f6b1d3 → e2f4a6b8c0d1`, with linked restore provenance, exact Production endpoint/baseline checks, and full existing-table row-count verification. Neither workflow has been run for this rollout; no Production migration is authorized or executed.
-- The existing `g01-restore-test` branch currently records `a8c4e2f6b1d3`, but it was created on 2026-11-18 and is not proof of a fresh restore from a current backup. The `g01-backup-check` branch records `49ed3855c31c` and is also not suitable.
-- Production schema inspection confirms `purchase_line_items` exists and the new e-invoice tables do not yet exist. Production data and schema have not been changed as part of this status audit.
-- No production migration is authorized by this document. A new backup, fresh isolated restore, updated rehearsal, and separately confirmed production authorization are mandatory.
+- Verified live `public.alembic_version`: `b3c5d7e9f1a2`.
+- Verified current repository migration predecessor: `b3c5d7e9f1a2` (the PDF attachment revision follows `e2f4a6b8c0d1`).
+- New monthly-budget migration: `c8d0e2f4a6b8`, with exact parent `b3c5d7e9f1a2`.
+- The only new table is `monthly_budgets`; it stores a per-family, expense-category, year/month and currency budget. The migration adds supporting indexes, foreign keys and checks. It does not update transactions, balances, payments or existing financial records.
+- A read-only inventory of Production currently contains the 41 pre-existing public tables, including all six e-invoice tables; `monthly_budgets` is not present.
+- The app feature flag `MONTHLY_BUDGETS_ENABLED` defaults to off. Deploying application code alone therefore does not expose or query the new table.
+- The updated rehearsal and manual Production migration workflows target `b3c5d7e9f1a2 → c8d0e2f4a6b8` and verify the full pre-existing table set and row counts, plus the new budget schema.
+- A fresh backup, fresh isolated restore, successful rehearsal, and separate explicit Production authorization are mandatory. The old November 30 backup candidate is stale and must not be reused.
+- This change did not run a backup, restore, rehearsal, or Production migration. No paid resources or new storage buckets were created.
 
 ---
-
 # G-01-08 Migration History Audit
 
 Audit date: 2026-11-25  

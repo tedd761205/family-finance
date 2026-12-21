@@ -30,6 +30,7 @@ def test_frontend_assets_are_served():
 def test_app_config_exposes_only_public_frontend_settings(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "public-client-id.apps.googleusercontent.com")
     monkeypatch.setenv("PURCHASE_LINE_ITEMS_ENABLED", "false")
+    monkeypatch.delenv("MONTHLY_BUDGETS_ENABLED", raising=False)
 
     with TestClient(app) as client:
         response = client.get("/app-config")
@@ -38,6 +39,7 @@ def test_app_config_exposes_only_public_frontend_settings(monkeypatch):
     assert response.json() == {
         "google_client_id": "public-client-id.apps.googleusercontent.com",
         "purchase_line_items_enabled": False,
+        "monthly_budgets_enabled": False,
     }
 
 
@@ -170,7 +172,7 @@ def test_login_page_releases_new_app_js_cache_version():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261218-01" in page.text
+    assert "/static/app.js?v=20261221-03" in page.text
 
 def test_google_login_preloads_family_list_without_a_second_browser_request():
     with TestClient(app) as client:
@@ -241,7 +243,7 @@ def test_login_page_uses_new_app_js_cache_version_after_session_guard_fix():
         page = client.get("/")
 
     assert page.status_code == 200
-    assert "/static/app.js?v=20261218-01" in page.text
+    assert "/static/app.js?v=20261221-03" in page.text
 
 
 def test_mobile_ux_foundation_uses_comfortable_touch_targets_and_accessible_motion():
