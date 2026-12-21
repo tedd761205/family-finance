@@ -14,7 +14,7 @@ def test_migration_rehearsal_downloads_restore_artifact_with_official_action():
     assert "name: neon-restore-test-provenance" in download
     assert "github-token: ${{ secrets.GITHUB_TOKEN }}" in download
     assert "repository: ${{ github.repository }}" in download
-    assert "run-id: ${{ inputs.restore_run_id }}" in download
+    assert "run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.restore_run_id }}" in download
     assert "path: restore-provenance-download" in download
 
 
@@ -81,3 +81,26 @@ def test_monthly_budget_migration_rehearsal_uses_verified_live_baseline():
     assert "python -m alembic upgrade c8d0e2f4a6b8" in production
     assert "monthly_budgets" in production
     assert "No Production DDL, backup, restore or rehearsal has been executed" in runbook
+
+
+def test_migration_rehearsal_runs_automatically_after_a_successful_restore_on_main():
+    workflow = Path(
+        ".github/workflows/g01-08-restored-db-migration-rehearsal.yml"
+    ).read_text(encoding="utf-8")
+
+    assert 'workflows: ["Neon Restore Test"]' in workflow
+    assert "types: [completed]" in workflow
+    assert "branches: [main]" in workflow
+    assert "if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'" in workflow
+    assert "github.event.workflow_run.id || inputs.restore_run_id" in workflow
+    assert "github.event_name == 'workflow_run' && 'g01-restore-test' || inputs.target_confirmation" in workflow
+
+
+def test_migration_rehearsal_keeps_the_manual_workflow_dispatch_path():
+    workflow = Path(
+        ".github/workflows/g01-08-restored-db-migration-rehearsal.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "workflow_dispatch:" in workflow
+    assert "restore_run_id:" in workflow
+    assert "target_confirmation:" in workflow
