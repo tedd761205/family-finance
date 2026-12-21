@@ -1,62 +1,46 @@
-# Current e-invoice production migration status — 2026-11-30
+# Current monthly-budget Production migration status — 2026-12-21
 
-> **HOLD — do not dispatch the Production migration yet.** PR #137 updated the manual-only “Apply Alembic Migration” workflow to use live baseline `a8c4e2f6b1d3` and target `e2f4a6b8c0d1`. It still requires a fresh successful backup → restore → rehearsal chain and a separate explicit authorization. The Production database has not been migrated.
+> **HOLD — do not dispatch the Production migration yet.** Production is currently at `b3c5d7e9f1a2`. The proposed migration adds only `monthly_budgets` and targets `c8d0e2f4a6b8`. No Production DDL, backup, restore or rehearsal has been executed for this change.
 
 ## Verified live state
 
-- Production Neon project: `wild-credit-40100572`.
+- Neon project: `wild-credit-40100572`.
 - Production branch: `br-jolly-breeze-b3mereg2` (`production`).
 - Database: `neondb`.
-- Live Alembic revision: `a8c4e2f6b1d3`.
-- Required migration chain: `a8c4e2f6b1d3 → c9e1a4b6d8f0 → d1e3f5a7b9c2 → e2f4a6b8c0d1`.
-- The `g01-restore-test` branch ID is `br-dry-bird-b3yvt07f`. Its existing data is old and must be replaced only by the guarded restore workflow.
-- `g01-backup-check` is not a rehearsal target.
+- Live Alembic revision: `b3c5d7e9f1a2` (read-only verified on 2026-12-21).
+- New revision: `c8d0e2f4a6b8`, whose parent is exactly `b3c5d7e9f1a2`.
+- The 41-table baseline includes the existing e-invoice tables. The new revision creates only `monthly_budgets`; existing financial tables and rows are not rewritten.
+- Feature flag `MONTHLY_BUDGETS_ENABLED` remains off by default. The UI and API are unavailable until the migration has been reviewed, applied and the flag is explicitly enabled.
+- The old restore-test branch and November 30 backup records are not evidence of a fresh restore from a current backup.
 
-## New isolated rehearsal workflow
+## Isolated rehearsal gate
 
-PR #136 and PR #137 are merged, and both the isolated rehearsal workflow and guarded Production workflow are available on `main`. Neither workflow has been executed for this rollout. Before continuing, use the following current backup candidate if it is still within the 24-hour window:
-- Backup run: `46332435831` (successful scheduled run, 2026-11-30 01:02:11 UTC).
-- Dump object: `production/family-finance-20261130T010224Z.dump`.
-- Manifest object: `production/family-finance-20261130T010224Z.row-counts.tsv`.
-- GitHub artifact: `family-finance-neon-backup-38`.
+The updated **G-01-08 Restored Production Snapshot Migration Rehearsal** workflow validates:
+- A successful, recent restore run and its provenance artifact.
+- Exact Neon project, isolated branch and endpoint identity.
+- Restored baseline revision `b3c5d7e9f1a2` and migration parent `c8d0e2f4a6b8`.
+- All 41 pre-existing public tables and their row counts.
+- Creation of `monthly_budgets`, its indexes, foreign keys and check constraints.
+- No changes to the pre-existing tables' row counts.
 
-The backup predates PRs #135–#138, but the restore workflow now verifies that the backup commit is an ancestor of current `main` and that intervening changes are limited to the exact reviewed workflow/runbook allowlist. No application code, Alembic migration, dependency, or backup workflow changed after this backup. This allows the existing verified backup to be reused instead of creating another dump.
-
-After confirming the backup is still within 24 hours:
-
-1. Find the latest successful **Neon Database Backup** run from `main` completed within the last 24 hours. Reuse it if its private dump and manifest artifacts are available; only dispatch a new backup if no suitable recent run exists. Record its run ID and exact private dump object key.
-2. In GitHub, open **Actions → Neon Restore Test → Run workflow**. Select branch `main`, then enter:
-   - `backup_run_id`: `46332435831`
-   - `backup_object_key`: `production/family-finance-20261130T010224Z.dump`
-   - `target_confirmation`: exactly `g01-restore-test`
-   Then click **Run workflow**. This will replace the public schema only on the isolated Neon branch `g01-restore-test`; it will not touch the Production branch or Render website. The restore workflow permits intervening commits only when changed files are limited to the explicitly reviewed migration-gate workflows and runbook/audit documents; application code, Alembic migrations, dependencies, and backup workflow changes invalidate the backup.
-3. Record the successful restore workflow run ID.
-4. Open **Actions → G-01-08 Restored Production Snapshot Migration Rehearsal → Run workflow** on branch `main`, then enter:
-   - `target_confirmation`: exactly `g01-restore-test`
-   - `restore_run_id`: the successful restore run ID completed within the last 24 hours.
-
-The rehearsal validates the restore run and its provenance artifact, exact Neon project/branch identity, the baseline revision, the full three-revision parent chain, all six new e-invoice tables, indexes, foreign keys, check constraints, invoice-item category columns, role catalog, and row counts for every pre-existing public table. It upgrades only the isolated restore-test branch.
-
-If no suitable backup remains available, a new backup writes a full dump and row-count manifest to the existing private Neon Object Storage bucket and consumes storage/transfer quota. Reuse a valid recent backup whenever possible; do not create a new bucket or paid resource for this rehearsal.
+The rehearsal upgrades only the isolated `g01-restore-test` branch. It must use a fresh restore from a fresh Production backup; do not reuse old November 30 artifacts. A new backup writes a full dump and row-count manifest to the existing private Neon Object Storage bucket and consumes storage/transfer quota. Do not dispatch a backup or create storage resources without the user's explicit go-ahead.
 
 ## Production release gate
 
-PR #137 merged `.github/workflows/alembic-upgrade.yml` for the current baseline and target. The workflow is manual-only and has not been dispatched. It requires all of the following:
-
-- Successful backup, restore, and rehearsal run IDs in chronological order.
-- Backup no older than 24 hours.
-- Restore provenance matching the exact isolated branch, project, and selected backup.
-- Rehearsal artifact proving that the selected restore run was the one migrated from `a8c4e2f6b1d3` to `e2f4a6b8c0d1`.
+The manual-only **Apply Alembic Migration** workflow now expects:
+- Successful backup, restore and rehearsal run IDs in chronological order.
+- Backup no older than 24 hours and its private dump/manifest artifacts still available.
+- Restore provenance matching the exact isolated branch, project and selected backup.
+- Rehearsal evidence proving migration from `b3c5d7e9f1a2` to `c8d0e2f4a6b8`.
 - Migration source files unchanged since the rehearsal commit.
-- Neon API confirmation of the exact Production project, branch, and read-write endpoint.
+- Neon API confirmation of the exact Production project, branch and read-write endpoint.
 - Exact Production baseline and complete expected table set.
-- Exact unchanged row counts for every existing public table before and after migration.
-- Complete e-invoice table, index, foreign-key, unique-constraint, check-constraint, category-column, and role-catalog verification.
+- Unchanged row counts for all pre-existing public tables.
+- Verification of the new budget table's indexes, foreign keys and constraints.
 
-**No Production schema change is authorized by this runbook.** After PR #137 is merged and the fresh restore rehearsal succeeds, review all evidence artifacts and obtain separate explicit authorization before dispatching the production workflow with the exact target confirmation `family-finance-production`.
+**No Production schema change is authorized by this runbook.** After a fresh backup → restore → rehearsal chain succeeds, review the artifacts and obtain separate explicit authorization before dispatching the Production workflow with exact target confirmation `family-finance-production`.
 
 ---
-
 # G-01-08 Production Migration Runbook
 
 ## Historical status
