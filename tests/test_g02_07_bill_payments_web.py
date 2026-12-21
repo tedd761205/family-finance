@@ -130,5 +130,5 @@ def test_bill_payment_exchange_summary_refreshes_versioned_app_and_styles_assets
     with TestClient(app) as client:
         page = client.get("/").text
 
-    assert '/static/app.js?v=20261218-01' in page
+    assert '/static/app.js?v=20261221-03' in page
     assert '/static/styles.css?v=20261218-01' in page
