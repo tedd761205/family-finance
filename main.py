@@ -41,6 +41,8 @@ from app.routers.monthly_report import (
     router as monthly_report_router,
 )
 
+from app.routers.monthly_budget import router as monthly_budget_router
+
 from app.routers.daily_report import (
     router as daily_report_router,
 )
@@ -103,6 +105,7 @@ app.include_router(credit_card_payment_router)
 
 app.include_router(household_report_router)
 app.include_router(monthly_report_router)
+app.include_router(monthly_budget_router)
 app.include_router(daily_report_router)
 app.include_router(yearly_report_router)
 app.include_router(category_report_router)
@@ -248,6 +251,10 @@ def app_config():
         # 採買明細等正式資料庫遷移完成後，再由 Render 環境變數開啟。
         "purchase_line_items_enabled": os.getenv(
             "PURCHASE_LINE_ITEMS_ENABLED", ""
+        ).strip().lower() in {"1", "true", "yes", "on"},
+        # 每月預算需要完成正式資料庫 migration 後才由環境變數開啟。
+        "monthly_budgets_enabled": os.getenv(
+            "MONTHLY_BUDGETS_ENABLED", ""
         ).strip().lower() in {"1", "true", "yes", "on"},
     }
 
