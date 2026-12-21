@@ -195,7 +195,7 @@
     card.append(node("p", "tiny muted monthly-budget-transaction-count",
       Number(item.transaction_count || 0) + " 筆實際支出交易"));
 
-    if (item.has_budget && (canManage() || canVoid())) {
+    if (item.has_budget && (canUpdate() || canVoid())) {
       const actions = node("div", "monthly-budget-actions");
       if (canUpdate()) {
         const edit = node("button", "secondary small", "修改預算");
