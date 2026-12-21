@@ -1,0 +1,57 @@
+/* Monthly budget comparison: multi-currency and phone-friendly. */
+.monthly-budget-block{margin:12px 0 18px;padding:15px;border:1px solid #e1eae3;border-radius:14px;background:#fbfdfb}
+.monthly-budget-block>.report-heading{margin-bottom:8px}
+.monthly-budget-block>.report-heading h3{margin:0 0 4px}
+.monthly-budget-block>.report-heading p{margin:0;line-height:1.55}
+#monthly-budget-period,#monthly-budget-status{margin:7px 0;line-height:1.6}
+#monthly-budget-status.error-text{color:#a34c36}
+.monthly-budget-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}
+.monthly-budget-summary-card{min-width:0;padding:12px;border:1px solid #e3ebe5;border-radius:11px;background:#fff}
+.monthly-budget-summary-card h4{margin:0 0 9px;color:#24483d;font-size:14px}
+.monthly-budget-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.monthly-budget-summary-metric{display:grid;gap:4px;min-width:0;padding:8px;border-radius:8px;background:#f3f7f3}
+.monthly-budget-summary-metric span{font-size:10px;color:#718079}
+.monthly-budget-summary-metric strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.monthly-budget-summary-card>p{margin:8px 0 0;line-height:1.5}
+.monthly-budget-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
+.monthly-budget-item{min-width:0;padding:12px;border:1px solid #e1eae3;border-radius:11px;background:#fff}
+.monthly-budget-item.over-budget{border-color:#e5c5b8;background:#fffdfb}
+.monthly-budget-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.monthly-budget-item-identity{display:grid;gap:3px;min-width:0}
+.monthly-budget-item-identity strong{font-size:13px;color:#24483d;overflow-wrap:anywhere}
+.monthly-budget-item-identity small{font-size:10px;color:#718079}
+.monthly-budget-status-pill{flex:none;padding:4px 7px;border-radius:999px;font-size:10px;font-weight:700}
+.monthly-budget-status-pill.normal{color:#31664c;background:#edf5ef}
+.monthly-budget-status-pill.warning{color:#9a4b36;background:#fbede8}
+.monthly-budget-item-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.monthly-budget-item-metric{display:grid;gap:4px;min-width:0;padding:8px;border-radius:8px;background:#f4f7f4}
+.monthly-budget-item-metric span{font-size:10px;color:#718079}
+.monthly-budget-item-metric strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.monthly-budget-progress{height:8px;margin-top:10px;border-radius:999px;background:#eef2ee;overflow:hidden}
+.monthly-budget-progress-fill{display:block;height:100%;border-radius:999px;background:#57936f}
+.monthly-budget-progress-fill.warning{background:#c77960}
+.monthly-budget-note,.monthly-budget-transaction-count{margin:7px 0 0;line-height:1.5;overflow-wrap:anywhere}
+.monthly-budget-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.monthly-budget-actions button{min-height:38px}
+.monthly-budget-manage-fold{margin-top:13px;border-top:1px solid #e1eae3;padding-top:11px}
+.monthly-budget-manage-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;list-style:none;color:#315a4b;font-size:13px;font-weight:750}
+.monthly-budget-manage-fold>summary::-webkit-details-marker{display:none}
+.monthly-budget-manage-fold>summary small{font-size:10px;font-weight:500;color:#718079;text-align:right}
+.monthly-budget-form{display:grid;gap:10px;margin-top:9px}
+.monthly-budget-form .field{margin:0}
+.monthly-budget-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.monthly-budget-form .form-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){
+ .monthly-budget-block{padding:11px}
+ .monthly-budget-summary{grid-template-columns:1fr;gap:8px}
+ .monthly-budget-list{grid-template-columns:1fr;gap:8px}
+ .monthly-budget-item{padding:11px}
+ .monthly-budget-form-grid{grid-template-columns:1fr}
+ .monthly-budget-form .form-actions{display:grid;grid-template-columns:1fr 1fr}
+ .monthly-budget-form .form-actions button{min-height:42px}
+}
+@media(max-width:360px){
+ .monthly-budget-manage-fold>summary{align-items:flex-start;flex-direction:column}
+ .monthly-budget-manage-fold>summary small{text-align:left}
+ .monthly-budget-form .form-actions{grid-template-columns:1fr}
+}
