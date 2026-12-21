@@ -20,7 +20,7 @@
 .fx-year-trend-legend .loss:before{background:#c77960}
 .fx-year-trend-chart{max-width:100%;overflow-x:auto;padding:2px 0 8px;overscroll-behavior-x:contain}
 .fx-year-trend-months{display:grid;grid-template-columns:repeat(12,minmax(48px,1fr));gap:5px;min-width:650px}
-.fx-year-trend-month{display:grid;grid-template-rows:auto 58px auto auto;gap:4px;min-width:0;padding:7px 3px;border:1px solid #e8eee9;border-radius:8px;background:#fff;text-align:center}
+.fx-year-trend-month{display:grid;grid-template-rows:auto 58px auto auto auto;gap:4px;min-width:0;padding:7px 3px;border:1px solid #e8eee9;border-radius:8px;background:#fff;text-align:center}
 .fx-year-trend-month-label{font-size:11px;font-weight:700;color:#52685e}
 .fx-year-trend-bars{height:58px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
 .fx-year-trend-bar{display:block;width:11px;max-width:40%;border-radius:5px 5px 0 0}
