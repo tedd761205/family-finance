@@ -8,6 +8,7 @@
   let latestReport = null;
   let editingExisting = false;
   let editingPeriod = null;
+  let editingFamilyId = null;
 
   function enabled() {
     return Boolean(bridge()?.isMonthlyBudgetsEnabled?.()) &&
@@ -248,6 +249,7 @@
     $("monthly-budget-form")?.reset();
     editingExisting = false;
     editingPeriod = null;
+    editingFamilyId = null;
     $("monthly-budget-submit").textContent = "儲存這個月份的預算";
     $("monthly-budget-category").disabled = categoryRows.length === 0;
     updateFormPermission();
@@ -257,6 +259,7 @@
     editingExisting = true;
     const report = latestReport || period();
     editingPeriod = { year: Number(report.year), month: Number(report.month) };
+    editingFamilyId = String(bridge().getSelectedFamilyId());
     const fold = $("monthly-budget-manage-fold");
     if (fold) fold.open = true;
     $("monthly-budget-category").value = String(item.category_id);
@@ -313,6 +316,11 @@
     }
     const familyId = bridge().getSelectedFamilyId();
     const selected = period();
+    if (editingExisting && editingFamilyId &&
+        String(familyId) !== editingFamilyId) {
+      status("家庭已切換；此表單仍在編輯原家庭的預算。請先按「清除表單」，再選擇新家庭的預算。", true);
+      return;
+    }
     if (editingExisting && editingPeriod &&
         (selected.year !== editingPeriod.year || selected.month !== editingPeriod.month)) {
       status(
@@ -373,6 +381,11 @@
     if (lastFamilyId !== familyId) {
       lastFamilyId = familyId;
       categoryRows = [];
+      const select = $("monthly-budget-category");
+      if (select) {
+        select.replaceChildren(new Option("正在載入新家庭的支出分類…", ""));
+        select.disabled = true;
+      }
     }
     status("正在載入預算與實際支出…");
     $("monthly-budget-period").textContent = periodLabel(selected.year, selected.month);
