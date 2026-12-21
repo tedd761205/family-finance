@@ -249,3 +249,161 @@ def test_monthly_budget_create_without_permission_does_not_write(monkeypatch):
     assert db.added == []
     assert db.committed is False
     assert audit_entries == []
+
+def _existing_budget(created_by=7):
+    return SimpleNamespace(
+        id=101,
+        family_id=3,
+        category_id=5,
+        year=2026,
+        month=12,
+        currency_code="TWD",
+        budget_amount=Decimal("1500"),
+        note="原本預算",
+        created_by=created_by,
+        updated_by=None,
+        created_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        updated_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        category=SimpleNamespace(name="交通"),
+        voided_at=None,
+        voided_by=None,
+        void_reason=None,
+    )
+
+
+def test_monthly_budget_update_without_permission_does_not_write(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(monthly_budget_router, "_get_roles", lambda *_args: ["viewer"])
+    monkeypatch.setattr(monthly_budget_router, "_scope", lambda *_args: "family")
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "_check_category_access",
+        lambda *_args, **_kwargs: SimpleNamespace(name="交通"),
+    )
+    monkeypatch.setattr(monthly_budget_router, "has_permission", lambda *_args: False)
+
+    existing = _existing_budget()
+    audit_entries = []
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "add_audit_log",
+        lambda *_args, **kwargs: audit_entries.append(kwargs),
+    )
+    db = _FakeSession(query_result=existing)
+
+    with pytest.raises(HTTPException) as error:
+        monthly_budget_router.upsert_monthly_budget(
+            data=_request(),
+            family_id=3,
+            current_user=SimpleNamespace(id=7),
+            db=db,
+        )
+
+    assert error.value.status_code == 403
+    assert existing.budget_amount == Decimal("1500")
+    assert existing.note == "原本預算"
+    assert existing.updated_by is None
+    assert db.committed is False
+    assert audit_entries == []
+
+
+def test_monthly_budget_void_without_permission_does_not_write(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(monthly_budget_router, "_get_roles", lambda *_args: ["viewer"])
+    monkeypatch.setattr(monthly_budget_router, "_scope", lambda *_args: "family")
+    monkeypatch.setattr(monthly_budget_router, "has_permission", lambda *_args: False)
+
+    existing = _existing_budget()
+    audit_entries = []
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "add_audit_log",
+        lambda *_args, **kwargs: audit_entries.append(kwargs),
+    )
+    db = _FakeSession(query_result=existing)
+
+    with pytest.raises(HTTPException) as error:
+        monthly_budget_router.void_monthly_budget(
+            budget_id=101,
+            data=MonthlyBudgetVoidRequest(reason="無權限測試"),
+            family_id=3,
+            current_user=SimpleNamespace(id=7),
+            db=db,
+        )
+
+    assert error.value.status_code == 403
+    assert existing.voided_at is None
+    assert existing.voided_by is None
+    assert existing.void_reason is None
+    assert existing.updated_by is None
+    assert db.committed is False
+    assert audit_entries == []
+
+
+def test_monthly_budget_update_cannot_change_another_users_budget_in_own_scope(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(monthly_budget_router, "_get_roles", lambda *_args: ["member"])
+    monkeypatch.setattr(monthly_budget_router, "_scope", lambda *_args: "own")
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "_check_category_access",
+        lambda *_args, **_kwargs: SimpleNamespace(name="交通"),
+    )
+    monkeypatch.setattr(monthly_budget_router, "has_permission", lambda *_args: True)
+
+    existing = _existing_budget(created_by=8)
+    audit_entries = []
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "add_audit_log",
+        lambda *_args, **kwargs: audit_entries.append(kwargs),
+    )
+    db = _FakeSession(query_result=existing)
+
+    with pytest.raises(HTTPException) as error:
+        monthly_budget_router.upsert_monthly_budget(
+            data=_request(),
+            family_id=3,
+            current_user=SimpleNamespace(id=7),
+            db=db,
+        )
+
+    assert error.value.status_code == 409
+    assert existing.budget_amount == Decimal("1500")
+    assert existing.note == "原本預算"
+    assert existing.updated_by is None
+    assert db.committed is False
+    assert audit_entries == []
+
+
+def test_monthly_budget_void_cannot_change_another_users_budget_in_own_scope(monkeypatch):
+    monkeypatch.setenv("MONTHLY_BUDGETS_ENABLED", "true")
+    monkeypatch.setattr(monthly_budget_router, "_get_roles", lambda *_args: ["member"])
+    monkeypatch.setattr(monthly_budget_router, "_scope", lambda *_args: "own")
+    monkeypatch.setattr(monthly_budget_router, "has_permission", lambda *_args: True)
+
+    existing = _existing_budget(created_by=8)
+    audit_entries = []
+    monkeypatch.setattr(
+        monthly_budget_router,
+        "add_audit_log",
+        lambda *_args, **kwargs: audit_entries.append(kwargs),
+    )
+    db = _FakeSession(query_result=existing)
+
+    with pytest.raises(HTTPException) as error:
+        monthly_budget_router.void_monthly_budget(
+            budget_id=101,
+            data=MonthlyBudgetVoidRequest(reason="跨使用者權限測試"),
+            family_id=3,
+            current_user=SimpleNamespace(id=7),
+            db=db,
+        )
+
+    assert error.value.status_code == 404
+    assert existing.voided_at is None
+    assert existing.voided_by is None
+    assert existing.void_reason is None
+    assert existing.updated_by is None
+    assert db.committed is False
+    assert audit_entries == []
