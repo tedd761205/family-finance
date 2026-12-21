@@ -268,7 +268,8 @@ def test_annual_financial_health_review_calculates_currency_isolated_indicators(
     assert "@media(max-width:760px)" in css
 
 
-def test_monthly_budget_comparison_is_feature_gated_and_registered():
+def test_monthly_budget_comparison_is_feature_gated_and_registered(monkeypatch):
+    monkeypatch.delenv("MONTHLY_BUDGETS_ENABLED", raising=False)
     with TestClient(app) as client:
         html = client.get("/").text
         javascript = client.get("/static/monthly-budget.js").text
