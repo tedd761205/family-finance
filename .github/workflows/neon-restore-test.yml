@@ -582,8 +582,8 @@ jobs:
         run: |
           set -euo pipefail
           REVISION="$(docker run --rm --env DATABASE_URL postgres:18-bookworm psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT version_num FROM public.alembic_version")"
-          if [ "$REVISION" != "a8c4e2f6b1d3" ]; then
-            echo "Expected restored Production baseline a8c4e2f6b1d3; found: $REVISION"
+          if [ "$REVISION" != "b3c5d7e9f1a2" ]; then
+            echo "Expected restored Production baseline b3c5d7e9f1a2; found: $REVISION"
             exit 1
           fi
           cat > /tmp/expected-public-tables.txt <<'TABLES'
@@ -597,6 +597,12 @@ jobs:
           bills
           categories
           credit_card_payments
+          einvoice_category_rules
+          einvoice_import_batches
+          einvoice_items
+          einvoice_payments
+          einvoice_postings
+          einvoices
           export_runs
           export_schedules
           export_template_versions
@@ -630,7 +636,7 @@ jobs:
             > /tmp/actual-public-tables.txt
           sort -o /tmp/expected-public-tables.txt /tmp/expected-public-tables.txt
           diff -u /tmp/expected-public-tables.txt /tmp/actual-public-tables.txt
-          echo "Restored schema matches the 36-table Production baseline at a8c4e2f6b1d3."
+          echo "Restored schema matches the 42-table Production baseline at b3c5d7e9f1a2 (41 application tables plus alembic_version)."
 
           if [ -z "${MANIFEST_PATH:-}" ] || [ ! -s "$MANIFEST_PATH" ]; then
             echo "Missing backup row-count manifest."
