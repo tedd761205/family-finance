@@ -206,8 +206,8 @@ jobs:
               "project_id": "wild-credit-40100572",
               "branch_id": "br-dry-bird-b3yvt07f",
               "branch_name": "g01-restore-test",
-              "baseline_revision": "a8c4e2f6b1d3",
-              "target_revision": "e2f4a6b8c0d1",
+              "baseline_revision": "b3c5d7e9f1a2",
+              "target_revision": "c8d0e2f4a6b8",
           }
           for key, expected in expected_rehearsal_provenance.items():
               if rehearsal_provenance.get(key) != expected:
@@ -297,24 +297,53 @@ jobs:
           if url.database != "neondb":
               raise SystemExit("Refusing to proceed: unexpected production database name.")
 
-          baseline = "a8c4e2f6b1d3"
+          baseline = "b3c5d7e9f1a2"
           existing = {
-              "accounts", "alembic_version", "audit_logs", "categories",
-              "credit_card_payments", "families", "family_members",
-              "member_roles", "password_reset_tokens", "permissions",
-              "revoked_tokens", "role_data_scopes", "role_permissions",
-              "roles", "transactions", "transfers", "user_identities", "users",
-              "bills", "recurring_bills", "bill_payments", "attachments",
-              "ocr_tasks", "notifications", "export_templates",
-              "export_template_versions", "export_schedules", "export_runs",
-              "bank_import_batches", "bank_import_rows",
-              "reconciliation_sessions", "reconciliation_matches",
-              "reconciliation_exclusions", "reconciliation_issues", "family_invitations",
+              "accounts",
+              "alembic_version",
+              "attachments",
+              "audit_logs",
+              "bank_import_batches",
+              "bank_import_rows",
+              "bill_payments",
+              "bills",
+              "categories",
+              "credit_card_payments",
+              "einvoice_category_rules",
+              "einvoice_import_batches",
+              "einvoice_items",
+              "einvoice_payments",
+              "einvoice_postings",
+              "einvoices",
+              "export_runs",
+              "export_schedules",
+              "export_template_versions",
+              "export_templates",
+              "families",
+              "family_invitations",
+              "family_members",
+              "member_roles",
+              "notifications",
+              "ocr_tasks",
+              "password_reset_tokens",
+              "permissions",
               "purchase_line_items",
+              "reconciliation_exclusions",
+              "reconciliation_issues",
+              "reconciliation_matches",
+              "reconciliation_sessions",
+              "recurring_bills",
+              "revoked_tokens",
+              "role_data_scopes",
+              "role_permissions",
+              "roles",
+              "transactions",
+              "transfers",
+              "user_identities",
+              "users",
           }
           new_tables = {
-              "einvoice_import_batches", "einvoices", "einvoice_items",
-              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+              "monthly_budgets",
           }
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
           expected_chain = [
@@ -355,6 +384,12 @@ jobs:
                       f"Unexpected e-invoice Alembic chain at {revision_id}: expected parent "
                       f"{expected_parent}, found {None if revision is None else revision.down_revision}."
                   )
+          pdf_revision = scripts.get_revision("b3c5d7e9f1a2")
+          if pdf_revision is None or pdf_revision.down_revision != "e2f4a6b8c0d1":
+              raise SystemExit("PDF attachment migration is missing or has an unexpected parent.")
+          budget_revision = scripts.get_revision("c8d0e2f4a6b8")
+          if budget_revision is None or budget_revision.down_revision != "b3c5d7e9f1a2":
+              raise SystemExit("Monthly budget migration is missing or is not based on the verified live production revision.")
 
           engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
@@ -387,7 +422,7 @@ jobs:
           print(f"Production endpoint matched Neon API endpoint and configured host: {expected_host}")
           print(f"Neon API confirmed project {project_id}, branch {branch_id} (production).")
           print(f"Current Alembic baseline: {baseline}")
-          print("Authorized Alembic target: e2f4a6b8c0d1")
+          print("Authorized Alembic target: c8d0e2f4a6b8")
           print(f"Verified baseline tables: {len(existing)}")
           print("All existing production table row counts:")
           for table, count in counts.items():
@@ -400,7 +435,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
-          python -m alembic upgrade e2f4a6b8c0d1 2>&1 | tee production-alembic-upgrade.log
+          python -m alembic upgrade c8d0e2f4a6b8 2>&1 | tee production-alembic-upgrade.log
           python -m alembic current 2>&1 | tee production-alembic-current.txt
 
       - name: Verify production schema and preserved data
@@ -418,24 +453,53 @@ jobs:
           from sqlalchemy.engine import make_url
 
           existing_tables = {
-              "accounts", "alembic_version", "audit_logs", "categories",
-              "credit_card_payments", "families", "family_members",
-              "member_roles", "password_reset_tokens", "permissions",
-              "revoked_tokens", "role_data_scopes", "role_permissions",
-              "roles", "transactions", "transfers", "user_identities", "users",
-              "bills", "recurring_bills", "bill_payments", "attachments",
-              "ocr_tasks", "notifications", "export_templates",
-              "export_template_versions", "export_schedules", "export_runs",
-              "bank_import_batches", "bank_import_rows",
-              "reconciliation_sessions", "reconciliation_matches",
-              "reconciliation_exclusions", "reconciliation_issues",
-              "family_invitations", "purchase_line_items",
+              "accounts",
+              "alembic_version",
+              "attachments",
+              "audit_logs",
+              "bank_import_batches",
+              "bank_import_rows",
+              "bill_payments",
+              "bills",
+              "categories",
+              "credit_card_payments",
+              "einvoice_category_rules",
+              "einvoice_import_batches",
+              "einvoice_items",
+              "einvoice_payments",
+              "einvoice_postings",
+              "einvoices",
+              "export_runs",
+              "export_schedules",
+              "export_template_versions",
+              "export_templates",
+              "families",
+              "family_invitations",
+              "family_members",
+              "member_roles",
+              "notifications",
+              "ocr_tasks",
+              "password_reset_tokens",
+              "permissions",
+              "purchase_line_items",
+              "reconciliation_exclusions",
+              "reconciliation_issues",
+              "reconciliation_matches",
+              "reconciliation_sessions",
+              "recurring_bills",
+              "revoked_tokens",
+              "role_data_scopes",
+              "role_permissions",
+              "roles",
+              "transactions",
+              "transfers",
+              "user_identities",
+              "users",
           }
           new_tables = {
-              "einvoice_import_batches", "einvoices", "einvoice_items",
-              "einvoice_category_rules", "einvoice_postings", "einvoice_payments",
+              "monthly_budgets",
           }
-          expected_tables = existing_tables | new_tables
+          expected_tables = existing_tables | new_tables          expected_tables = existing_tables | new_tables
           counts_before = {}
           with open("production-migration-preflight.txt", encoding="utf-8") as report:
               for line in report:
@@ -444,7 +508,7 @@ jobs:
                       counts_before[parts[0]] = int(parts[1])
 
           scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-          expected_revision = {"e2f4a6b8c0d1"}
+          expected_revision = {"c8d0e2f4a6b8"}
           engine = create_engine(make_url(os.environ["DATABASE_URL"]), pool_pre_ping=True, connect_args={"connect_timeout": 10})
           try:
               with engine.connect() as connection:
@@ -515,6 +579,10 @@ jobs:
                       "ix_einvoice_postings_created_by",
                       "ix_einvoice_payments_family_posting_date",
                       "ix_einvoice_payments_family_account_date",
+                      "ix_monthly_budgets_family_period",
+                      "ix_monthly_budgets_category_period",
+                      "uq_monthly_budgets_active_period_category_currency",
+                      "uq_monthly_budgets_family_id_id",
                   }
                   indexes = set(connection.execute(text("""
                       SELECT indexname FROM pg_indexes WHERE schemaname='public'
@@ -575,6 +643,11 @@ jobs:
                       "fk_einvoice_payments_family_transaction",
                       "fk_einvoice_payments_created_by",
                       "fk_einvoice_payments_voided_by",
+                      "fk_monthly_budgets_family",
+                      "fk_monthly_budgets_category",
+                      "fk_monthly_budgets_created_by",
+                      "fk_monthly_budgets_updated_by",
+                      "fk_monthly_budgets_voided_by",
                   }
                   foreign_keys = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -595,6 +668,7 @@ jobs:
                       "uq_einvoice_postings_family_invoice",
                       "uq_einvoice_payments_family_id_id",
                       "uq_einvoice_payments_family_transaction",
+                      "uq_monthly_budgets_family_id_id",
                   }
                   unique_constraints = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
@@ -678,6 +752,11 @@ jobs:
                       "ck_einvoice_payments_exchange_rate_positive",
                       "ck_einvoice_payments_account_currency_code",
                       "ck_einvoice_payments_same_currency_consistent",
+                      "ck_monthly_budgets_year",
+                      "ck_monthly_budgets_month",
+                      "ck_monthly_budgets_amount_positive",
+                      "ck_monthly_budgets_currency_code",
+                      "ck_monthly_budgets_void_metadata",
                   }
                   check_constraints = set(connection.execute(text("""
                       SELECT conname FROM pg_constraint
