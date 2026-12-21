@@ -216,8 +216,8 @@ def test_financial_overview_combines_yearly_flows_current_account_positions_and_
     assert 'id="financial-overview-status"' in html
     assert 'id="refresh-financial-overview"' in html
     assert 'id="financial-overview-empty"' in html
-    assert '"/reports/yearly-summary?family_id="+familyId+"&year="+year' in javascript
-    assert '"/reports/account-overview?family_id="+familyId+"&active_only=true"' in javascript
+    assert '"/reports/yearly-summary?family_id=" + familyId + "&year=" + year' in javascript
+    assert '"/reports/account-overview?family_id=" + familyId + "&active_only=true"' in javascript
     assert '"/reports/realized-fx-summary?"' in javascript
     assert "function renderFinancialOverview(yearly, accountOverview, fxData, year)" in javascript
     assert "年度收支 · 期間累計" in javascript
@@ -226,7 +226,7 @@ def test_financial_overview_combines_yearly_flows_current_account_positions_and_
     assert "const allCurrencies = new Set(" in javascript
     assert "position?.total_asset_balance" in javascript
     assert "position?.total_credit_card_debt" in javascript
-    assert "accountOverview.accounts" in javascript
+    assert "accountOverview?.accounts" in javascript
     assert "finance-overview-card" in css
     assert "finance-overview-metric" in css
     assert "@media(max-width:760px)" in css
