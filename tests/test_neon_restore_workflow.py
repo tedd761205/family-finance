@@ -124,6 +124,7 @@ def test_restore_allows_only_reviewed_post_backup_workflow_and_test_changes():
     assert ".github/workflows/agent-database-operation-dispatch.yml" in allowlist
     assert ".github/workflows/neon-backup.yml" in allowlist
     assert "tests/test_agent_database_dispatch_workflow.py" in allowlist
+    assert "tests/test_g01_08_migration_rehearsal_workflow.py" in allowlist
     assert "tests/test_neon_restore_workflow.py" in allowlist
     assert "app/" not in allowlist
     assert "alembic/versions/" not in allowlist
