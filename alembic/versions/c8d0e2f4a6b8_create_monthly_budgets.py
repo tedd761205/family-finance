@@ -65,7 +65,7 @@ def upgrade() -> None:
         sa.CheckConstraint("month BETWEEN 1 AND 12", name="ck_monthly_budgets_month"),
         sa.CheckConstraint("budget_amount > 0", name="ck_monthly_budgets_amount_positive"),
         sa.CheckConstraint(
-            "currency_code ~ '^[A-Z]{3}$'",
+            "length(currency_code) = 3 AND currency_code = upper(currency_code)",
             name="ck_monthly_budgets_currency_code",
         ),
         sa.CheckConstraint(
@@ -90,6 +90,7 @@ def upgrade() -> None:
         ["family_id", "year", "month", "category_id", "currency_code"],
         unique=True,
         postgresql_where=sa.text("voided_at IS NULL"),
+        sqlite_where=sa.text("voided_at IS NULL"),
     )
 
 
