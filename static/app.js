@@ -4238,11 +4238,11 @@ async function loadFinancialReports() {
     ]);
     monthlyReportData=monthly;yearlyReportData=yearly;categoryReportData=categories;
     renderMonthlyReport(monthly);renderMonthlyDailyReport(monthly);renderYearlyReport(yearly);renderCategoryReport(categories);
-    await loadRealizedFxAccounts();
-    await loadRealizedFxReport();
     if(monthlyBudgetsFeatureEnabled&&window.FamilyFinanceMonthlyBudgets){
       void window.FamilyFinanceMonthlyBudgets.load();
     }
+    await loadRealizedFxAccounts();
+    await loadRealizedFxReport();
     setReportExportAvailability(true);
     notice("reports-notice","財務報表已更新。","success");
     return true;
