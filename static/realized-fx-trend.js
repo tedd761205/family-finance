@@ -211,7 +211,7 @@
     return labels[accountType] || "其他帳戶";
   }
 
-  function renderFinancialOverview(yearly, accountOverview, fxData, year) {
+  function renderFinancialOverview(yearly, accountOverview, fxData, year, dataStatus = {}) {
     const host = $("financial-overview-grid");
     const empty = $("financial-overview-empty");
     const status = $("financial-overview-status");
@@ -261,13 +261,17 @@
 
       const flowSection = element("section", "finance-overview-section");
       flowSection.append(element("h5", "", "年度收支 · 期間累計"));
-      const flowMetrics = element("div", "finance-overview-metrics");
-      flowMetrics.append(
-        financeOverviewMetric("總收入", incomeAmount, currency, "income"),
-        financeOverviewMetric("總支出", expenseAmount, currency, "expense"),
-        financeOverviewMetric("淨收支", netAmount, currency, "net")
-      );
-      flowSection.append(flowMetrics);
+      if (dataStatus.yearlyAvailable !== false) {
+        const flowMetrics = element("div", "finance-overview-metrics");
+        flowMetrics.append(
+          financeOverviewMetric("總收入", incomeAmount, currency, "income"),
+          financeOverviewMetric("總支出", expenseAmount, currency, "expense"),
+          financeOverviewMetric("淨收支", netAmount, currency, "net")
+        );
+        flowSection.append(flowMetrics);
+      } else {
+        flowSection.append(element("p", "tiny muted finance-overview-unavailable", "年度收支資料目前無法讀取。"));
+      }
       sections.append(flowSection);
 
       const positionSection = element("section", "finance-overview-section");
@@ -300,14 +304,18 @@
 
       const fxSection = element("section", "finance-overview-section");
       fxSection.append(element("h5", "", "年度已實現匯差 · 獨立備忘"));
-      const fxMetrics = element("div", "finance-overview-metrics");
-      fxMetrics.append(
-        financeOverviewMetric("匯兌收益", fx.gain, currency, "income"),
-        financeOverviewMetric("匯兌損失", fx.loss, currency, "expense"),
-        financeOverviewMetric("淨匯差", fx.net, currency, "net")
-      );
-      fxSection.append(fxMetrics);
-      fxSection.append(element("p", "tiny muted", fx.refundCount + " 筆有效退款匯差；不計入一般收支。"));
+      if (dataStatus.fxAvailable !== false) {
+        const fxMetrics = element("div", "finance-overview-metrics");
+        fxMetrics.append(
+          financeOverviewMetric("匯兌收益", fx.gain, currency, "income"),
+          financeOverviewMetric("匯兌損失", fx.loss, currency, "expense"),
+          financeOverviewMetric("淨匯差", fx.net, currency, "net")
+        );
+        fxSection.append(fxMetrics);
+        fxSection.append(element("p", "tiny muted", fx.refundCount + " 筆有效退款匯差；不計入一般收支。"));
+      } else {
+        fxSection.append(element("p", "tiny muted finance-overview-unavailable", "年度匯差資料目前無法讀取。"));
+      }
       sections.append(fxSection);
 
       card.append(sections);
@@ -343,7 +351,9 @@
     }
 
     const notes = [];
+    if (dataStatus.yearlyAvailable === false) notes.push("年度收支資料目前無法讀取");
     if (!accountOverview) notes.push("帳戶資產資料因目前權限範圍無法讀取");
+    if (dataStatus.fxAvailable === false) notes.push("年度匯差資料目前無法讀取");
     notes.push("年度收支為期間累計；帳戶餘額為目前快照；匯兌損益為獨立備忘，不重複計入收支");
     status.textContent = year + " 年度總覽已更新。 " + notes.join("；") + "。";
   }
@@ -421,25 +431,27 @@
       const overviewFxData = accountId
         ? allFxResult?.data
         : data;
-      if (yearlyResult.data && overviewFxData) {
+      const overviewAvailable = Boolean(
+        yearlyResult.data || accountOverviewResult.data || overviewFxData
+      );
+      if (overviewAvailable) {
         renderFinancialOverview(
-          yearlyResult.data,
+          yearlyResult.data || null,
           accountOverviewResult.data || null,
-          overviewFxData,
-          year
+          overviewFxData || null,
+          year,
+          {
+            yearlyAvailable: Boolean(yearlyResult.data),
+            fxAvailable: Boolean(overviewFxData)
+          }
         );
-        if (allFxResult?.error) {
-          $("financial-overview-status").textContent += "；年度匯差總覽暫時無法載入。";
-        }
       } else {
         $("financial-overview-grid").replaceChildren();
-        $("financial-overview-empty").classList.add("hidden");
-        const errors = [];
-        if (yearlyResult.error) errors.push("年度收支資料無法讀取");
-        if (accountOverviewResult.error) errors.push("帳戶資產資料無法讀取");
-        if (allFxResult?.error) errors.push("年度匯差資料無法讀取");
+        $("financial-overview-empty").textContent =
+          year + " 年度總覽資料目前無法讀取，請稍後重新整理。";
+        $("financial-overview-empty").classList.remove("hidden");
         $("financial-overview-status").textContent =
-          year + " 年度總覽部分資料暫時無法載入：" + errors.join("、") + "。";
+          "年度收支、帳戶資產及年度匯差資料目前均無法讀取。";
       }
     } catch (error) {
       if (!isCurrentRequest()) return;
