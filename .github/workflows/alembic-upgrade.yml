@@ -499,7 +499,7 @@ jobs:
           new_tables = {
               "monthly_budgets",
           }
-          expected_tables = existing_tables | new_tables          expected_tables = existing_tables | new_tables
+          expected_tables = existing_tables | new_tables
           counts_before = {}
           with open("production-migration-preflight.txt", encoding="utf-8") as report:
               for line in report:
