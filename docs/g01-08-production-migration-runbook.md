@@ -9,7 +9,7 @@
 - Database: `neondb`.
 - Live Alembic revision: `b3c5d7e9f1a2` (read-only verified on 2026-12-21).
 - New revision: `c8d0e2f4a6b8`, whose parent is exactly `b3c5d7e9f1a2`.
-- The 41-table baseline includes the existing e-invoice tables. The new revision creates only `monthly_budgets`; existing financial tables and rows are not rewritten.
+- The Production baseline has 41 application tables (including the existing e-invoice tables) plus `alembic_version`, for 42 public tables total. The new revision creates only `monthly_budgets`; existing financial tables and rows are not rewritten.
 - Feature flag `MONTHLY_BUDGETS_ENABLED` remains off by default. The UI and API are unavailable until the migration has been reviewed, applied and the flag is explicitly enabled.
 - The old restore-test branch and November 30 backup records are not evidence of a fresh restore from a current backup.
 
@@ -19,7 +19,7 @@ The updated **G-01-08 Restored Production Snapshot Migration Rehearsal** workflo
 - A successful, recent restore run and its provenance artifact.
 - Exact Neon project, isolated branch and endpoint identity.
 - Restored baseline revision `b3c5d7e9f1a2` and migration parent `c8d0e2f4a6b8`.
-- All 41 pre-existing public tables and their row counts.
+- All 42 pre-existing public tables and their row counts (41 application tables plus `alembic_version`).
 - Creation of `monthly_budgets`, its indexes, foreign keys and check constraints.
 - No changes to the pre-existing tables' row counts.
 
