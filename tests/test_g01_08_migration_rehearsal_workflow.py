@@ -80,7 +80,10 @@ def test_monthly_budget_migration_rehearsal_uses_verified_live_baseline():
     assert 'baseline = "b3c5d7e9f1a2"' in production
     assert "python -m alembic upgrade c8d0e2f4a6b8" in production
     assert "monthly_budgets" in production
-    assert "No Production DDL, backup, restore or rehearsal has been executed" in runbook
+    assert "**COMPLETED — Production migration applied.**" in runbook
+    assert "`c8d0e2f4a6b8`" in runbook
+    assert "All 42 pre-existing public tables' row counts match" in runbook
+    assert "Do not rerun the production migration" in runbook
 
 
 def test_migration_rehearsal_runs_automatically_after_a_successful_restore_on_main():
