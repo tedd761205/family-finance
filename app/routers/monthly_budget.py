@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies.auth import get_current_user
@@ -36,7 +36,7 @@ def _ensure_feature_enabled():
     if enabled not in {"1", "true", "yes", "on"}:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="每月預算功能尚未完成正式資料庫升級。",
+            detail="每月預算功能目前尚未開放。",
         )
 
 
