@@ -5,6 +5,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let requestSequence = 0;
+  let lastFamilyId = null;
 
   function numberAmount(value) {
     const amount = Number(value || 0);
@@ -164,7 +165,12 @@
     const bridge = window.FamilyFinanceBridge;
     const familyId = bridge?.getSelectedFamilyId?.();
     const year = Number($("report-year")?.value);
-    const accountId = $("realized-fx-account-filter")?.value || "";
+    let accountId = $("realized-fx-account-filter")?.value || "";
+    if (lastFamilyId !== null && lastFamilyId !== familyId) {
+      $("realized-fx-account-filter").value = "";
+      accountId = "";
+    }
+    lastFamilyId = familyId;
     const host = $("realized-fx-year-trend-list");
     const empty = $("realized-fx-year-trend-empty");
     const loading = $("realized-fx-year-trend-loading");
