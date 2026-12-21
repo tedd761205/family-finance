@@ -252,7 +252,7 @@ def app_config():
         "purchase_line_items_enabled": os.getenv(
             "PURCHASE_LINE_ITEMS_ENABLED", ""
         ).strip().lower() in {"1", "true", "yes", "on"},
-        # 每月預算需要完成正式資料庫 migration 後才由環境變數開啟。
+        # 預算資料表已完成正式遷移；是否開放功能由 Render 環境變數控管。
         "monthly_budgets_enabled": os.getenv(
             "MONTHLY_BUDGETS_ENABLED", ""
         ).strip().lower() in {"1", "true", "yes", "on"},
