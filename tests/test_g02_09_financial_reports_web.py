@@ -190,8 +190,8 @@ def test_realized_fx_yearly_trend_uses_full_year_and_keeps_account_currencies_se
     assert 'id="realized-fx-year-trend-list"' in html
     assert 'id="refresh-realized-fx-year-trend"' in html
     assert 'id="realized-fx-year-trend-status"' in html
-    assert 'href="/static/realized-fx-trend.css?v=20261221-01"' in html
-    assert 'src="/static/realized-fx-trend.js?v=20261221-01"' in html
+    assert 'href="/static/realized-fx-trend.css?v=20261221-02"' in html
+    assert 'src="/static/realized-fx-trend.js?v=20261221-02"' in html
     assert "function loadRealizedFxYearTrend()" in javascript
     assert 'params.set("start_date", year + "-01-01")' in javascript
     assert 'params.set("end_date", year + "-12-31")' in javascript
@@ -232,3 +232,37 @@ def test_financial_overview_combines_yearly_flows_current_account_positions_and_
     assert "@media(max-width:760px)" in css
     assert "/reports/yearly-summary" in schema["paths"]
     assert "/reports/account-overview" in schema["paths"]
+
+
+def test_annual_financial_health_review_calculates_currency_isolated_indicators():
+    with TestClient(app) as client:
+        html = client.get("/").text
+        javascript = client.get("/static/realized-fx-trend.js").text
+        css = client.get("/static/realized-fx-trend.css").text
+
+    assert 'id="financial-health-fold"' in html
+    assert 'id="financial-health-grid"' in html
+    assert 'id="financial-health-status"' in html
+    assert 'id="financial-health-empty"' in html
+    assert 'href="/static/realized-fx-trend.css?v=20261221-02"' in html
+    assert 'src="/static/realized-fx-trend.js?v=20261221-02"' in html
+
+    assert "function calculateSavingsRate(income, expense)" in javascript
+    assert "((income - expense) / income) * 100" in javascript
+    assert "if (!(income > 0)) return null;" in javascript
+    assert 'value === null || value === undefined || value === ""' in javascript
+    assert "function calculateExpenseChange(current, previous)" in javascript
+    assert "previous > 0 ? (delta / previous) * 100 : null" in javascript
+    assert "function renderFinancialHealthOverview(yearly, accountOverview, year)" in javascript
+    assert "const monthlyRows = Array.from({ length: 12 }" in javascript
+    assert "FINANCIAL_HEALTH_ASSET_TYPES" in javascript
+    assert '"bank", "time_deposit", "cash", "e_wallet", "e_payment"' in javascript
+    assert "正餘額資產帳戶為分母" in javascript
+    assert "信用卡與負餘額不計入比重" in javascript
+    assert "不會用未授權資料推算" in javascript
+
+    assert ".finance-health-currency-card" in css
+    assert ".finance-health-month-row" in css
+    assert ".finance-health-spending-row" in css
+    assert ".finance-health-allocation-row" in css
+    assert "@media(max-width:760px)" in css

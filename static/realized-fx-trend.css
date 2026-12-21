@@ -89,3 +89,59 @@
  .finance-overview-account-row{align-items:flex-start}
  .finance-overview-account-balance{max-width:48%;line-height:1.5}
 }
+
+
+/* Annual financial health: monthly savings, spending change, and asset allocation. */
+.finance-health-fold{margin-top:14px;border-top:1px solid #e2ebe5;padding-top:12px}
+.finance-health-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;cursor:pointer;list-style:none;color:#24483d;font-size:14px;font-weight:750}
+.finance-health-fold>summary::-webkit-details-marker{display:none}
+.finance-health-fold>summary:after{content:"展開";flex:none;padding:5px 9px;border:1px solid #dce8df;border-radius:999px;color:#416b58;font-size:11px;font-weight:650}
+.finance-health-fold[open]>summary:after{content:"收合"}
+.finance-health-fold>summary small{color:#718079;font-size:11px;font-weight:500}
+#financial-health-status{margin:7px 0;line-height:1.6}
+.finance-health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}
+.finance-health-currency-card{min-width:0;padding:13px;border:1px solid #e1eae3;border-radius:12px;background:#fff}
+.finance-health-currency-card>h4{margin:0 0 10px;color:#24483d;font-size:15px}
+.finance-health-section{min-width:0;margin-top:12px;padding-top:11px;border-top:1px solid #edf1ee}
+.finance-health-section h5{margin:0 0 7px;color:#52685e;font-size:12px}
+.finance-health-summary,.finance-health-muted,.finance-health-unavailable{margin:0 0 8px;font-size:11px;line-height:1.55;color:#64766c}
+.finance-health-unavailable{padding:8px;border-radius:8px;background:#f8f6ef;color:#806d48}
+.finance-health-month-list,.finance-health-spending-list,.finance-health-allocation-list{display:grid;gap:7px}
+.finance-health-month-row{display:grid;grid-template-columns:34px minmax(35px,1fr) 52px minmax(95px,1.1fr);align-items:center;gap:7px;min-width:0}
+.finance-health-month-label{font-size:11px;font-weight:700;color:#52685e}
+.finance-health-track{display:block;position:relative;min-width:0;height:8px;overflow:hidden;border-radius:999px;background:#eef2ee}
+.finance-health-fill,.finance-health-spend-fill,.finance-health-allocation-fill{display:block;height:100%;border-radius:999px;background:#57936f}
+.finance-health-fill.negative{background:#c77960}
+.finance-health-rate,.finance-health-spend-amount{font-size:11px;font-variant-numeric:tabular-nums;text-align:right}
+.finance-health-row-note{min-width:0;color:#718079;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+.finance-health-spending-row{display:grid;grid-template-columns:34px minmax(35px,1fr) minmax(90px,auto);align-items:center;gap:7px}
+.finance-health-spend-fill{background:#8b9e91}
+.finance-health-spend-amount{white-space:nowrap}
+.finance-health-spending-row>.finance-health-row-note{grid-column:2/4;margin-top:-4px}
+.finance-health-allocation-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto);align-items:center;gap:5px 10px}
+.finance-health-account-identity{display:grid;gap:2px;min-width:0}
+.finance-health-account-identity strong{font-size:11px;overflow-wrap:anywhere}
+.finance-health-account-identity small{font-size:10px;color:#718079}
+.finance-health-allocation-value{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.finance-health-allocation-value strong{font-size:11px;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.finance-health-allocation-value small{min-width:38px;color:#52685e;font-size:10px;text-align:right}
+.finance-health-allocation-row>.finance-health-track{grid-column:1/3}
+.finance-health-allocation-fill{background:#6f9b82}
+@media(max-width:760px){
+ .finance-health-fold>summary{align-items:flex-start;flex-wrap:wrap}
+ .finance-health-fold>summary small{flex:1 1 100%;order:2}
+ .finance-health-grid{grid-template-columns:1fr;gap:9px}
+ .finance-health-currency-card{padding:11px}
+ .finance-health-month-row{grid-template-columns:30px minmax(28px,1fr) 46px minmax(75px,1fr);gap:5px}
+ .finance-health-row-note{font-size:9px}
+ .finance-health-spending-row{grid-template-columns:30px minmax(25px,1fr) minmax(82px,auto);gap:5px}
+ .finance-health-spend-amount{font-size:10px}
+ .finance-health-allocation-row{grid-template-columns:minmax(0,1fr) minmax(95px,auto);gap:5px 7px}
+}
+@media(max-width:360px){
+ .finance-health-month-row{grid-template-columns:27px minmax(20px,1fr) 42px minmax(66px,1fr);gap:4px}
+ .finance-health-month-label{font-size:10px}
+ .finance-health-rate{font-size:10px}
+ .finance-health-spending-row{grid-template-columns:27px minmax(18px,1fr) minmax(76px,auto);gap:4px}
+ .finance-health-spend-amount{font-size:9px}
+}
