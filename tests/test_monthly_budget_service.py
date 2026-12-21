@@ -128,3 +128,31 @@ def test_monthly_budget_upsert_rejects_invalid_currency_or_nonpositive_amount(cu
             currency_code=currency,
             budget_amount=amount,
         )
+
+
+def test_monthly_budget_model_matches_new_alembic_revision():
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    from app.models.monthly_budget import MonthlyBudget
+
+    scripts = ScriptDirectory.from_config(Config("alembic.ini"))
+    revision = scripts.get_revision("c8d0e2f4a6b8")
+
+    assert revision is not None
+    assert revision.down_revision == "b3c5d7e9f1a2"
+    assert scripts.get_current_head() == "c8d0e2f4a6b8"
+    assert "monthly_budgets" in MonthlyBudget.metadata.tables
+
+    table = MonthlyBudget.__table__
+    assert {
+        "family_id", "category_id", "year", "month", "currency_code",
+        "budget_amount", "created_by", "updated_by", "voided_at",
+        "voided_by", "void_reason"
+    } <= set(table.c.keys())
+    assert "uq_monthly_budgets_active_period_category_currency" in {
+        index.name for index in table.indexes
+    }
+    assert "ck_monthly_budgets_amount_positive" in {
+        constraint.name for constraint in table.constraints
+    }
