@@ -72,7 +72,7 @@
   async function loadCategories(familyId) {
     const result = await bridge().api(
       "/categories?family_id=" + encodeURIComponent(familyId) +
-      "&category_type=expense&include_inactive=false"
+      "&category_type=expense&include_inactive=true"
     );
     categoryRows = Array.isArray(result.categories) ? result.categories : [];
     const select = $("monthly-budget-category");
@@ -87,7 +87,12 @@
     select.disabled = false;
     select.add(new Option("請選擇支出分類", ""));
     for (const category of categoryRows) {
-      select.add(new Option(category.name, String(category.id)));
+      const option = new Option(
+        category.name + (category.is_active === false ? "（已停用）" : ""),
+        String(category.id)
+      );
+      option.disabled = category.is_active === false;
+      select.add(option);
     }
     if (selected && categoryRows.some((row) => String(row.id) === selected)) {
       select.value = selected;
