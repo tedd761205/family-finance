@@ -17,6 +17,7 @@ from app.models.transaction import Transaction
 from app.models.purchase_line_item import PurchaseLineItem
 from app.models.transfer import Transfer
 from app.models.category import Category
+from app.models.monthly_budget import MonthlyBudget
 from app.models.credit_card_payment import CreditCardPayment
 from app.models.recurring_bill import RecurringBill
 from app.models.bill import Bill
@@ -36,7 +37,7 @@ __all__ = [
     "User", "Family", "FamilyMember", "Role", "Permission", "RolePermission",
     "MemberRole", "AuditLog", "RoleDataScope", "RevokedToken",
     "PasswordResetToken", "UserIdentity", "FamilyInvitation", "Account", "Transaction", "Transfer",
-    "Category", "PurchaseLineItem", "CreditCardPayment", "Bill", "BillPayment", "Attachment",
+    "Category", "MonthlyBudget", "PurchaseLineItem", "CreditCardPayment", "Bill", "BillPayment", "Attachment",
     "OcrTask", "RecurringBill", "Notification", "ExportTemplate",
     "ExportTemplateVersion", "ExportSchedule", "ExportRun", "BankImportBatch", "BankImportRow",
     "ReconciliationSession", "ReconciliationMatch", "ReconciliationExclusion", "ReconciliationIssue",
