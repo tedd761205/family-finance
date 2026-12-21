@@ -378,7 +378,7 @@
   }
 
   function formatHealthPercent(value) {
-    if (!Number.isFinite(Number(value))) return "—";
+    if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
     return new Intl.NumberFormat("zh-TW", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 1
