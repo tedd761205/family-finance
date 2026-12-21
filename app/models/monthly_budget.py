@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Numeric,
+    PrimaryKeyConstraint,
     String,
     UniqueConstraint,
     func,
@@ -25,6 +26,7 @@ class MonthlyBudget(Base):
     __tablename__ = "monthly_budgets"
 
     __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_monthly_budgets"),
         UniqueConstraint("family_id", "id", name="uq_monthly_budgets_family_id_id"),
         Index(
             "ix_monthly_budgets_family_period",
@@ -48,12 +50,13 @@ class MonthlyBudget(Base):
             "currency_code",
             unique=True,
             postgresql_where=text("voided_at IS NULL"),
+            sqlite_where=text("voided_at IS NULL"),
         ),
         CheckConstraint("year BETWEEN 2000 AND 2100", name="ck_monthly_budgets_year"),
         CheckConstraint("month BETWEEN 1 AND 12", name="ck_monthly_budgets_month"),
         CheckConstraint("budget_amount > 0", name="ck_monthly_budgets_amount_positive"),
         CheckConstraint(
-            "currency_code ~ '^[A-Z]{3}$'",
+            "length(currency_code) = 3 AND currency_code = upper(currency_code)",
             name="ck_monthly_budgets_currency_code",
         ),
         CheckConstraint(
@@ -67,12 +70,12 @@ class MonthlyBudget(Base):
 
     family_id: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("families.id", ondelete="CASCADE"),
+        ForeignKey("families.id", ondelete="CASCADE", name="fk_monthly_budgets_family"),
         nullable=False,
     )
     category_id: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("categories.id", ondelete="RESTRICT"),
+        ForeignKey("categories.id", ondelete="RESTRICT", name="fk_monthly_budgets_category"),
         nullable=False,
     )
 
@@ -84,18 +87,18 @@ class MonthlyBudget(Base):
 
     created_by: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("users.id", ondelete="RESTRICT"),
+        ForeignKey("users.id", ondelete="RESTRICT", name="fk_monthly_budgets_created_by"),
         nullable=False,
     )
     updated_by: Mapped[int | None] = mapped_column(
         BigInteger,
-        ForeignKey("users.id", ondelete="SET NULL"),
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_monthly_budgets_updated_by"),
         nullable=True,
     )
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     voided_by: Mapped[int | None] = mapped_column(
         BigInteger,
-        ForeignKey("users.id", ondelete="SET NULL"),
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_monthly_budgets_voided_by"),
         nullable=True,
     )
     void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
