@@ -219,7 +219,7 @@ def test_financial_overview_combines_yearly_flows_current_account_positions_and_
     assert '"/reports/yearly-summary?family_id=" + familyId + "&year=" + year' in javascript
     assert '"/reports/account-overview?family_id=" + familyId + "&active_only=true"' in javascript
     assert '"/reports/realized-fx-summary?"' in javascript
-    assert "function renderFinancialOverview(yearly, accountOverview, fxData, year)" in javascript
+    assert "function renderFinancialOverview(yearly, accountOverview, fxData, year, dataStatus = {})" in javascript
     assert "年度收支 · 期間累計" in javascript
     assert "帳戶資產 · 目前餘額" in javascript
     assert "年度已實現匯差 · 獨立備忘" in javascript
