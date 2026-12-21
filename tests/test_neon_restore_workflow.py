@@ -57,10 +57,59 @@ def test_neon_restore_baseline_matches_current_production_schema():
         "- name: Verify restored baseline revision and exact schema", 1
     )[1].split("- name: Upload restore provenance", 1)[0]
 
-    assert 'if [ "$REVISION" != "a8c4e2f6b1d3" ]; then' in validation
-    assert "Expected restored Production baseline a8c4e2f6b1d3" in validation
+    assert 'if [ "$REVISION" != "b3c5d7e9f1a2" ]; then' in validation
+    assert "Expected restored Production baseline b3c5d7e9f1a2" in validation
     assert "purchase_line_items" in validation
-    assert "36-table Production baseline at a8c4e2f6b1d3" in validation
+    assert "42-table Production baseline at b3c5d7e9f1a2" in validation
+    table_block = validation.split(
+        "cat > /tmp/expected-public-tables.txt <<'TABLES'", 1
+    )[1].split("\\n          TABLES", 1)[0]
+    actual_tables = {line.strip() for line in table_block.splitlines() if line.strip()}
+    expected_tables = {
+        "accounts",
+        "alembic_version",
+        "attachments",
+        "audit_logs",
+        "bank_import_batches",
+        "bank_import_rows",
+        "bill_payments",
+        "bills",
+        "categories",
+        "credit_card_payments",
+        "einvoice_category_rules",
+        "einvoice_import_batches",
+        "einvoice_items",
+        "einvoice_payments",
+        "einvoice_postings",
+        "einvoices",
+        "export_runs",
+        "export_schedules",
+        "export_template_versions",
+        "export_templates",
+        "families",
+        "family_invitations",
+        "family_members",
+        "member_roles",
+        "notifications",
+        "ocr_tasks",
+        "password_reset_tokens",
+        "permissions",
+        "purchase_line_items",
+        "reconciliation_exclusions",
+        "reconciliation_issues",
+        "reconciliation_matches",
+        "reconciliation_sessions",
+        "recurring_bills",
+        "revoked_tokens",
+        "role_data_scopes",
+        "role_permissions",
+        "roles",
+        "transactions",
+        "transfers",
+        "user_identities",
+        "users",
+    }
+    assert actual_tables == expected_tables
     assert "f5b7d9e1a3c5" not in validation
 
 
