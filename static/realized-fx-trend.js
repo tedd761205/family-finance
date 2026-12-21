@@ -358,6 +358,259 @@
     status.textContent = year + " 年度總覽已更新。 " + notes.join("；") + "。";
   }
 
+
+  const FINANCIAL_HEALTH_ASSET_TYPES = new Set([
+    "bank", "time_deposit", "cash", "e_wallet", "e_payment"
+  ]);
+
+  function calculateSavingsRate(income, expense) {
+    if (!(income > 0)) return null;
+    return ((income - expense) / income) * 100;
+  }
+
+  function calculateExpenseChange(current, previous) {
+    const delta = current - previous;
+    return {
+      delta,
+      percentage: previous > 0 ? (delta / previous) * 100 : null,
+      hasBaseline: previous > 0
+    };
+  }
+
+  function formatHealthPercent(value) {
+    if (!Number.isFinite(Number(value))) return "—";
+    return new Intl.NumberFormat("zh-TW", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1
+    }).format(Number(value)) + "%";
+  }
+
+  function signedHealthAmount(value, currency) {
+    const amount = numberAmount(value);
+    const sign = amount > 0 ? "+" : amount < 0 ? "−" : "";
+    return sign + formatTrendAmount(Math.abs(amount), 2) + " " + currency;
+  }
+
+  function renderFinancialHealthOverview(yearly, accountOverview, year) {
+    const host = $("financial-health-grid");
+    const empty = $("financial-health-empty");
+    const status = $("financial-health-status");
+    if (!host || !empty || !status) return;
+
+    host.replaceChildren();
+
+    if (!yearly && !accountOverview) {
+      empty.textContent = "年度收支及帳戶資產資料目前都無法讀取，暫時無法計算健康檢視。";
+      empty.classList.remove("hidden");
+      status.textContent = "請確認報表查看權限後重新整理。";
+      return;
+    }
+
+    const monthlyRows = Array.from({ length: 12 }, (_, index) => ({
+      month: index + 1,
+      income: new Map(),
+      expense: new Map()
+    }));
+
+    for (const report of yearly?.monthly_reports || []) {
+      const monthNumber = Number(report.month);
+      if (!Number.isInteger(monthNumber) || monthNumber < 1 || monthNumber > 12) continue;
+      const month = monthlyRows[monthNumber - 1];
+      for (const item of report.total_income || []) {
+        const currency = String(item.currency_code || "");
+        if (currency) month.income.set(currency, (month.income.get(currency) || 0) + numberAmount(item.amount));
+      }
+      for (const item of report.total_expense || []) {
+        const currency = String(item.currency_code || "");
+        if (currency) month.expense.set(currency, (month.expense.get(currency) || 0) + numberAmount(item.amount));
+      }
+    }
+
+    const assetAccounts = (accountOverview?.accounts || []).filter((account) =>
+      account &&
+      account.is_active !== false &&
+      FINANCIAL_HEALTH_ASSET_TYPES.has(String(account.account_type || "")) &&
+      String(account.currency_code || "")
+    );
+    const currencies = new Set();
+    for (const month of monthlyRows) {
+      for (const currency of month.income.keys()) currencies.add(currency);
+      for (const currency of month.expense.keys()) currencies.add(currency);
+    }
+    for (const account of assetAccounts) currencies.add(String(account.currency_code));
+
+    if (currencies.size === 0) {
+      empty.textContent = "所選年度尚無可分析的收支或資產帳戶資料。";
+      empty.classList.remove("hidden");
+      status.textContent = year + " 年度健康檢視已更新。";
+      return;
+    }
+
+    empty.classList.add("hidden");
+
+    const sortedCurrencies = [...currencies].sort((a, b) => a.localeCompare(b));
+    for (const currency of sortedCurrencies) {
+      const rows = monthlyRows.map((month) => ({
+        month: month.month,
+        income: month.income.get(currency) || 0,
+        expense: month.expense.get(currency) || 0
+      }));
+      const annualIncome = rows.reduce((sum, item) => sum + item.income, 0);
+      const annualExpense = rows.reduce((sum, item) => sum + item.expense, 0);
+      const annualRate = yearly ? calculateSavingsRate(annualIncome, annualExpense) : null;
+
+      const card = element("article", "finance-health-currency-card");
+      card.append(element("h4", "", currency + " 年度健康檢視"));
+
+      // Monthly savings rate: net cash flow divided by positive income.
+      const savingsSection = element("section", "finance-health-section");
+      savingsSection.append(element("h5", "", "每月儲蓄率"));
+      if (yearly) {
+        const annualText = annualRate === null
+          ? "全年儲蓄率：—（全年沒有正收入基準）"
+          : "全年儲蓄率：" + formatHealthPercent(annualRate) +
+            "（全年淨收支 ÷ 全年收入）";
+        savingsSection.append(element("p", "finance-health-summary", annualText));
+        const savingsList = element("div", "finance-health-month-list");
+        for (const item of rows) {
+          const net = item.income - item.expense;
+          const rate = calculateSavingsRate(item.income, item.expense);
+          const line = element("div", "finance-health-month-row");
+          line.append(element("span", "finance-health-month-label", item.month + " 月"));
+          const track = element("span", "finance-health-track");
+          const fill = element("span", "finance-health-fill" + (rate !== null && rate < 0 ? " negative" : ""));
+          fill.style.width = rate === null ? "0%" : Math.min(100, Math.abs(rate)) + "%";
+          track.append(fill);
+          line.append(track);
+          line.append(element("strong", "finance-health-rate", formatHealthPercent(rate)));
+          line.append(element(
+            "small",
+            "finance-health-row-note",
+            item.income > 0
+              ? "淨收支 " + signedHealthAmount(net, currency)
+              : "無收入基準"
+          ));
+          savingsList.append(line);
+        }
+        savingsSection.append(savingsList);
+      } else {
+        savingsSection.append(element("p", "finance-health-unavailable", "年度收支資料目前無法讀取。"));
+      }
+      card.append(savingsSection);
+
+      // Month-over-month spending change is calculated within one currency only.
+      const spendingSection = element("section", "finance-health-section");
+      spendingSection.append(element("h5", "", "支出月變化"));
+      if (yearly) {
+        const maximumExpense = Math.max(0, ...rows.map((item) => item.expense));
+        const spendingList = element("div", "finance-health-spending-list");
+        rows.forEach((item, index) => {
+          const line = element("div", "finance-health-spending-row");
+          line.append(element("span", "finance-health-month-label", item.month + " 月"));
+          const track = element("span", "finance-health-track");
+          const fill = element("span", "finance-health-spend-fill");
+          fill.style.width = maximumExpense > 0
+            ? (item.expense > 0 ? Math.max(2, item.expense / maximumExpense * 100) : 0) + "%"
+            : "0%";
+          track.append(fill);
+          line.append(track);
+          line.append(element("strong", "finance-health-spend-amount",
+            formatTrendAmount(item.expense, 2) + " " + currency));
+
+          let changeLabel = "年初無前月基準";
+          if (index > 0) {
+            const change = calculateExpenseChange(item.expense, rows[index - 1].expense);
+            if (Math.abs(change.delta) < 0.0000001) {
+              changeLabel = "較上月持平";
+            } else if (change.hasBaseline) {
+              changeLabel = (change.delta > 0 ? "較上月增加 " : "較上月減少 ") +
+                formatHealthPercent(Math.abs(change.percentage)) +
+                "（" + signedHealthAmount(change.delta, currency) + "）";
+            } else if (item.expense > 0) {
+              changeLabel = "上月無支出，本月新增 " +
+                formatTrendAmount(item.expense, 2) + " " + currency;
+            } else {
+              changeLabel = "上月與本月皆無支出";
+            }
+          }
+          line.append(element("small", "finance-health-row-note", changeLabel));
+          spendingList.append(line);
+        });
+        spendingSection.append(spendingList);
+      } else {
+        spendingSection.append(element("p", "finance-health-unavailable", "年度收支資料目前無法讀取。"));
+      }
+      card.append(spendingSection);
+
+      // Asset allocation follows the exact account classes used by account-overview.
+      const allocationSection = element("section", "finance-health-section");
+      allocationSection.append(element("h5", "", "各帳戶資金分布"));
+      if (!accountOverview) {
+        allocationSection.append(element(
+          "p",
+          "finance-health-unavailable",
+          "目前角色無法讀取帳戶餘額；此區不會用未授權資料推算。"
+        ));
+      } else {
+        const currencyAccounts = assetAccounts
+          .filter((account) => String(account.currency_code) === currency)
+          .sort((a, b) =>
+            numberAmount(b.current_balance) - numberAmount(a.current_balance) ||
+            String(a.account_name || "").localeCompare(String(b.account_name || ""), "zh-Hant")
+          );
+        const positiveTotal = currencyAccounts.reduce(
+          (sum, account) => sum + Math.max(0, numberAmount(account.current_balance)),
+          0
+        );
+        if (currencyAccounts.length === 0) {
+          allocationSection.append(element("p", "finance-health-muted", "目前沒有此幣別的資產帳戶。"));
+        } else {
+          allocationSection.append(element(
+            "p",
+            "finance-health-summary",
+            "資金比重以同幣別正餘額資產帳戶為分母；信用卡與負餘額不計入比重。"
+          ));
+          const allocationList = element("div", "finance-health-allocation-list");
+          for (const account of currencyAccounts) {
+            const balance = numberAmount(account.current_balance);
+            const share = balance > 0 && positiveTotal > 0 ? (balance / positiveTotal) * 100 : null;
+            const line = element("div", "finance-health-allocation-row");
+            const identity = element("div", "finance-health-account-identity");
+            identity.append(
+              element("strong", "", account.account_name || ("帳戶 #" + account.account_id)),
+              element("small", "", accountTypeLabel(account.account_type))
+            );
+            line.append(identity);
+            const amount = element("div", "finance-health-allocation-value");
+            amount.append(
+              element("strong", "", formatTrendAmount(balance, 2) + " " + currency),
+              element("small", "", formatHealthPercent(share))
+            );
+            line.append(amount);
+            const track = element("span", "finance-health-track");
+            const fill = element("span", "finance-health-allocation-fill");
+            fill.style.width = share === null ? "0%" : Math.min(100, share) + "%";
+            track.append(fill);
+            line.append(track);
+            allocationList.append(line);
+          }
+          allocationSection.append(allocationList);
+          if (positiveTotal <= 0) {
+            allocationSection.append(element("p", "finance-health-muted", "目前沒有正餘額可計算資金比重；各帳戶餘額仍照實列示。"));
+          }
+        }
+      }
+      card.append(allocationSection);
+      host.append(card);
+    }
+
+    const notes = [];
+    if (!yearly) notes.push("年度收支資料無法讀取");
+    if (!accountOverview) notes.push("帳戶資產資料因權限範圍無法讀取");
+    notes.push("儲蓄率＝淨收支÷收入；支出變化與前一個月相比；各幣別獨立計算");
+    status.textContent = year + " 年度健康檢視已更新。 " + notes.join("；") + "。";
+  }
+
   async function loadRealizedFxYearTrend() {
     const bridge = window.FamilyFinanceBridge;
     const familyId = bridge?.getSelectedFamilyId?.();
@@ -444,6 +697,11 @@
             yearlyAvailable: Boolean(yearlyResult.data),
             fxAvailable: Boolean(overviewFxData)
           }
+        );
+        renderFinancialHealthOverview(
+          yearlyResult.data || null,
+          accountOverviewResult.data || null,
+          year
         );
       } else {
         $("financial-overview-grid").replaceChildren();
