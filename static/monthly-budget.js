@@ -6,16 +6,23 @@
   let lastFamilyId = null;
   let categoryRows = [];
   let latestReport = null;
+  let editingExisting = false;
 
   function enabled() {
     return Boolean(bridge()?.isMonthlyBudgetsEnabled?.()) &&
       !$("monthly-budget-block")?.classList.contains("hidden");
   }
 
+  function canCreate() {
+    return Boolean(bridge()?.hasPermission?.("categories.create"));
+  }
+
+  function canUpdate() {
+    return Boolean(bridge()?.hasPermission?.("categories.update"));
+  }
+
   function canManage() {
-    const api = bridge();
-    return Boolean(api?.hasPermission?.("categories.create") ||
-      api?.hasPermission?.("categories.update"));
+    return canCreate() || canUpdate();
   }
 
   function canVoid() {
@@ -190,7 +197,7 @@
 
     if (item.has_budget && (canManage() || canVoid())) {
       const actions = node("div", "monthly-budget-actions");
-      if (canManage()) {
+      if (canUpdate()) {
         const edit = node("button", "secondary small", "修改預算");
         edit.type = "button";
         edit.addEventListener("click", () => beginEdit(item));
@@ -226,13 +233,22 @@
     setManagerVisibility();
   }
 
+  function updateFormPermission() {
+    const submit = $("monthly-budget-submit");
+    if (!submit) return;
+    submit.disabled = editingExisting ? !canUpdate() : !canCreate();
+  }
+
   function resetForm() {
     $("monthly-budget-form")?.reset();
+    editingExisting = false;
     $("monthly-budget-submit").textContent = "儲存這個月份的預算";
     $("monthly-budget-category").disabled = categoryRows.length === 0;
+    updateFormPermission();
   }
 
   function beginEdit(item) {
+    editingExisting = true;
     const fold = $("monthly-budget-manage-fold");
     if (fold) fold.open = true;
     $("monthly-budget-category").value = String(item.category_id);
@@ -240,6 +256,7 @@
     $("monthly-budget-amount").value = String(item.budget_amount);
     $("monthly-budget-note").value = item.note || "";
     $("monthly-budget-submit").textContent = "更新這個月份的預算";
+    updateFormPermission();
     $("monthly-budget-amount").focus();
   }
 
@@ -268,8 +285,13 @@
 
   async function save(event) {
     event.preventDefault();
-    if (!canManage()) {
-      status("目前帳號沒有設定或修改預算的權限。", true);
+    if (editingExisting ? !canUpdate() : !canCreate()) {
+      status(
+        editingExisting
+          ? "目前帳號沒有修改預算的權限。"
+          : "目前帳號沒有新增預算的權限。",
+        true
+      );
       return;
     }
     const familyId = bridge().getSelectedFamilyId();
