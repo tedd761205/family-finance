@@ -190,8 +190,8 @@ def test_realized_fx_yearly_trend_uses_full_year_and_keeps_account_currencies_se
     assert 'id="realized-fx-year-trend-list"' in html
     assert 'id="refresh-realized-fx-year-trend"' in html
     assert 'id="realized-fx-year-trend-status"' in html
-    assert 'href="/static/realized-fx-trend.css?v=20261221-01"' in html
-    assert 'src="/static/realized-fx-trend.js?v=20261221-01"' in html
+    assert 'href="/static/realized-fx-trend.css?v=20261221-02"' in html
+    assert 'src="/static/realized-fx-trend.js?v=20261221-02"' in html
     assert "function loadRealizedFxYearTrend()" in javascript
     assert 'params.set("start_date", year + "-01-01")' in javascript
     assert 'params.set("end_date", year + "-12-31")' in javascript
