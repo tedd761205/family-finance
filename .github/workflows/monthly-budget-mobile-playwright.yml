@@ -1,0 +1,114 @@
+name: Monthly Budget Mobile Browser E2E
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "static/**"
+      - "tests/e2e/test_monthly_budget_mobile_playwright.py"
+      - "requirements.txt"
+      - "requirements-dev.txt"
+      - "requirements-e2e.txt"
+      - ".github/workflows/monthly-budget-mobile-playwright.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monthly-budget-mobile-browser:
+    name: Chromium phone viewport - create, update and void monthly budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: family_finance_mobile_e2e
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d family_finance_mobile_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/family_finance_mobile_e2e
+      JWT_SECRET_KEY: family-finance-mobile-e2e-only-secret-32-bytes
+      MONTHLY_BUDGETS_ENABLED: "true"
+      E2E_BASE_URL: http://127.0.0.1:8765
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-e2e.txt
+
+      - name: Install application and browser-test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-e2e.txt
+
+      - name: Install Chromium and Linux browser dependencies
+        run: python -m playwright install --with-deps chromium
+
+      - name: Verify disposable PostgreSQL target
+        run: |
+          set -euo pipefail
+          pg_isready --host=localhost --port=5432 --username=postgres --dbname=family_finance_mobile_e2e
+          python - <<'PY'
+          import os
+          from sqlalchemy.engine import make_url
+
+          url = make_url(os.environ["DATABASE_URL"])
+          if url.host not in {"localhost", "127.0.0.1"} or url.database != "family_finance_mobile_e2e":
+              raise SystemExit("Refusing to run mobile E2E against a non-disposable database")
+          print("Disposable local PostgreSQL target verified.")
+          PY
+
+      - name: Apply migrations to disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          python -m alembic upgrade head
+          python -m alembic current
+
+      - name: Start the application for browser testing
+        run: |
+          set -euo pipefail
+          nohup python -m uvicorn main:app --host 127.0.0.1 --port 8765 \
+            >/tmp/family-finance-mobile-e2e-uvicorn.log 2>&1 &
+          echo $! >/tmp/family-finance-mobile-e2e-uvicorn.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8765/health >/dev/null; then
+              echo "Application health check passed."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/family-finance-mobile-e2e-uvicorn.log
+          echo "Application failed to become healthy." >&2
+          exit 1
+
+      - name: Run real Chromium mobile interactions
+        run: python -m pytest -q tests/e2e/test_monthly_budget_mobile_playwright.py
+
+      - name: Upload browser screenshot and server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monthly-budget-mobile-e2e-failure
+          if-no-files-found: ignore
+          path: |
+            /tmp/monthly-budget-mobile-e2e.png
+            /tmp/family-finance-mobile-e2e-uvicorn.log
