@@ -3,9 +3,18 @@ import uuid
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 import requests
-from playwright.sync_api import expect, sync_playwright
 from sqlalchemy.orm import Session
+
+# Standard regression workflows do not install browser binaries or Playwright.
+# The dedicated mobile-browser workflow installs it and runs this test normally.
+playwright_sync_api = pytest.importorskip(
+    "playwright.sync_api",
+    reason="Playwright is installed only in the dedicated mobile browser E2E workflow",
+)
+expect = playwright_sync_api.expect
+sync_playwright = playwright_sync_api.sync_playwright
 
 from app.database import engine
 from app.models.audit_log import AuditLog
